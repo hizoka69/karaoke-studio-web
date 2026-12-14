@@ -89,11 +89,10 @@ code, .mono {
 }
 
 .brand-logo {
-  width: 34px;
-  height: 34px;
-  border-radius: 9px;
-  object-fit: cover;
-  border: 1px solid rgba(0, 212, 255, 0.35);
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
+  display: block;
 }
 
 .brand-wordmark {
@@ -456,15 +455,20 @@ code, .mono {
 }
 
 .mock-cover {
-  width: 56px;
-  height: 56px;
+  width: 60px;
+  height: 60px;
   border-radius: 12px;
-  background: linear-gradient(135deg, #0ea5e9, #ec4899);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 1.4rem;
-  box-shadow: 0 8px 20px rgba(0, 212, 255, 0.25);
+  overflow: hidden;
+  flex-shrink: 0;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 8px 24px rgba(10, 42, 136, 0.45);
+}
+
+.mock-cover-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
 }
 
 .mock-song-title {
@@ -969,10 +973,8 @@ code, .mono {
 .creator-avatar {
   width: 112px;
   height: 112px;
-  border-radius: 22px;
-  object-fit: cover;
-  border: 2px solid rgba(0, 212, 255, 0.45);
-  box-shadow: 0 12px 35px rgba(0, 212, 255, 0.18);
+  object-fit: contain;
+  display: block;
 }
 
 .creator-role {

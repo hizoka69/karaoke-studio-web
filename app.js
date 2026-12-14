@@ -242,26 +242,46 @@ function initInteractiveShowcase() {
     })
   }
 
-  // Animated word-by-word karaoke sweep
+  // Animated multi-line word-by-word karaoke sweep (Nsqk - ¿Qué Tan Cerca Es Cerca?)
+  const pastLineEl = document.getElementById('demo-past-line')
   const activeLineEl = document.getElementById('demo-active-line')
+  const nextLineEl = document.getElementById('demo-next-line')
   if (activeLineEl) {
-    const words = ['Con', 'las', 'luces', 'bajas', 'y', 'tu', 'voz', 'en', 'el', 'escenario']
+    const lyricLines = [
+      'Soy adicto al sentimiento',
+      'De estar persiguiendo lo que no es pa mí',
+      'Y me pego al pavimento',
+      'Mis rodillas en el suelo, no me dejes ir (mi combo te ligó)',
+    ]
+    let lineIdx = 0
     let wordIdx = 0
 
-    const renderWords = () => {
-      activeLineEl.innerHTML = words
+    const renderLyricFrame = () => {
+      const currentWords = lyricLines[lineIdx].split(' ')
+      const prevLine = lyricLines[(lineIdx - 1 + lyricLines.length) % lyricLines.length]
+      const nextLine = lyricLines[(lineIdx + 1) % lyricLines.length]
+
+      if (pastLineEl) pastLineEl.textContent = prevLine
+      if (nextLineEl) nextLineEl.textContent = nextLine
+
+      activeLineEl.innerHTML = currentWords
         .map((w, i) => {
           const cls = i < wordIdx ? 'past' : i === wordIdx ? 'current' : 'future'
-          return `<span class="demo-word ${cls}">${w}</span>`
+          return `<span class="demo-word ${cls}">${escapeHtml(w)}</span>`
         })
         .join(' ')
     }
 
-    renderWords()
+    renderLyricFrame()
     setInterval(() => {
-      wordIdx = (wordIdx + 1) % (words.length + 1)
-      renderWords()
-    }, 460)
+      const wordsLen = lyricLines[lineIdx].split(' ').length
+      wordIdx += 1
+      if (wordIdx > wordsLen) {
+        wordIdx = 0
+        lineIdx = (lineIdx + 1) % lyricLines.length
+      }
+      renderLyricFrame()
+    }, 390)
   }
 
   // Animated 4-step Setup Wizard loop in Tab 2
