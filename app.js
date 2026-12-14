@@ -242,16 +242,20 @@ function initInteractiveShowcase() {
     })
   }
 
-  // Animated multi-line word-by-word karaoke sweep (Nsqk - ¿Qué Tan Cerca Es Cerca?)
+  // Animated multi-line word-by-word karaoke sweep (Mac DeMarco - Another One)
   const pastLineEl = document.getElementById('demo-past-line')
   const activeLineEl = document.getElementById('demo-active-line')
   const nextLineEl = document.getElementById('demo-next-line')
   if (activeLineEl) {
     const lyricLines = [
-      'Soy adicto al sentimiento',
-      'De estar persiguiendo lo que no es pa mí',
-      'Y me pego al pavimento',
-      'Mis rodillas en el suelo, no me dejes ir (mi combo te ligó)',
+      "Feelin' so confused",
+      "You don't know what to do",
+      "Afraid she might not love you anymore",
+      "And though she says she does",
+      "And hasn't lost your trust",
+      "Who could there be knockin' at her door?",
+      "Must be another one",
+      "Must be another one she loves",
     ]
     let lineIdx = 0
     let wordIdx = 0
