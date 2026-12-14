@@ -1,0 +1,15 @@
+{
+  "cleanUrls": true,
+  "redirects": [
+    {
+      "source": "/downloads/latest.exe",
+      "destination": "https://github.com/hizoka69/karaoke-studio/releases/latest",
+      "permanent": false
+    },
+    {
+      "source": "/download",
+      "destination": "/downloads",
+      "permanent": false
+    }
+  ]
+}
