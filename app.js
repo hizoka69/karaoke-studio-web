@@ -3,6 +3,12 @@ const RELEASES_PAGE = `https://github.com/${GITHUB_REPO}/releases`
 const LATEST_API = `https://api.github.com/repos/${GITHUB_REPO}/releases/latest`
 const ALL_RELEASES_API = `https://api.github.com/repos/${GITHUB_REPO}/releases`
 
+const SVG_CHECK =
+  '<svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>'
+
+const SVG_DOWNLOAD =
+  '<svg class="ui-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>'
+
 function formatBytes(bytes) {
   if (!bytes || bytes <= 0) return '~70 MB'
   const mb = bytes / (1024 * 1024)
@@ -69,7 +75,7 @@ async function hydrateLatestRelease() {
 
     if (heroVersion) heroVersion.textContent = tag
     if (dlVersion) dlVersion.textContent = tag
-    if (heroSizePill) heroSizePill.textContent = `✓ Instalador liviano (${sizeText})`
+    if (heroSizePill) heroSizePill.innerHTML = `${SVG_CHECK} Instalador liviano (${escapeHtml(sizeText)})`
     if (dlSize) dlSize.textContent = sizeText
     if (dlDate) dlDate.textContent = formatDate(release.published_at)
     if (dlFilename && asset?.name) dlFilename.textContent = asset.name
@@ -79,7 +85,7 @@ async function hydrateLatestRelease() {
     if (navBtn) navBtn.href = downloadUrl
     if (cardBtn) {
       cardBtn.href = downloadUrl
-      cardBtn.textContent = `⬇️ Descargar ${tag} (${sizeText})`
+      cardBtn.innerHTML = `${SVG_DOWNLOAD} Descargar ${escapeHtml(tag)} (${escapeHtml(sizeText)})`
     }
 
     if (asset && typeof asset.download_count === 'number' && asset.download_count > 0) {
@@ -142,7 +148,7 @@ async function hydrateAllReleases() {
           .map(
             (a) => `
               <a href="${escapeHtml(a.browser_download_url)}" class="btn ${idx === 0 ? 'btn-accent' : 'btn-ghost'} btn-sm">
-                ⬇️ ${escapeHtml(a.name)} (${formatBytes(a.size)})
+                ${SVG_DOWNLOAD} ${escapeHtml(a.name)} (${formatBytes(a.size)})
               </a>
             `
           )
@@ -272,9 +278,7 @@ function initInteractiveShowcase() {
     const pillLabels = { done: 'Listo', running: 'En curso...', queued: 'En cola' }
     let p = 1
 
-    setInterval(() => {
-      p = (p + 1) % phases.length
-      const state = phases[p]
+    const renderPhase = (state) => {
       setupFill.style.width = `${state.pct}%`
       setupCounter.textContent = `${state.step} / 4 Pasos`
       setupRows.forEach((row, i) => {
@@ -283,7 +287,17 @@ function initInteractiveShowcase() {
         row.classList.add(st)
         const pill = row.querySelector('.mock-step-pill')
         if (pill) pill.textContent = pillLabels[st]
+        const ind = row.querySelector('.mock-step-indicator')
+        if (ind) {
+          ind.innerHTML = st === 'done' ? SVG_CHECK : st === 'queued' ? `${i + 1}` : ''
+        }
       })
+    }
+
+    renderPhase(phases[p])
+    setInterval(() => {
+      p = (p + 1) % phases.length
+      renderPhase(phases[p])
     }, 2400)
   }
 }
