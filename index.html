@@ -80,8 +80,8 @@
         <div class="container">
           <a href="./downloads/" class="version-pill">
             <span class="version-dot"></span>
-            <span id="hero-version-tag" class="version-tag">v1.0.0</span>
-            <span>· Windows 10 / 11 (64-bit) · Ver lanzamientos →</span>
+            <span id="hero-version-tag" class="version-tag">Última versión</span>
+            <span id="hero-platform-meta">· Windows &amp; macOS · Ver lanzamientos →</span>
           </a>
 
           <h1 class="hero-title">
@@ -387,13 +387,30 @@
         <div class="container">
           <div class="section-header">
             <span class="section-eyebrow">Descarga oficial</span>
-            <h2 class="section-title">Obtén Karaoke Studio para Windows</h2>
+            <h2 class="section-title">Obtén Karaoke Studio para Windows o macOS</h2>
             <p class="section-desc">
-              Descarga directa conectada en tiempo real a los lanzamientos oficiales en GitHub Releases.
+              Versiones independientes para cada sistema operativo, conectadas en tiempo real a GitHub Releases.
             </p>
+            <div class="os-switcher" role="tablist" aria-label="Seleccionar sistema operativo">
+              <button type="button" class="os-tab active" data-os-tab="win" role="tab" aria-selected="true">
+                <svg class="ui-icon" width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M3 5.55 10.35 4.5v7.1H3V5.55Zm0 12.9 7.35 1.05v-7.05H3v6Zm8.25 1.18L21 21v-8.55h-9.75v7.18Zm0-15.26v7.23H21V3l-9.75 1.37Z"/>
+                </svg>
+                Windows
+                <span id="tab-win-ver" class="os-tab-ver mono"></span>
+              </button>
+              <button type="button" class="os-tab" data-os-tab="mac" role="tab" aria-selected="false">
+                <svg class="ui-icon" width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.96 6.33c.67-.81 1.12-1.94 1-3.08-.96.04-2.13.64-2.82 1.45-.62.71-1.16 1.86-1.01 2.97 1.07.08 2.16-.54 2.83-1.34Z"/>
+                </svg>
+                macOS
+                <span id="tab-mac-ver" class="os-tab-ver mono"></span>
+              </button>
+            </div>
           </div>
 
-          <div class="download-grid">
+          <!-- Panel Windows -->
+          <div id="os-panel-win" class="download-grid os-panel active">
             <div class="download-card">
               <div>
                 <div class="dl-head">
@@ -405,14 +422,14 @@
                     </div>
                     <div>
                       <h3>Windows 10 / 11 (64-bit)</h3>
-                      <p id="dl-filename" class="mono">KaraokeStudio-Setup-1.0.0.exe</p>
+                      <p id="dl-filename" class="mono">Consultando última versión...</p>
                     </div>
                   </div>
-                  <span id="dl-version-badge" class="mini-pill pill-cyan mono">v1.0.0</span>
+                  <span id="dl-version-badge" class="mini-pill pill-cyan mono">Windows</span>
                 </div>
 
                 <div class="dl-stats" style="margin-top: 20px;">
-                  <span>Tamaño: <strong id="dl-size">~70 MB</strong></span>
+                  <span>Tamaño: <strong id="dl-size">~75 MB</strong></span>
                   <span>Publicado: <strong id="dl-date">Último release</strong></span>
                   <span id="dl-count-wrap" style="display: none;">Descargas: <strong id="dl-count">0</strong></span>
                 </div>
@@ -433,14 +450,14 @@
               </div>
 
               <details id="dl-notes-wrap" class="dl-notes">
-                <summary>Ver notas de esta versión</summary>
+                <summary>Ver notas de esta versión (Windows)</summary>
                 <div id="dl-notes-body" class="dl-notes-body">Cargando notas desde GitHub Releases...</div>
               </details>
             </div>
 
             <div class="req-card">
               <div>
-                <h3 style="font-size: 1.18rem; margin-bottom: 14px;">Requisitos del sistema</h3>
+                <h3 style="font-size: 1.18rem; margin-bottom: 14px;">Requisitos — Windows</h3>
                 <div class="req-list">
                   <div class="req-box recommended">
                     <h4>
@@ -470,6 +487,102 @@
               </div>
               <p style="font-size: 0.8rem; color: var(--text-dim);">
                 El asistente de primer inicio detecta tu hardware automáticamente y descarga solo la versión necesaria.
+              </p>
+            </div>
+          </div>
+
+          <!-- Panel macOS (Versiones completamente separadas mac-v*) -->
+          <div id="os-panel-mac" class="download-grid os-panel">
+            <div class="download-card">
+              <div>
+                <div class="dl-head">
+                  <div class="dl-platform">
+                    <div class="bento-icon" style="width: 48px; height: 48px;">
+                      <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                        <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.96 6.33c.67-.81 1.12-1.94 1-3.08-.96.04-2.13.64-2.82 1.45-.62.71-1.16 1.86-1.01 2.97 1.07.08 2.16-.54 2.83-1.34Z"/>
+                      </svg>
+                    </div>
+                    <div>
+                      <h3>macOS (Apple Silicon e Intel)</h3>
+                      <p id="mac-dl-subtitle" class="mono">Compatible con todos los Mac (M1–M4 e Intel)</p>
+                    </div>
+                  </div>
+                  <span id="mac-version-badge" class="mini-pill pill-emerald mono">macOS</span>
+                </div>
+
+                <div class="dl-stats" style="margin-top: 20px;">
+                  <span>Apple Silicon: <strong id="mac-arm-size">—</strong></span>
+                  <span>Intel (x64): <strong id="mac-x64-size">—</strong></span>
+                  <span>Publicado: <strong id="mac-dl-date">Próximamente</strong></span>
+                </div>
+              </div>
+
+              <div class="dl-actions">
+                <a
+                  id="mac-arm-download-btn"
+                  href="https://github.com/hizoka69/karaoke-studio/releases"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="btn btn-accent btn-lg"
+                >
+                  <svg class="ui-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                  Mac Apple Silicon (M1–M4)
+                </a>
+                <a
+                  id="mac-x64-download-btn"
+                  href="https://github.com/hizoka69/karaoke-studio/releases"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="btn btn-ghost btn-lg"
+                >
+                  <svg class="ui-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                  Mac Intel (x64)
+                </a>
+              </div>
+
+              <div class="mac-gatekeeper-box">
+                <span class="mac-gk-label">Primera apertura en macOS (si aparece aviso de Gatekeeper):</span>
+                <code class="mono">xattr -cr "/Applications/Karaoke Studio.app"</code>
+              </div>
+
+              <details id="mac-notes-wrap" class="dl-notes">
+                <summary>Ver notas de esta versión (macOS)</summary>
+                <div id="mac-notes-body" class="dl-notes-body">Aún no se ha publicado un release mac-v* en GitHub Releases.</div>
+              </details>
+            </div>
+
+            <div class="req-card">
+              <div>
+                <h3 style="font-size: 1.18rem; margin-bottom: 14px;">Requisitos — macOS</h3>
+                <div class="req-list">
+                  <div class="req-box recommended">
+                    <h4>
+                      <svg class="ui-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#4ade80" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                      Apple Silicon (M1 / M2 / M3 / M4)
+                    </h4>
+                    <ul>
+                      <li>• macOS 12 Monterey o superior</li>
+                      <li>• Aceleración GPU Apple Metal (MPS) para Demucs</li>
+                      <li>• 8 GB+ de memoria unificada</li>
+                      <li>• ~5 GB libres para entorno Python 3.12 y modelos</li>
+                    </ul>
+                  </div>
+                  <div class="req-box">
+                    <h4>
+                      <svg class="ui-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+                      Mac Intel (x64)
+                    </h4>
+                    <ul>
+                      <li>• macOS 11 Big Sur o superior</li>
+                      <li>• Modo CPU optimizado (PyTorch 2.2 + Demucs 4.0)</li>
+                      <li>• 8 GB de memoria RAM</li>
+                      <li>• ~5 GB libres + internet para búsqueda inicial</li>
+                    </ul>
+                  </div>
+                </div>
+              </div>
+              <p style="font-size: 0.8rem; color: var(--text-dim);">
+                Las versiones de macOS (<span class="mono">mac-v*</span>) se publican por separado de las versiones de Windows (<span class="mono">v*</span>).
               </p>
             </div>
           </div>
@@ -538,6 +651,16 @@
                 (que cuesta cientos de dólares al año). Si aparece la pantalla azul de SmartScreen, haz clic en
                 <strong>"Más información" → "Ejecutar de todas formas"</strong>. Todo el código fuente es público
                 en GitHub para que cualquiera pueda revisarlo.
+              </p>
+            </details>
+
+            <details class="faq-item">
+              <summary>¿Cómo abro Karaoke Studio en macOS si aparece aviso de Gatekeeper?</summary>
+              <p>
+                Como Karaoke Studio es gratis y no usa firma comercial de Apple Developer ($99/año), después de
+                arrastrar <strong>Karaoke Studio</strong> a la carpeta <strong>Aplicaciones</strong>, abre
+                <strong>Terminal</strong> una sola vez y ejecuta
+                <span class="mono">xattr -cr "/Applications/Karaoke Studio.app"</span>. Luego ábrelo normalmente.
               </p>
             </details>
 

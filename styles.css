@@ -829,6 +829,80 @@ code, .mono {
 }
 
 /* ─── Download & Requirements Section ─────────── */
+.os-switcher {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px;
+  margin-top: 22px;
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.os-tab {
+  background: transparent;
+  border: none;
+  color: var(--text-mid);
+  font-family: inherit;
+  font-size: 0.88rem;
+  font-weight: 600;
+  padding: 9px 18px;
+  border-radius: 8px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  transition: all 0.2s;
+}
+
+.os-tab:hover {
+  color: var(--text);
+}
+
+.os-tab.active {
+  background: var(--surface-hover);
+  color: var(--text);
+  box-shadow: inset 0 0 0 1px var(--border-strong);
+}
+
+.os-tab-ver {
+  font-size: 0.72rem;
+  color: var(--accent);
+  opacity: 0.9;
+}
+
+.os-panel {
+  display: none;
+}
+
+.os-panel.active {
+  display: grid;
+  animation: fadeUp 0.24s ease;
+}
+
+.mac-gatekeeper-box {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 14px;
+  background: rgba(0, 0, 0, 0.32);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.mac-gk-label {
+  font-size: 0.76rem;
+  color: var(--text-dim);
+}
+
+.mac-gatekeeper-box code {
+  font-size: 0.8rem;
+  color: var(--accent);
+  user-select: all;
+  word-break: break-all;
+}
+
 .download-grid {
   display: grid;
   grid-template-columns: 1.25fr 1fr;

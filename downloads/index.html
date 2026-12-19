@@ -65,10 +65,15 @@
           <h1 class="section-title" style="font-size: clamp(2rem, 4.5vw, 3rem);">
             Descargas de Karaoke Studio
           </h1>
-          <p class="section-desc" style="max-width: 640px;">
-            Todas las versiones publicadas en GitHub Releases para Windows 10/11 (64-bit). Cada nueva versión
-            aparece aquí automáticamente al publicarse.
+          <p class="section-desc" style="max-width: 660px;">
+            Versiones independientes para Windows (<span class="mono">v*</span>) y macOS (<span class="mono">mac-v*</span>)
+            publicadas en GitHub Releases. Cada lanzamiento aparece aquí automáticamente sin mezclarse.
           </p>
+          <div class="os-switcher" id="archive-os-filter" style="margin-top: 20px;" role="tablist" aria-label="Filtrar versiones por sistema">
+            <button type="button" class="os-tab active" data-archive-filter="all">Todas</button>
+            <button type="button" class="os-tab" data-archive-filter="win">Windows (.exe)</button>
+            <button type="button" class="os-tab" data-archive-filter="mac">macOS (.dmg)</button>
+          </div>
         </div>
       </section>
 
