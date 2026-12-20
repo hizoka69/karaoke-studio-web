@@ -8,10 +8,122 @@ const SVG_CHECK =
 const SVG_DOWNLOAD =
   '<svg class="ui-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>'
 
+const SVG_PLAY =
+  '<svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>'
+
+const SVG_PAUSE =
+  '<svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>'
+
+const DEMO_SONGS = [
+  {
+    id: 'another-one',
+    title: 'Another One',
+    artist: 'Mac DeMarco',
+    duration: '2:41',
+    durationSec: 161,
+    startSec: 42,
+    cover: './assets/demo-cover.jpg',
+    rgb: '56, 189, 248',
+    requester: 'pedida por Gabi',
+    requesterTitle: 'Desde el primer día',
+    source: 'LRCLIB + Alineación IA',
+    wordMs: 390,
+    lines: [
+      "Feelin' so confused",
+      "You don't know what to do",
+      'Afraid she might not love you anymore',
+      'And though she says she does',
+      "And hasn't lost your trust",
+      "Who could there be knockin' at her door?",
+      'Must be another one',
+      'Must be another one she loves',
+    ],
+  },
+  {
+    id: 'romansexx',
+    title: 'Romansexx del Ruido',
+    artist: 'Feid & Álvaro Díaz',
+    duration: '2:43',
+    durationSec: 163,
+    startSec: 22,
+    cover: './assets/cover-romansexx.jpg',
+    rgb: '74, 222, 128',
+    requester: 'pedida por Hizoka',
+    requesterTitle: 'Favorita de la casa',
+    source: 'faster-whisper + Demucs',
+    wordMs: 330,
+    lines: [
+      'Dime qué hacemos entonces',
+      "'Tas en la tuya, dice que ni me conoce",
+      "Todavía me acuerdo, los dos estábamos bien envuelto'",
+      "Yo sé que ha pasa'o tiempo, pero tus fotitos siempre estoy viendo",
+      "Si te toca' a nombre mío, baby, pues entonce' pues dilo",
+      "Ya llevamo' mucho tiempo perdio'",
+      'Tanto rato sin habernos comido',
+      'Siempre he querido contigo',
+    ],
+  },
+  {
+    id: 'que-tan-cerca',
+    title: '¿Qué Tan Cerca Es Cerca?',
+    artist: 'Nsqk',
+    duration: '3:18',
+    durationSec: 198,
+    startSec: 70,
+    cover: './assets/cover-nsqk.jpg',
+    rgb: '96, 165, 250',
+    requester: '',
+    requesterTitle: '',
+    source: 'LRCLIB + Alineación IA',
+    wordMs: 350,
+    lines: [
+      'Y ahora tengo que seguir',
+      'Soy adicto al sentimiento',
+      'De estar persiguiendo lo que no es pa mí',
+      'Y me pego al pavimento',
+      'Mis rodillas en el suelo, no me dejes ir (mi combo te ligó)',
+      'Pero ¿qué tan cerca es cerca?',
+      "I know that you'll want me back",
+      'Si esto sale mal, tú me olvidas hoy',
+    ],
+  },
+  {
+    id: 'siempre-pienso',
+    title: 'Siempre Pienso en Ti',
+    artist: 'Easykid',
+    duration: '3:19',
+    durationSec: 199,
+    startSec: 28,
+    cover: './assets/cover-easykid.jpg',
+    rgb: '125, 211, 252',
+    requester: '',
+    requesterTitle: '',
+    source: 'faster-whisper · Palabra a palabra',
+    wordMs: 340,
+    lines: [
+      'Siempre pienso en ti y en mí cuando estoy en el club',
+      'Pensando en cómo soy yo y cómo eres tú',
+      'Dime, baby, si aún me amas',
+      'Si ya tienes otro en tu cama',
+      'Dime si de verme aún tienes ganas',
+      'Gastándome los besos que me diste',
+      'Y ahora son más los que yo necesito',
+      'De esa droga nunca me quito',
+    ],
+  },
+]
+
 function formatBytes(bytes) {
   if (!bytes || bytes <= 0) return '~75 MB'
   const mb = bytes / (1024 * 1024)
   return `${mb.toFixed(1)} MB`
+}
+
+function formatClock(sec) {
+  const s = Math.max(0, Math.floor(sec))
+  const m = Math.floor(s / 60)
+  const r = s % 60
+  return `${m}:${String(r).padStart(2, '0')}`
 }
 
 function formatDate(iso) {
@@ -89,6 +201,32 @@ function initOsTabs() {
   })
 }
 
+function initCopyCommand() {
+  const btn = document.getElementById('copy-xattr-btn')
+  const cmdEl = document.getElementById('mac-xattr-cmd')
+  if (!btn || !cmdEl) return
+  btn.addEventListener('click', async () => {
+    const text = cmdEl.textContent.trim()
+    try {
+      await navigator.clipboard.writeText(text)
+      const label = btn.querySelector('span')
+      if (label) {
+        label.textContent = 'Copiado'
+        setTimeout(() => {
+          label.textContent = 'Copiar'
+        }, 1600)
+      }
+    } catch {
+      // Fallback: select command text
+      const range = document.createRange()
+      range.selectNodeContents(cmdEl)
+      const sel = window.getSelection()
+      sel.removeAllRanges()
+      sel.addRange(range)
+    }
+  })
+}
+
 /* ─── Live GitHub Releases (Separated Windows v* & macOS mac-v*) ── */
 async function hydrateLatestRelease() {
   const heroBtn = document.getElementById('hero-download-btn')
@@ -136,12 +274,12 @@ async function hydrateLatestRelease() {
     const winRelease = valid.find(isWinRelease) || null
     const macRelease = valid.find(isMacRelease) || null
 
-    // 1. Hydrate Windows card strictly from Windows v* release
+    // 1. Windows card (strictly v*)
     let winDownloadUrl = RELEASES_PAGE
-    let winTag = 'v1.0.0'
+    let winTag = 'v1.0.4'
     let winSizeText = '~75 MB'
     if (winRelease) {
-      winTag = winRelease.tag_name || winRelease.name || 'v1.0.0'
+      winTag = winRelease.tag_name || winRelease.name || 'v1.0.4'
       const asset = pickWinAsset(winRelease)
       winDownloadUrl = asset?.browser_download_url || winRelease.html_url || RELEASES_PAGE
       winSizeText = asset ? formatBytes(asset.size) : '~75 MB'
@@ -164,15 +302,13 @@ async function hydrateLatestRelease() {
       }
     }
 
-    // 2. Hydrate macOS card strictly from macOS mac-v* release
+    // 2. macOS card (strictly mac-v*)
     let macTag = null
-    let macPrimaryUrl = '#descargas'
     let macPrimarySize = '~95 MB'
     if (macRelease) {
       macTag = macRelease.tag_name || macRelease.name || 'mac-v1.0.0'
       const macCleanVer = macTag.replace(/^mac-/i, '')
       const { arm64, x64 } = pickMacAssets(macRelease)
-      macPrimaryUrl = arm64?.browser_download_url || x64?.browser_download_url || macRelease.html_url || RELEASES_PAGE
       macPrimarySize = arm64 ? formatBytes(arm64.size) : x64 ? formatBytes(x64.size) : '~95 MB'
 
       if (tabMacVer) tabMacVer.textContent = macCleanVer
@@ -197,13 +333,13 @@ async function hydrateLatestRelease() {
       tabMacVer.textContent = 'Pronto'
     }
 
-    // 3. Configure Hero CTA based on visitor OS (never mixing Windows and macOS versions)
+    // 3. Hero CTA adapts cleanly to visitor OS without mixing versions
     const visitorIsMac = detectVisitorIsMac()
     if (visitorIsMac && macRelease) {
       setActiveOsTab('mac')
       if (heroVersion) heroVersion.textContent = macTag
-      if (heroPlatformMeta) heroPlatformMeta.textContent = '· macOS (Apple Silicon & Intel) · Ver lanzamientos →'
-      if (heroSizePill) heroSizePill.innerHTML = `${SVG_CHECK} Instalador macOS (${escapeHtml(macPrimarySize)})`
+      if (heroPlatformMeta) heroPlatformMeta.textContent = 'macOS (M1–M4 & Intel) · Releases'
+      if (heroSizePill) heroSizePill.textContent = `${macPrimarySize} · Setup automático`
       if (heroLabel) heroLabel.textContent = `Descargar ${macTag.replace(/^mac-/i, '')} para macOS`
       heroBtn.href = '#descargas'
       if (navBtn) navBtn.href = '#descargas'
@@ -211,11 +347,9 @@ async function hydrateLatestRelease() {
       setActiveOsTab('win')
       if (heroVersion) heroVersion.textContent = winTag
       if (heroPlatformMeta) {
-        heroPlatformMeta.textContent = macRelease
-          ? '· Windows 10/11 & macOS · Ver lanzamientos →'
-          : '· Windows 10 / 11 (64-bit) · Ver lanzamientos →'
+        heroPlatformMeta.textContent = macRelease ? 'Windows & macOS · Releases' : 'Windows 10/11 · Releases'
       }
-      if (heroSizePill) heroSizePill.innerHTML = `${SVG_CHECK} Instalador liviano (${escapeHtml(winSizeText)})`
+      if (heroSizePill) heroSizePill.textContent = `${winSizeText} · Setup automático`
       if (heroLabel) heroLabel.textContent = `Descargar ${winTag} para Windows`
       heroBtn.href = winDownloadUrl
       if (navBtn) navBtn.href = winDownloadUrl
@@ -252,7 +386,7 @@ async function hydrateAllReleases() {
           <div class="release-item-head">
             <div>
               <h3>Sin lanzamientos publicados en esta categoría todavía</h3>
-              <p style="color: var(--text-mid); font-size: 0.9rem;">
+              <p style="color: var(--ink-mid); font-size: 0.9rem;">
                 Apenas se publique un tag ${activeFilter === 'mac' ? '<span class="mono">mac-v*</span> para macOS' : '<span class="mono">v*</span> para Windows'}, aparecerá aquí automáticamente.
               </p>
             </div>
@@ -282,7 +416,7 @@ async function hydrateAllReleases() {
           .filter((a) => !String(a.name || '').endsWith('.blockmap'))
           .map(
             (a) => `
-              <a href="${escapeHtml(a.browser_download_url)}" class="btn ${isLatestForOs ? 'btn-accent' : 'btn-ghost'} btn-sm">
+              <a href="${escapeHtml(a.browser_download_url)}" class="btn ${isLatestForOs ? 'btn-signal' : 'btn-ghost'} btn-sm">
                 ${SVG_DOWNLOAD} ${escapeHtml(a.name)} (${formatBytes(a.size)})
               </a>
             `
@@ -294,12 +428,12 @@ async function hydrateAllReleases() {
             <div class="release-item-head">
               <div>
                 <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:4px;">
-                  <h2 style="font-size:1.25rem;">${title}</h2>
+                  <h2 style="font-family: 'Space Grotesk', sans-serif; font-size:1.2rem;">${title}</h2>
                   <span class="mini-pill ${pillClass} mono">
                     ${isLatestForOs ? `Última ${osLabel} · ${tag}` : `${osLabel} · ${tag}`}
                   </span>
                 </div>
-                <p style="color: var(--text-dim); font-size: 0.84rem;">Publicado el ${date}</p>
+                <p style="color: var(--ink-dim); font-size: 0.82rem;">Publicado el ${date}</p>
               </div>
               <a href="${escapeHtml(rel.html_url || RELEASES_PAGE)}" target="_blank" rel="noopener noreferrer" class="btn btn-ghost btn-sm">
                 Ver en GitHub →
@@ -343,7 +477,7 @@ async function hydrateAllReleases() {
     container.innerHTML = `
       <div class="release-item">
         <h3>No se pudo consultar GitHub en este momento</h3>
-        <p style="color: var(--text-mid); font-size: 0.9rem;">
+        <p style="color: var(--ink-mid); font-size: 0.9rem;">
           Puedes descargar cualquier versión directamente desde el repositorio oficial.
         </p>
         <div>
@@ -356,12 +490,19 @@ async function hydrateAllReleases() {
   }
 }
 
-/* ─── Interactive Showcase Demo (Landing Page) ─── */
+/* ─── Multi-Song Interactive Studio Console ────── */
 function initInteractiveShowcase() {
-  const tabs = document.querySelectorAll('.showcase-tab')
-  if (!tabs.length) return
+  const consoleEl = document.getElementById('demo-console')
+  const tabs = document.querySelectorAll('.console-tab')
+  if (!consoleEl || !tabs.length) return
 
   const barTitle = document.getElementById('window-bar-title')
+  const tabTitles = {
+    player: 'HTDEMUCS · LOCAL',
+    real: 'WINDOWS · CAPTURA REAL',
+    setup: 'UV · SETUP AUTOMÁTICO',
+  }
+
   tabs.forEach((btn) => {
     btn.addEventListener('click', () => {
       const target = btn.dataset.tab
@@ -369,63 +510,59 @@ function initInteractiveShowcase() {
         b.classList.toggle('active', b === btn)
         b.setAttribute('aria-selected', b === btn ? 'true' : 'false')
       })
-      document.querySelectorAll('.showcase-panel').forEach((panel) => {
+      document.querySelectorAll('.console-panel').forEach((panel) => {
         panel.classList.toggle('active', panel.id === `panel-${target}`)
       })
-      if (barTitle) {
-        barTitle.textContent =
-          target === 'setup' ? 'Karaoke Studio — Configuración inicial' : 'Karaoke Studio by Hizoka'
-      }
+      if (barTitle) barTitle.textContent = tabTitles[target] || 'HTDEMUCS · LOCAL'
     })
   })
 
-  // Interactive Original / Karaoke toggle + Vocal Guide slider
+  // Player state
+  const coverImg = document.getElementById('demo-cover-img')
+  const titleEl = document.getElementById('demo-song-title')
+  const artistEl = document.getElementById('demo-song-artist')
+  const durEl = document.getElementById('demo-song-dur')
+  const reqEl = document.getElementById('demo-song-requester')
+  const sourceEl = document.getElementById('demo-lyrics-source')
+  const modeTagEl = document.getElementById('demo-track-mode-tag')
+  const pastLineEl = document.getElementById('demo-past-line')
+  const activeLineEl = document.getElementById('demo-active-line')
+  const nextLineEl = document.getElementById('demo-next-line')
+  const playBtn = document.getElementById('demo-play-btn')
+  const progFill = document.getElementById('demo-progress-fill')
+  const timeCurEl = document.getElementById('demo-time-cur')
+  const timeTotalEl = document.getElementById('demo-time-total')
+  const queueCounterEl = document.getElementById('demo-queue-counter')
+  const trackListEl = document.getElementById('demo-track-list')
   const modeBtns = document.querySelectorAll('[data-demo-mode]')
   const guideWrap = document.getElementById('demo-guide-wrap')
   const guideSlider = document.getElementById('demo-guide-slider')
   const guideVal = document.getElementById('demo-guide-val')
+  const pitchDown = document.getElementById('demo-pitch-down')
+  const pitchUp = document.getElementById('demo-pitch-up')
+  const pitchValEl = document.getElementById('demo-pitch-val')
+  const instBars = document.querySelectorAll('#vu-inst .vu-bar')
+  const vocalBars = document.querySelectorAll('#vu-vocal .vu-bar')
 
-  modeBtns.forEach((btn) => {
-    btn.addEventListener('click', () => {
-      modeBtns.forEach((b) => b.classList.toggle('active', b === btn))
-      if (guideWrap) {
-        guideWrap.style.opacity = btn.dataset.demoMode === 'karaoke' ? '1' : '0.35'
-      }
-    })
-  })
+  let songIdx = 0
+  let lineIdx = 0
+  let wordIdx = 0
+  let isPlaying = true
+  let mode = 'karaoke'
+  let pitch = 0
+  let elapsedSec = DEMO_SONGS[0].startSec
+  let lyricTimer = null
 
-  if (guideSlider && guideVal) {
-    guideSlider.addEventListener('input', () => {
-      guideVal.textContent = `${guideSlider.value}%`
-    })
-  }
+  const renderLyricFrame = () => {
+    const song = DEMO_SONGS[songIdx]
+    const lines = song.lines
+    const currentWords = lines[lineIdx].split(' ')
+    const prevLine = lines[(lineIdx - 1 + lines.length) % lines.length]
+    const nextLine = lines[(lineIdx + 1) % lines.length]
 
-  // Animated multi-line word-by-word karaoke sweep (Mac DeMarco - Another One)
-  const pastLineEl = document.getElementById('demo-past-line')
-  const activeLineEl = document.getElementById('demo-active-line')
-  const nextLineEl = document.getElementById('demo-next-line')
-  if (activeLineEl) {
-    const lyricLines = [
-      "Feelin' so confused",
-      "You don't know what to do",
-      "Afraid she might not love you anymore",
-      "And though she says she does",
-      "And hasn't lost your trust",
-      "Who could there be knockin' at her door?",
-      "Must be another one",
-      "Must be another one she loves",
-    ]
-    let lineIdx = 0
-    let wordIdx = 0
-
-    const renderLyricFrame = () => {
-      const currentWords = lyricLines[lineIdx].split(' ')
-      const prevLine = lyricLines[(lineIdx - 1 + lyricLines.length) % lyricLines.length]
-      const nextLine = lyricLines[(lineIdx + 1) % lyricLines.length]
-
-      if (pastLineEl) pastLineEl.textContent = prevLine
-      if (nextLineEl) nextLineEl.textContent = nextLine
-
+    if (pastLineEl) pastLineEl.textContent = prevLine
+    if (nextLineEl) nextLineEl.textContent = nextLine
+    if (activeLineEl) {
       activeLineEl.innerHTML = currentWords
         .map((w, i) => {
           const cls = i < wordIdx ? 'past' : i === wordIdx ? 'current' : 'future'
@@ -433,20 +570,170 @@ function initInteractiveShowcase() {
         })
         .join(' ')
     }
+  }
 
-    renderLyricFrame()
-    setInterval(() => {
-      const wordsLen = lyricLines[lineIdx].split(' ').length
+  const updateProgressUI = () => {
+    const song = DEMO_SONGS[songIdx]
+    const pct = Math.min(100, Math.max(0, (elapsedSec / song.durationSec) * 100))
+    if (progFill) progFill.style.width = `${pct.toFixed(1)}%`
+    if (timeCurEl) timeCurEl.textContent = formatClock(elapsedSec)
+    if (timeTotalEl) timeTotalEl.textContent = song.duration
+  }
+
+  const restartLyricLoop = () => {
+    if (lyricTimer) clearInterval(lyricTimer)
+    const song = DEMO_SONGS[songIdx]
+    lyricTimer = setInterval(() => {
+      if (!isPlaying) return
+      const wordsLen = song.lines[lineIdx].split(' ').length
       wordIdx += 1
       if (wordIdx > wordsLen) {
         wordIdx = 0
-        lineIdx = (lineIdx + 1) % lyricLines.length
+        lineIdx = (lineIdx + 1) % song.lines.length
       }
+      elapsedSec += song.wordMs / 1000
+      if (elapsedSec >= song.durationSec - 6) elapsedSec = song.startSec
       renderLyricFrame()
-    }, 390)
+      updateProgressUI()
+    }, song.wordMs)
   }
 
-  // Animated 4-step Setup Wizard loop in Tab 2
+  const selectSong = (idx) => {
+    songIdx = (idx + DEMO_SONGS.length) % DEMO_SONGS.length
+    const song = DEMO_SONGS[songIdx]
+    lineIdx = 0
+    wordIdx = 0
+    elapsedSec = song.startSec
+
+    consoleEl.style.setProperty('--stage-rgb', song.rgb)
+    if (coverImg) {
+      coverImg.src = song.cover
+      coverImg.alt = `Portada de ${song.title} — ${song.artist}`
+    }
+    if (titleEl) titleEl.textContent = song.title
+    if (artistEl) artistEl.textContent = song.artist
+    if (durEl) durEl.textContent = song.duration
+    if (sourceEl) sourceEl.textContent = song.source
+    if (reqEl) {
+      if (song.requester) {
+        reqEl.textContent = `· ${song.requester}`
+        reqEl.title = song.requesterTitle || ''
+        reqEl.style.display = 'inline'
+      } else {
+        reqEl.textContent = ''
+        reqEl.title = ''
+        reqEl.style.display = 'none'
+      }
+    }
+    if (queueCounterEl) {
+      queueCounterEl.textContent = `${String(songIdx + 1).padStart(2, '0')} / ${String(DEMO_SONGS.length).padStart(2, '0')}`
+    }
+
+    document.querySelectorAll('.demo-track-btn').forEach((btn, i) => {
+      const active = i === songIdx
+      btn.classList.toggle('active', active)
+      btn.setAttribute('aria-selected', active ? 'true' : 'false')
+    })
+
+    renderLyricFrame()
+    updateProgressUI()
+    restartLyricLoop()
+  }
+
+  // Render 4-song selector rail
+  if (trackListEl) {
+    trackListEl.innerHTML = DEMO_SONGS.map(
+      (song, i) => `
+        <button
+          type="button"
+          class="demo-track-btn${i === 0 ? ' active' : ''}"
+          role="option"
+          aria-selected="${i === 0 ? 'true' : 'false'}"
+          data-song-idx="${i}"
+        >
+          <img src="${song.cover}" alt="${escapeHtml(song.title)}" class="demo-track-thumb" loading="lazy" />
+          <span class="demo-track-text">
+            <span class="demo-track-name" style="display:block;">${escapeHtml(song.title)}</span>
+            <span class="demo-track-sub" style="display:block;">${escapeHtml(song.artist)}${song.requester ? ` · ${escapeHtml(song.requester)}` : ''}</span>
+          </span>
+          <span class="demo-track-dur mono">${song.duration}</span>
+        </button>
+      `
+    ).join('')
+
+    trackListEl.querySelectorAll('.demo-track-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        selectSong(Number(btn.dataset.songIdx))
+      })
+    })
+  }
+
+  // Play / Pause
+  if (playBtn) {
+    playBtn.addEventListener('click', () => {
+      isPlaying = !isPlaying
+      playBtn.innerHTML = isPlaying ? SVG_PAUSE : SVG_PLAY
+    })
+  }
+
+  // Original / Karaoke toggle
+  modeBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      mode = btn.dataset.demoMode
+      modeBtns.forEach((b) => b.classList.toggle('active', b === btn))
+      if (guideWrap) guideWrap.style.opacity = mode === 'karaoke' ? '1' : '0.35'
+      if (modeTagEl) modeTagEl.textContent = mode === 'karaoke' ? 'Instrumental' : 'Pista original'
+    })
+  })
+
+  // Vocal guide slider
+  if (guideSlider && guideVal) {
+    guideSlider.addEventListener('input', () => {
+      guideVal.textContent = `${guideSlider.value}%`
+    })
+  }
+
+  // Pitch stepper
+  const updatePitchUI = () => {
+    if (!pitchValEl) return
+    pitchValEl.textContent = pitch > 0 ? `+${pitch}` : `${pitch}`
+  }
+  if (pitchDown) {
+    pitchDown.addEventListener('click', () => {
+      pitch = Math.max(-6, pitch - 1)
+      updatePitchUI()
+    })
+  }
+  if (pitchUp) {
+    pitchUp.addEventListener('click', () => {
+      pitch = Math.min(6, pitch + 1)
+      updatePitchUI()
+    })
+  }
+
+  // Reactive VU meters (reflect Play/Pause + Original/Karaoke + Vocal Guide slider)
+  setInterval(() => {
+    if (!isPlaying) {
+      instBars.forEach((b) => { b.style.height = '3px' })
+      vocalBars.forEach((b) => { b.style.height = '3px' })
+      return
+    }
+    const guideRatio = mode === 'original' ? 1 : (Number(guideSlider?.value || 0) / 100)
+    instBars.forEach((b) => {
+      const h = 5 + Math.floor(Math.random() * 11)
+      b.style.height = `${h}px`
+    })
+    vocalBars.forEach((b) => {
+      const maxH = Math.max(2, Math.round(guideRatio * 14))
+      const h = guideRatio <= 0.02 ? 2 : 2 + Math.floor(Math.random() * maxH)
+      b.style.height = `${h}px`
+      b.style.opacity = guideRatio <= 0.02 ? '0.25' : '0.9'
+    })
+  }, 190)
+
+  selectSong(0)
+
+  // Setup Wizard animated loop (Tab 3)
   const setupFill = document.getElementById('demo-setup-fill')
   const setupCounter = document.getElementById('demo-setup-counter')
   const setupRows = document.querySelectorAll('[data-demo-step]')
@@ -486,6 +773,7 @@ function initInteractiveShowcase() {
 
 document.addEventListener('DOMContentLoaded', () => {
   initOsTabs()
+  initCopyCommand()
   initInteractiveShowcase()
   hydrateLatestRelease()
   hydrateAllReleases()

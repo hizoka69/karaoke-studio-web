@@ -3,19 +3,19 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Karaoke Studio by Hizoka — Karaoke con IA para Windows</title>
+    <title>Karaoke Studio by Hizoka — Karaoke con IA local para Windows y macOS</title>
     <meta
       name="description"
-      content="Aplicación gratuita de escritorio para cantar karaoke con cualquier canción de YouTube: separación de voces con Demucs, letras sincronizadas palabra por palabra con faster-whisper, Voz Guía y pantalla TV."
+      content="Aplicación gratuita de escritorio para cantar karaoke con cualquier canción de YouTube: separación de voces con Demucs, letras sincronizadas palabra por palabra con faster-whisper, Voz Guía, repertorios de artista y pantalla TV."
     />
-    <meta name="theme-color" content="#06080d" />
+    <meta name="theme-color" content="#09090b" />
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="es_CL" />
     <meta property="og:site_name" content="Karaoke Studio by Hizoka" />
-    <meta property="og:title" content="Karaoke Studio by Hizoka — Karaoke con IA para Windows" />
+    <meta property="og:title" content="Karaoke Studio by Hizoka — Karaoke con IA local" />
     <meta
       property="og:description"
-      content="Canta cualquier canción de YouTube con separación de voces IA (Demucs), letras sincronizadas palabra por palabra (faster-whisper), Voz Guía y pantalla TV. 100% local y gratis."
+      content="Canta cualquier canción de YouTube con separación de voces (Demucs), letras sincronizadas palabra por palabra (faster-whisper), Voz Guía y pantalla TV. 100% local y gratis."
     />
     <meta
       property="og:image"
@@ -24,7 +24,7 @@
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Karaoke Studio by Hizoka — Karaoke con IA para Windows" />
+    <meta name="twitter:title" content="Karaoke Studio by Hizoka — Karaoke con IA local" />
     <meta
       name="twitter:description"
       content="Separación de voces con Demucs, letras sincronizadas con faster-whisper, Voz Guía y proyección en TV. Gratis y 100% local."
@@ -38,7 +38,7 @@
     <link rel="stylesheet" href="./styles.css" />
   </head>
   <body>
-    <!-- Navbar -->
+    <!-- Topbar -->
     <header class="navbar">
       <div class="container navbar-inner">
         <a href="./" class="brand">
@@ -50,10 +50,10 @@
         </a>
 
         <nav class="nav-links" aria-label="Navegación principal">
-          <a href="#caracteristicas">Características</a>
-          <a href="#como-funciona">Cómo funciona</a>
-          <a href="./downloads/">Descargas</a>
-          <a href="#creador">Creador</a>
+          <a href="#funciones">Funciones</a>
+          <a href="#pipeline">Flujo de audio</a>
+          <a href="#descargas">Descargas</a>
+          <a href="#creador">Autor</a>
           <a href="#faq">FAQ</a>
         </nav>
 
@@ -64,7 +64,7 @@
             rel="noopener noreferrer"
             class="btn btn-ghost btn-sm"
           >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
               <path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.57.1.78-.25.78-.55v-1.94c-3.2.7-3.87-1.54-3.87-1.54-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.29 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11.1 11.1 0 0 1 5.8 0c2.21-1.49 3.18-1.18 3.18-1.18.63 1.59.23 2.76.11 3.05.74.8 1.19 1.83 1.19 3.09 0 4.41-2.69 5.38-5.25 5.67.41.36.78 1.07.78 2.16v3.2c0 .31.21.66.79.55A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z" />
             </svg>
             GitHub
@@ -75,187 +75,234 @@
     </header>
 
     <main>
-      <!-- Hero -->
+      <!-- Hero + Interactive Multi-Song Console -->
       <section class="hero">
-        <div class="container">
-          <a href="./downloads/" class="version-pill">
-            <span class="version-dot"></span>
-            <span id="hero-version-tag" class="version-tag">Última versión</span>
-            <span id="hero-platform-meta">· Windows &amp; macOS · Ver lanzamientos →</span>
-          </a>
-
-          <h1 class="hero-title">
-            Canta cualquier canción.<br />
-            <span class="gradient-text">Sin voces. Con IA local.</span>
-          </h1>
-
-          <p class="hero-subtitle">
-            Busca cualquier tema de YouTube, elimina la voz en segundos con <strong>Demucs</strong>,
-            sincroniza letras palabra por palabra con <strong>faster-whisper</strong> y proyecta en tu TV.
-            Instalador liviano con configuración 100% automática.
-          </p>
-
-          <div class="hero-cta-row">
-            <a
-              id="hero-download-btn"
-              href="#descargas"
-              class="btn btn-primary btn-lg"
-            >
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                <polyline points="7 10 12 15 17 10" />
-                <line x1="12" y1="15" x2="12" y2="3" />
-              </svg>
-              <span id="hero-download-label">Descargar para Windows</span>
+        <div class="container hero-grid">
+          <div class="hero-copy">
+            <a href="./downloads/" class="hero-kicker mono">
+              <span id="hero-version-tag" class="kicker-ver">v1.0.4</span>
+              <span class="kicker-sep">/</span>
+              <span id="hero-platform-meta">Windows &amp; macOS · Releases</span>
             </a>
 
-            <a href="./downloads/" class="btn btn-ghost btn-lg">Todas las versiones</a>
+            <h1 class="hero-title">
+              Cualquier canción.<br />
+              <span class="hero-title-muted">Sin voz. En tu PC.</span>
+            </h1>
+
+            <p class="hero-desc">
+              Busca un tema o entra al repertorio completo de tu artista en YouTube.
+              <strong>Demucs</strong> aísla la voz en tu propio computador,
+              <strong>faster-whisper</strong> sincroniza cada palabra y tú proyectas la letra en tu TV.
+            </p>
+
+            <div class="hero-cta-row">
+              <a id="hero-download-btn" href="#descargas" class="btn btn-primary btn-lg">
+                <svg class="ui-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                  <polyline points="7 10 12 15 17 10" />
+                  <line x1="12" y1="15" x2="12" y2="3" />
+                </svg>
+                <span id="hero-download-label">Descargar para Windows</span>
+              </a>
+
+              <a href="./downloads/" class="btn btn-ghost btn-lg">Versiones</a>
+            </div>
+
+            <div class="hero-specs">
+              <div class="hero-spec-item">
+                <span class="hero-spec-label mono">Licencia</span>
+                <span class="hero-spec-val">Gratis · Open Source (MIT)</span>
+              </div>
+              <div class="hero-spec-item">
+                <span class="hero-spec-label mono">Procesamiento</span>
+                <span class="hero-spec-val">100% local · Sin cuentas</span>
+              </div>
+              <div class="hero-spec-item">
+                <span class="hero-spec-label mono">Hardware</span>
+                <span class="hero-spec-val">NVIDIA CUDA · Apple MPS · CPU</span>
+              </div>
+              <div class="hero-spec-item">
+                <span class="hero-spec-label mono">Instalador</span>
+                <span id="hero-size-pill" class="hero-spec-val">~75 MB · Setup automático</span>
+              </div>
+            </div>
           </div>
 
-          <div class="hero-meta-strip">
-            <span>
-              <svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
-              Gratis y Open Source
-            </span>
-            <span>
-              <svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
-              Procesamiento 100% local
-            </span>
-            <span>
-              <svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
-              Aceleración NVIDIA CUDA y CPU
-            </span>
-            <span id="hero-size-pill">
-              <svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
-              Instalador liviano (~70 MB)
-            </span>
-          </div>
-
-          <!-- Interactive Live App Showcase -->
-          <div class="showcase-wrap">
-            <div style="text-align: center;">
-              <div class="showcase-tabs" role="tablist">
-                <button class="showcase-tab active" data-tab="player" role="tab" aria-selected="true">
-                  <svg class="ui-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
-                  Reproductor Karaoke
+          <!-- Interactive Studio Console -->
+          <div class="console-shell" id="demo-console">
+            <div class="console-topbar">
+              <div class="console-tabs" role="tablist" aria-label="Vistas de Karaoke Studio">
+                <button type="button" class="console-tab active" data-tab="player" role="tab" aria-selected="true">
+                  <svg class="ui-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
+                  Consola en vivo
                 </button>
-                <button class="showcase-tab" data-tab="setup" role="tab" aria-selected="false">
-                  <svg class="ui-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-                  Setup Automático
+                <button type="button" class="console-tab" data-tab="real" role="tab" aria-selected="false">
+                  <svg class="ui-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+                  Captura real
                 </button>
+                <button type="button" class="console-tab" data-tab="setup" role="tab" aria-selected="false">
+                  <svg class="ui-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+                  Setup inicial
+                </button>
+              </div>
+              <div class="console-status mono">
+                <span class="status-led" aria-hidden="true"></span>
+                <span id="window-bar-title">HTDEMUCS · LOCAL</span>
               </div>
             </div>
 
-            <div class="window-frame">
-              <div class="window-bar">
-                <div class="window-dots">
-                  <span></span><span></span><span></span>
+            <!-- Panel 1: Multi-Song Interactive Karaoke Player -->
+            <div id="panel-player" class="console-panel active">
+              <div class="stage-screen">
+                <div class="stage-head">
+                  <div class="stage-track">
+                    <div class="stage-cover">
+                      <img
+                        id="demo-cover-img"
+                        src="./assets/demo-cover.jpg"
+                        alt="Portada de Another One — Mac DeMarco"
+                      />
+                    </div>
+                    <div class="stage-track-meta">
+                      <div id="demo-song-title" class="stage-title">Another One</div>
+                      <div class="stage-artist-row">
+                        <span id="demo-song-artist">Mac DeMarco</span>
+                        <span class="mono" style="color: var(--ink-faint);">·</span>
+                        <span id="demo-song-dur" class="mono" style="color: var(--ink-dim);">2:41</span>
+                        <span id="demo-song-requester" class="stage-requester" title="Desde el primer día">· pedida por Gabi</span>
+                      </div>
+                      <div class="stage-badge-row">
+                        <span id="demo-lyrics-source" class="stage-tag mono">LRCLIB + Alineación IA</span>
+                        <span id="demo-track-mode-tag" class="stage-tag mono">Instrumental</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="stage-mode-switch" role="group" aria-label="Modo de pista">
+                    <button type="button" data-demo-mode="original">Original</button>
+                    <button type="button" data-demo-mode="karaoke" class="active">Karaoke</button>
+                  </div>
                 </div>
-                <span id="window-bar-title" class="mono">Karaoke Studio by Hizoka</span>
-                <span class="mono">CUDA Ready</span>
+
+                <div class="stage-lyrics" aria-live="polite">
+                  <div id="demo-past-line" class="lyric-past"></div>
+                  <div id="demo-active-line" class="lyric-active"></div>
+                  <div id="demo-next-line" class="lyric-next"></div>
+                </div>
+
+                <div class="stage-transport">
+                  <button
+                    type="button"
+                    id="demo-play-btn"
+                    class="transport-play-btn"
+                    aria-label="Pausar o reanudar vista previa"
+                  >
+                    <svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>
+                  </button>
+                  <div class="transport-bar-wrap">
+                    <div class="transport-track">
+                      <div id="demo-progress-fill" class="transport-fill"></div>
+                    </div>
+                    <div class="transport-times mono">
+                      <span id="demo-time-cur">0:42</span>
+                      <span id="demo-time-total">2:41</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="stage-mixer">
+                  <div id="demo-guide-wrap" class="mixer-fader">
+                    <span>Voz guía</span>
+                    <input id="demo-guide-slider" type="range" min="0" max="100" value="20" aria-label="Nivel de voz guía" />
+                    <strong id="demo-guide-val" class="mono">20%</strong>
+                  </div>
+
+                  <div class="vu-meters mono" aria-hidden="true">
+                    <div class="vu-group">
+                      <span>Inst</span>
+                      <div class="vu-bars" id="vu-inst">
+                        <span class="vu-bar"></span>
+                        <span class="vu-bar"></span>
+                        <span class="vu-bar"></span>
+                        <span class="vu-bar"></span>
+                      </div>
+                    </div>
+                    <div class="vu-group">
+                      <span>Voz</span>
+                      <div class="vu-bars" id="vu-vocal">
+                        <span class="vu-bar vocal"></span>
+                        <span class="vu-bar vocal"></span>
+                        <span class="vu-bar vocal"></span>
+                        <span class="vu-bar vocal"></span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="pitch-stepper mono" aria-label="Cambio de tono en semitonos">
+                    <span>Tono</span>
+                    <button type="button" id="demo-pitch-down" aria-label="Bajar semitono">−</button>
+                    <strong id="demo-pitch-val">0</strong>
+                    <button type="button" id="demo-pitch-up" aria-label="Subir semitono">+</button>
+                  </div>
+                </div>
               </div>
 
-              <div class="window-body">
-                <!-- Panel 1: Interactive Player Demo -->
-                <div id="panel-player" class="showcase-panel active">
-                  <div class="mock-player-top">
-                    <div class="mock-song-id">
-                      <div class="mock-cover">
-                        <img
-                          src="./assets/demo-cover.jpg"
-                          alt="Portada de Another One — Mac DeMarco"
-                          class="mock-cover-img"
-                        />
-                      </div>
-                      <div>
-                        <div class="mock-song-title">ANOTHER ONE</div>
-                        <div class="mock-song-artist">
-                          Mac DeMarco · 2:41 <span class="mock-song-requester" title="Desde el primer día">· pedida por Gabi</span>
-                        </div>
-                        <div class="mock-badges">
-                          <span class="mini-pill pill-emerald">
-                            <svg class="ui-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3L12 3Z"/></svg>
-                            Letra oficial alineada (IA)
-                          </span>
-                          <span class="mini-pill pill-cyan">
-                            <svg class="ui-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-                            60 FPS
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div class="mock-toggle" aria-label="Modo de pista demo">
-                      <button type="button" data-demo-mode="original">
-                        <svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
-                        Original
-                      </button>
-                      <button type="button" data-demo-mode="karaoke" class="active">
-                        <svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
-                        Karaoke
-                      </button>
-                    </div>
-                  </div>
-
-                  <div class="mock-lyrics-box">
-                    <div id="demo-past-line" class="mock-line-past">Feelin' so confused</div>
-                    <div id="demo-active-line" class="mock-line-active"></div>
-                    <div id="demo-next-line" class="mock-line-next">Afraid she might not love you anymore</div>
-                  </div>
-
-                  <div class="mock-controls">
-                    <div id="demo-guide-wrap" class="mock-guide-control">
-                      <span class="inline-icon">
-                        <svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 10v3"/><path d="M6 6v11"/><path d="M10 3v18"/><path d="M14 8v7"/><path d="M18 5v13"/><path d="M22 10v3"/></svg>
-                        Voz guía
-                      </span>
-                      <input id="demo-guide-slider" type="range" min="0" max="100" value="25" />
-                      <strong id="demo-guide-val" class="mono">25%</strong>
-                    </div>
-
-                    <div class="mock-chips">
-                      <span class="mock-chip">
-                        <svg class="ui-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="2" y1="14" x2="6" y2="14"/><line x1="10" y1="8" x2="14" y2="8"/><line x1="18" y1="16" x2="22" y2="16"/></svg>
-                        Tono <strong>-1</strong>
-                      </span>
-                      <span class="mock-chip">
-                        <svg class="ui-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="10" y1="2" x2="14" y2="2"/><line x1="12" y1="14" x2="15" y2="11"/><circle cx="12" cy="14" r="8"/></svg>
-                        Sync <strong>0.00s</strong>
-                      </span>
-                      <span class="mock-chip">
-                        <svg class="ui-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="7" width="20" height="15" rx="2" ry="2"/><polyline points="17 2 12 7 7 2"/></svg>
-                        <strong>TV Conectada</strong>
-                      </span>
-                    </div>
-                  </div>
+              <!-- Multi-song selector -->
+              <div class="demo-playlist">
+                <div class="demo-playlist-head mono">
+                  <span>Cola de vista previa · Cambia de canción</span>
+                  <span id="demo-queue-counter">01 / 04</span>
                 </div>
+                <div class="demo-track-grid" id="demo-track-list" role="listbox" aria-label="Canciones de ejemplo">
+                  <!-- Populated by app.js -->
+                </div>
+              </div>
+            </div>
 
-                <!-- Panel 2: Animated Automated Setup Demo -->
-                <div id="panel-setup" class="showcase-panel">
-                  <div class="mock-setup-head">
-                    <strong>Configuración automatizada en curso</strong>
-                    <span id="demo-setup-counter" class="mono" style="color: var(--text-mid);">2 / 4 Pasos</span>
+            <!-- Panel 2: Real Screenshot -->
+            <div id="panel-real" class="console-panel">
+              <div class="real-preview-wrap">
+                <div class="real-preview-frame">
+                  <img
+                    src="./assets/app-screenshot.jpg"
+                    alt="Captura real de Karaoke Studio reproduciendo 619 de Easykid con letras sincronizadas y mini reproductor"
+                    loading="lazy"
+                  />
+                </div>
+                <div class="real-preview-caption">
+                  <span>Captura sin editar de Karaoke Studio corriendo en Windows con mini-reproductor y proyección TV.</span>
+                  <span class="mono">Easykid — 619</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Panel 3: Automated Setup Preview -->
+            <div id="panel-setup" class="console-panel">
+              <div class="setup-demo-wrap">
+                <div class="mock-setup-head">
+                  <strong>Primer inicio automatizado</strong>
+                  <span id="demo-setup-counter" class="mono" style="color: var(--ink-dim);">2 / 4 Pasos</span>
+                </div>
+                <div class="mock-setup-bar">
+                  <div id="demo-setup-fill" class="mock-setup-fill"></div>
+                </div>
+                <div class="mock-setup-steps">
+                  <div class="mock-step done" data-demo-step="0">
+                    <span class="mock-step-left"><span class="mock-step-indicator"></span><span>Entorno aislado Python 3.12 (<span class="mono">uv</span>)</span></span>
+                    <span class="mock-step-pill">Listo</span>
                   </div>
-                  <div class="mock-setup-bar">
-                    <div id="demo-setup-fill" class="mock-setup-fill"></div>
+                  <div class="mock-step running" data-demo-step="1">
+                    <span class="mock-step-left"><span class="mock-step-indicator"></span><span>PyTorch (CUDA / MPS / CPU), Demucs y faster-whisper</span></span>
+                    <span class="mock-step-pill">En curso...</span>
                   </div>
-                  <div class="mock-setup-steps">
-                    <div class="mock-step done" data-demo-step="0">
-                      <span class="mock-step-left"><span class="mock-step-indicator"></span><span>Creando el entorno de Python 3.12 (uv)...</span></span>
-                      <span class="mock-step-pill">Listo</span>
-                    </div>
-                    <div class="mock-step running" data-demo-step="1">
-                      <span class="mock-step-left"><span class="mock-step-indicator"></span><span>Instalando PyTorch CUDA, Demucs y faster-whisper...</span></span>
-                      <span class="mock-step-pill">Instalando...</span>
-                    </div>
-                    <div class="mock-step queued" data-demo-step="2">
-                      <span class="mock-step-left"><span class="mock-step-indicator"></span><span>Descargando modelos de IA...</span></span>
-                      <span class="mock-step-pill">En cola</span>
-                    </div>
-                    <div class="mock-step queued" data-demo-step="3">
-                      <span class="mock-step-left"><span class="mock-step-indicator"></span><span>Verificando GPU, FFmpeg y servidor local...</span></span>
-                      <span class="mock-step-pill">En cola</span>
-                    </div>
+                  <div class="mock-step queued" data-demo-step="2">
+                    <span class="mock-step-left"><span class="mock-step-indicator"></span><span>Binarios FFmpeg + FFprobe + Deno y pesos de IA</span></span>
+                    <span class="mock-step-pill">En cola</span>
+                  </div>
+                  <div class="mock-step queued" data-demo-step="3">
+                    <span class="mock-step-left"><span class="mock-step-indicator"></span><span>Verificación del motor local y arranque del estudio</span></span>
+                    <span class="mock-step-pill">En cola</span>
                   </div>
                 </div>
               </div>
@@ -264,143 +311,174 @@
         </div>
       </section>
 
-      <!-- Features Bento Grid -->
-      <section id="caracteristicas" class="section">
+      <!-- Capabilities Editorial Index -->
+      <section id="funciones" class="section">
         <div class="container">
-          <div class="section-header">
-            <span class="section-eyebrow">Motor de IA local</span>
-            <h2 class="section-title">Todo lo que necesitas para armar tu propio karaoke</h2>
+          <div class="section-head">
+            <div>
+              <span class="section-index">01 // Capacidades</span>
+              <h2 class="section-title">Hecho para cantar de verdad,<br />no para pelear con archivos.</h2>
+            </div>
             <p class="section-desc">
-              Sin suscripciones, sin límites de canciones y ejecutándose directamente en tu computador.
+              Cada función resuelve algo concreto de una sesión de karaoke real: encontrar el tema rápido,
+              ajustar el tono y no quedarte sin letra.
             </p>
           </div>
 
-          <div class="bento-grid">
-            <article class="bento-card">
-              <div class="bento-icon pink">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
+          <div class="spec-grid">
+            <article class="spec-cell">
+              <div class="spec-cell-top">
+                <span class="spec-num">01</span>
+                <svg class="ui-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
               </div>
-              <h3>Quita voces con Demucs + Voz Guía</h3>
+              <h3>Demucs + Mezclador de Voz Guía</h3>
               <p>
-                Separa voces e instrumental con <strong>htdemucs</strong> en segundos y ajusta el slider
-                de <strong>Voz Guía (0%–100%)</strong> en tiempo real si necesitas apoyo en un verso difícil.
+                Separa voces e instrumental localmente con <span class="mono">htdemucs</span>. Si te pierdes en
+                un verso rápido, sube la <strong>Voz Guía (0%–100%)</strong> en vivo sin reiniciar la pista.
               </p>
             </article>
 
-            <article class="bento-card">
-              <div class="bento-icon">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+            <article class="spec-cell">
+              <div class="spec-cell-top">
+                <span class="spec-num">02</span>
+                <svg class="ui-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 10v3"/><path d="M6 6v11"/><path d="M10 3v18"/><path d="M14 8v7"/><path d="M18 5v13"/><path d="M22 10v3"/></svg>
               </div>
-              <h3>faster-whisper + Alineación forzada</h3>
+              <h3>LRCLIB + Transcripción IA opcional</h3>
               <p>
-                3–4× más rápido con <span class="mono">CTranslate2</span>. Transcribe sobre la voz aislada
-                y si LRCLIB tiene letra oficial sin tiempos, la alinea <strong>palabra por palabra</strong>.
+                Trae letras sincronizadas al instante y, si falta la letra o prefieres el timing palabra por palabra,
+                <span class="mono">faster-whisper</span> la transcribe o alinea directo sobre la voz aislada.
               </p>
             </article>
 
-            <article class="bento-card">
-              <div class="bento-icon green">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <article class="spec-cell">
+              <div class="spec-cell-top">
+                <span class="spec-num">03</span>
+                <svg class="ui-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="3"/></svg>
               </div>
-              <h3>YouTube + LRCLIB inteligente</h3>
+              <h3>Perfiles de artista y repertorios</h3>
               <p>
-                Busca cualquier tema en tiempo real con <span class="mono">yt-dlp</span>, limpia títulos de YouTube,
-                empareja por duración en LRCLIB y guarda caché local para abrir instantáneamente la segunda vez.
+                Busca un cantante, abre su perfil oficial y navega sus canciones populares, lanzamientos recientes
+                y álbumes completos con filtro en tiempo real.
               </p>
             </article>
 
-            <article class="bento-card">
-              <div class="bento-icon">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+            <article class="spec-cell">
+              <div class="spec-cell-top">
+                <span class="spec-num">04</span>
+                <svg class="ui-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="2" y1="14" x2="6" y2="14"/><line x1="10" y1="8" x2="14" y2="8"/><line x1="18" y1="16" x2="22" y2="16"/></svg>
               </div>
-              <h3>Cambio de tono sin desfasar letras</h3>
+              <h3>Cambio de tono (±6 semitonos)</h3>
               <p>
-                Sube o baja hasta <strong>±6 semitonos</strong> con <span class="mono">FFmpeg librubberband</span>
-                manteniendo intacta la velocidad, la sincronización y afinando también la Voz Guía.
+                Sube o baja la tonalidad con <span class="mono">FFmpeg librubberband</span> sin cambiar la
+                velocidad ni desfasar las letras, afinando también la pista de Voz Guía.
               </p>
             </article>
 
-            <article class="bento-card">
-              <div class="bento-icon pink">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="15" rx="2" ry="2"/><polyline points="17 2 12 7 7 2"/></svg>
+            <article class="spec-cell">
+              <div class="spec-cell-top">
+                <span class="spec-num">05</span>
+                <svg class="ui-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="7" width="20" height="15" rx="2"/><polyline points="17 2 12 7 7 2"/></svg>
               </div>
-              <h3>Modo Bar / Cola + Pantalla TV</h3>
+              <h3>Pantalla TV y Cola de cantantes</h3>
               <p>
-                Proyecta la letra en pantalla completa en tu monitor externo o TV con nombre del cantante,
-                nombre de tu local, cola ordenada y cuenta regresiva automática entre canciones.
+                Abre una ventana limpia en tu televisor o segundo monitor con nombre del cantante, cola de espera,
+                cuenta regresiva automática y control total desde tu pantalla principal.
               </p>
             </article>
 
-            <article class="bento-card">
-              <div class="bento-icon green">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+            <article class="spec-cell">
+              <div class="spec-cell-top">
+                <span class="spec-num">06</span>
+                <svg class="ui-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
               </div>
-              <h3>Setup automático y actualizable</h3>
+              <h3>Instalación autónoma y yt-dlp en 1 clic</h3>
               <p>
-                Instalador de ~70 MB sin prerrequisitos. Detecta GPU NVIDIA CUDA o CPU, instala Python y modelos
-                por ti, avisa de nuevas versiones y actualiza <span class="mono">yt-dlp</span> en 1 clic.
+                No pide instalar Python, CUDA ni FFmpeg manualmente. Al abrirse configura todo en un entorno
+                aislado y permite actualizar <span class="mono">yt-dlp</span> desde Ajustes si YouTube cambia.
               </p>
             </article>
           </div>
         </div>
       </section>
 
-      <!-- How it works -->
-      <section id="como-funciona" class="section" style="padding-top: 20px;">
+      <!-- Signal Pipeline Strip -->
+      <section id="pipeline" class="section">
         <div class="container">
-          <div class="section-header">
-            <span class="section-eyebrow">Cero configuración manual</span>
-            <h2 class="section-title">Listo para cantar en 3 pasos</h2>
+          <div class="section-head">
+            <div>
+              <span class="section-index">02 // Flujo de audio</span>
+              <h2 class="section-title">De la búsqueda al escenario.</h2>
+            </div>
+            <p class="section-desc">
+              Todo ocurre dentro de tu equipo y queda en caché local para abrir al instante la próxima vez.
+            </p>
           </div>
 
-          <div class="steps-grid">
-            <div class="step-card">
-              <span class="step-num">Paso 01</span>
-              <h3>Descarga el instalador</h3>
-              <p>
-                Un único archivo liviano (<span class="mono">.exe</span>) para Windows 10/11. No necesitas instalar
-                Python, CUDA ni FFmpeg por separado.
-              </p>
+          <div class="pipeline-strip">
+            <div class="pipe-stage">
+              <div class="pipe-head mono">
+                <span>IN // 01</span>
+                <span>yt-dlp</span>
+              </div>
+              <h3>Búsqueda y catálogo</h3>
+              <p>Encuentra canciones o perfiles de artista en YouTube y descarga el audio limpio a caché local.</p>
             </div>
-            <div class="step-card">
-              <span class="step-num">Paso 02</span>
-              <h3>Configuración automática</h3>
-              <p>
-                Al abrirlo por primera vez, el asistente detecta tu GPU/CPU, crea un entorno aislado y descarga
-                Demucs + faster-whisper automáticamente.
-              </p>
+            <div class="pipe-stage">
+              <div class="pipe-head mono">
+                <span>DSP // 02</span>
+                <span>htdemucs</span>
+              </div>
+              <h3>Separación en 2 pistas</h3>
+              <p>Genera instrumental y pista vocal independiente para habilitar el fader de Voz Guía en vivo.</p>
             </div>
-            <div class="step-card">
-              <span class="step-num">Paso 03</span>
-              <h3>Busca, quita voces y canta</h3>
-              <p>
-                Escribe cualquier artista o canción, activa Karaoke, conecta tu TV y usa atajos rápidos
-                (<span class="mono">Espacio</span>, <span class="mono">F</span>, flechas) para controlar el show.
-              </p>
+            <div class="pipe-stage">
+              <div class="pipe-head mono">
+                <span>SYNC // 03</span>
+                <span>LRCLIB + Whisper</span>
+              </div>
+              <h3>Sincronización precisa</h3>
+              <p>Busca letra oficial por duración o corre alineación/transcripción palabra por palabra con IA.</p>
+            </div>
+            <div class="pipe-stage">
+              <div class="pipe-head mono">
+                <span>OUT // 04</span>
+                <span>Mixer + TV</span>
+              </div>
+              <h3>Reproducción y proyección</h3>
+              <p>Ajusta tono y desfase en milisegundos mientras proyectas la letra en pantalla completa o TV.</p>
+            </div>
+          </div>
+
+          <div class="pipeline-bench mono">
+            <span>Tiempos típicos de separación (pista de 3 min):</span>
+            <div class="bench-metrics">
+              <span>NVIDIA RTX (CUDA): <strong>~12 s</strong></span>
+              <span>Apple Silicon (MPS): <strong>~20 s</strong></span>
+              <span>Solo CPU: <strong>~45–90 s</strong></span>
             </div>
           </div>
         </div>
       </section>
 
-      <!-- Downloads & Requirements -->
+      <!-- Downloads Workbench -->
       <section id="descargas" class="section">
         <div class="container">
-          <div class="section-header">
-            <span class="section-eyebrow">Descarga oficial</span>
-            <h2 class="section-title">Obtén Karaoke Studio para Windows o macOS</h2>
-            <p class="section-desc">
-              Versiones independientes para cada sistema operativo, conectadas en tiempo real a GitHub Releases.
-            </p>
+          <div class="section-head">
+            <div>
+              <span class="section-index">03 // Descargas oficiales</span>
+              <h2 class="section-title">Windows y macOS, por separado.</h2>
+            </div>
+
             <div class="os-switcher" role="tablist" aria-label="Seleccionar sistema operativo">
               <button type="button" class="os-tab active" data-os-tab="win" role="tab" aria-selected="true">
-                <svg class="ui-icon" width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                   <path d="M3 5.55 10.35 4.5v7.1H3V5.55Zm0 12.9 7.35 1.05v-7.05H3v6Zm8.25 1.18L21 21v-8.55h-9.75v7.18Zm0-15.26v7.23H21V3l-9.75 1.37Z"/>
                 </svg>
                 Windows
                 <span id="tab-win-ver" class="os-tab-ver mono"></span>
               </button>
               <button type="button" class="os-tab" data-os-tab="mac" role="tab" aria-selected="false">
-                <svg class="ui-icon" width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                   <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.96 6.33c.67-.81 1.12-1.94 1-3.08-.96.04-2.13.64-2.82 1.45-.62.71-1.16 1.86-1.01 2.97 1.07.08 2.16-.54 2.83-1.34Z"/>
                 </svg>
                 macOS
@@ -415,8 +493,8 @@
               <div>
                 <div class="dl-head">
                   <div class="dl-platform">
-                    <div class="bento-icon" style="width: 48px; height: 48px;">
-                      <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <div class="dl-os-mark">
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                         <path d="M3 5.55 10.35 4.5v7.1H3V5.55Zm0 12.9 7.35 1.05v-7.05H3v6Zm8.25 1.18L21 21v-8.55h-9.75v7.18Zm0-15.26v7.23H21V3l-9.75 1.37Z"/>
                       </svg>
                     </div>
@@ -428,7 +506,7 @@
                   <span id="dl-version-badge" class="mini-pill pill-cyan mono">Windows</span>
                 </div>
 
-                <div class="dl-stats" style="margin-top: 20px;">
+                <div class="dl-stats mono" style="margin-top: 18px;">
                   <span>Tamaño: <strong id="dl-size">~75 MB</strong></span>
                   <span>Publicado: <strong id="dl-date">Último release</strong></span>
                   <span id="dl-count-wrap" style="display: none;">Descargas: <strong id="dl-count">0</strong></span>
@@ -441,64 +519,62 @@
                   href="https://github.com/hizoka69/karaoke-studio/releases"
                   target="_blank"
                   rel="noopener noreferrer"
-                  class="btn btn-accent btn-lg"
+                  class="btn btn-signal btn-lg"
                 >
-                  <svg class="ui-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                  <svg class="ui-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
                   Descargar instalador (.exe)
                 </a>
-                <a href="./downloads/" class="btn btn-ghost btn-lg">Ver historial de versiones</a>
+                <a href="./downloads/" class="btn btn-ghost btn-lg">Historial</a>
               </div>
 
               <details id="dl-notes-wrap" class="dl-notes">
-                <summary>Ver notas de esta versión (Windows)</summary>
+                <summary>Notas de la versión (Windows)</summary>
                 <div id="dl-notes-body" class="dl-notes-body">Cargando notas desde GitHub Releases...</div>
               </details>
             </div>
 
             <div class="req-card">
               <div>
-                <h3 style="font-size: 1.18rem; margin-bottom: 14px;">Requisitos — Windows</h3>
+                <h3>Requisitos — Windows</h3>
                 <div class="req-list">
                   <div class="req-box recommended">
                     <h4>
-                      <svg class="ui-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#4ade80" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-                      Recomendado (GPU NVIDIA)
+                      <svg class="ui-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--signal)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                      Recomendado · GPU NVIDIA (CUDA)
                     </h4>
                     <ul>
-                      <li>• Windows 10 / 11 de 64 bits</li>
-                      <li>• GPU NVIDIA GTX 16xx / RTX (4 GB+ VRAM)</li>
-                      <li>• 8 GB+ de memoria RAM</li>
-                      <li>• ~8 GB libres para entorno CUDA y modelos IA</li>
+                      <li>Windows 10 / 11 de 64 bits</li>
+                      <li>GPU NVIDIA GTX 16xx / RTX (4 GB+ VRAM)</li>
+                      <li>8 GB+ de memoria RAM · ~8 GB libres para entorno y modelos</li>
                     </ul>
                   </div>
                   <div class="req-box">
                     <h4>
-                      <svg class="ui-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
-                      Mínimo (Modo CPU)
+                      <svg class="ui-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--ink-mid)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+                      Mínimo · Modo CPU
                     </h4>
                     <ul>
-                      <li>• Windows 10 / 11 de 64 bits</li>
-                      <li>• Procesador 4 núcleos o superior</li>
-                      <li>• 8 GB de memoria RAM</li>
-                      <li>• ~5 GB libres + internet para búsqueda inicial</li>
+                      <li>Windows 10 / 11 de 64 bits · CPU 4 núcleos</li>
+                      <li>8 GB de RAM · ~5 GB libres + internet para descargas</li>
                     </ul>
                   </div>
                 </div>
               </div>
-              <p style="font-size: 0.8rem; color: var(--text-dim);">
-                El asistente de primer inicio detecta tu hardware automáticamente y descarga solo la versión necesaria.
+              <p class="req-footnote">
+                Conectado en tiempo real a GitHub Releases (<span class="mono">v*</span>). El asistente elige
+                CUDA o CPU automáticamente en el primer inicio.
               </p>
             </div>
           </div>
 
-          <!-- Panel macOS (Versiones completamente separadas mac-v*) -->
+          <!-- Panel macOS -->
           <div id="os-panel-mac" class="download-grid os-panel">
             <div class="download-card">
               <div>
                 <div class="dl-head">
                   <div class="dl-platform">
-                    <div class="bento-icon" style="width: 48px; height: 48px;">
-                      <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <div class="dl-os-mark">
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                         <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.96 6.33c.67-.81 1.12-1.94 1-3.08-.96.04-2.13.64-2.82 1.45-.62.71-1.16 1.86-1.01 2.97 1.07.08 2.16-.54 2.83-1.34Z"/>
                       </svg>
                     </div>
@@ -510,7 +586,7 @@
                   <span id="mac-version-badge" class="mini-pill pill-emerald mono">macOS</span>
                 </div>
 
-                <div class="dl-stats" style="margin-top: 20px;">
+                <div class="dl-stats mono" style="margin-top: 18px;">
                   <span>Apple Silicon: <strong id="mac-arm-size">—</strong></span>
                   <span>Intel (x64): <strong id="mac-x64-size">—</strong></span>
                   <span>Publicado: <strong id="mac-dl-date">Próximamente</strong></span>
@@ -523,9 +599,9 @@
                   href="https://github.com/hizoka69/karaoke-studio/releases"
                   target="_blank"
                   rel="noopener noreferrer"
-                  class="btn btn-accent btn-lg"
+                  class="btn btn-signal btn-lg"
                 >
-                  <svg class="ui-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                  <svg class="ui-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
                   Mac Apple Silicon (M1–M4)
                 </a>
                 <a
@@ -535,82 +611,87 @@
                   rel="noopener noreferrer"
                   class="btn btn-ghost btn-lg"
                 >
-                  <svg class="ui-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                  <svg class="ui-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
                   Mac Intel (x64)
                 </a>
               </div>
 
               <div class="mac-gatekeeper-box">
                 <span class="mac-gk-label">Primera apertura en macOS (si aparece aviso de Gatekeeper):</span>
-                <code class="mono">xattr -cr "/Applications/Karaoke Studio.app"</code>
+                <div class="mac-gk-cmd-row">
+                  <code id="mac-xattr-cmd" class="mono">xattr -cr "/Applications/Karaoke Studio.app"</code>
+                  <button type="button" id="copy-xattr-btn" class="copy-cmd-btn">
+                    <svg class="ui-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                    <span>Copiar</span>
+                  </button>
+                </div>
               </div>
 
               <details id="mac-notes-wrap" class="dl-notes">
-                <summary>Ver notas de esta versión (macOS)</summary>
-                <div id="mac-notes-body" class="dl-notes-body">Aún no se ha publicado un release mac-v* en GitHub Releases.</div>
+                <summary>Notas de la versión (macOS)</summary>
+                <div id="mac-notes-body" class="dl-notes-body">Cargando notas desde GitHub Releases...</div>
               </details>
             </div>
 
             <div class="req-card">
               <div>
-                <h3 style="font-size: 1.18rem; margin-bottom: 14px;">Requisitos — macOS</h3>
+                <h3>Requisitos — macOS</h3>
                 <div class="req-list">
                   <div class="req-box recommended">
                     <h4>
-                      <svg class="ui-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#4ade80" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                      <svg class="ui-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--ok)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
                       Apple Silicon (M1 / M2 / M3 / M4)
                     </h4>
                     <ul>
-                      <li>• macOS 12 Monterey o superior</li>
-                      <li>• Aceleración GPU Apple Metal (MPS) para Demucs</li>
-                      <li>• 8 GB+ de memoria unificada</li>
-                      <li>• ~5 GB libres para entorno Python 3.12 y modelos</li>
+                      <li>macOS 12 Monterey o superior</li>
+                      <li>Aceleración GPU Apple Metal (MPS) para Demucs</li>
+                      <li>8 GB+ de memoria unificada · ~5 GB libres</li>
                     </ul>
                   </div>
                   <div class="req-box">
                     <h4>
-                      <svg class="ui-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+                      <svg class="ui-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--ink-mid)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
                       Mac Intel (x64)
                     </h4>
                     <ul>
-                      <li>• macOS 11 Big Sur o superior</li>
-                      <li>• Modo CPU optimizado (PyTorch 2.2 + Demucs 4.0)</li>
-                      <li>• 8 GB de memoria RAM</li>
-                      <li>• ~5 GB libres + internet para búsqueda inicial</li>
+                      <li>macOS 11 Big Sur o superior</li>
+                      <li>Modo CPU optimizado (PyTorch 2.2 + Demucs 4.0)</li>
+                      <li>8 GB de RAM · ~5 GB libres</li>
                     </ul>
                   </div>
                 </div>
               </div>
-              <p style="font-size: 0.8rem; color: var(--text-dim);">
-                Las versiones de macOS (<span class="mono">mac-v*</span>) se publican por separado de las versiones de Windows (<span class="mono">v*</span>).
+              <p class="req-footnote">
+                Los releases de macOS (<span class="mono">mac-v*</span>) se compilan y publican de forma
+                totalmente independiente a Windows (<span class="mono">v*</span>).
               </p>
             </div>
           </div>
         </div>
       </section>
 
-      <!-- Creator Section -->
-      <section id="creador" class="section" style="padding-top: 20px;">
+      <!-- Creator Editorial Signature -->
+      <section id="creador" class="section">
         <div class="container">
-          <div class="creator-card">
-            <img src="./assets/logo.svg" alt="Hizoka" class="creator-avatar" />
+          <div class="creator-grid">
+            <img src="./assets/logo.svg" alt="Hizoka" class="creator-emblem" />
             <div>
-              <div class="creator-role">Creador &amp; Desarrollador</div>
+              <div class="creator-kicker mono">04 // Autor del proyecto</div>
               <h2 class="creator-name">Joaquín Alonso Hernández Castro</h2>
-              <p class="creator-alias mono">@hizoka69 · Karaoke Studio by Hizoka</p>
+              <p class="creator-alias mono">@hizoka69 · Talca, Chile</p>
               <p class="creator-bio">
-                Karaoke Studio nació como un proyecto personal de verano con una meta simple: poder cantar
-                cualquier canción de YouTube con amigos en casa o en un bar, quitando la voz con IA local y sin
-                depender de pistas prehechas ni suscripciones.
+                Karaoke Studio empezó como un proyecto personal de verano con una idea simple: poder buscar
+                cualquier canción en YouTube y cantarla con amigos o en casa sin pagar suscripciones ni conformarse
+                con versiones karaoke genéricas. Hoy corre 100% local en Windows y macOS con código abierto.
               </p>
-              <div class="tech-stack">
-                <span class="tech-pill">Electron</span>
-                <span class="tech-pill">React</span>
-                <span class="tech-pill">FastAPI</span>
-                <span class="tech-pill">Demucs</span>
-                <span class="tech-pill">faster-whisper</span>
-                <span class="tech-pill">PyTorch CUDA</span>
-                <span class="tech-pill">FFmpeg</span>
+              <div class="creator-stack">
+                <span class="stack-tag">Electron</span>
+                <span class="stack-tag">React</span>
+                <span class="stack-tag">FastAPI</span>
+                <span class="stack-tag">Demucs</span>
+                <span class="stack-tag">faster-whisper</span>
+                <span class="stack-tag">PyTorch</span>
+                <span class="stack-tag">FFmpeg</span>
               </div>
               <div class="dl-actions">
                 <a
@@ -619,7 +700,15 @@
                   rel="noopener noreferrer"
                   class="btn btn-ghost btn-sm"
                 >
-                  Perfil en GitHub (@hizoka69)
+                  GitHub (@hizoka69)
+                </a>
+                <a
+                  href="https://www.instagram.com/hzzk66/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="btn btn-ghost btn-sm"
+                >
+                  Instagram (@hzzk66)
                 </a>
                 <a
                   href="https://github.com/hizoka69/karaoke-studio/issues"
@@ -627,7 +716,7 @@
                   rel="noopener noreferrer"
                   class="btn btn-ghost btn-sm"
                 >
-                  Reportar bug o sugerir idea
+                  Reportar bug o idea
                 </a>
               </div>
             </div>
@@ -636,66 +725,73 @@
       </section>
 
       <!-- FAQ -->
-      <section id="faq" class="section">
+      <section id="faq" class="section" style="border-bottom: none;">
         <div class="container">
-          <div class="section-header">
-            <span class="section-eyebrow">Preguntas frecuentes</span>
-            <h2 class="section-title">Dudas comunes antes de instalar</h2>
+          <div class="section-head">
+            <div>
+              <span class="section-index">05 // Preguntas frecuentes</span>
+              <h2 class="section-title">Antes de instalar.</h2>
+            </div>
           </div>
 
           <div class="faq-list">
             <details class="faq-item" open>
-              <summary>¿Por qué Windows SmartScreen puede mostrar una advertencia al abrir el instalador?</summary>
+              <summary>
+                <span>¿Por qué Windows SmartScreen muestra un aviso al abrir el instalador?</span>
+                <svg class="faq-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              </summary>
               <p>
-                Karaoke Studio es un proyecto independiente gratuito sin certificado digital comercial de Microsoft
-                (que cuesta cientos de dólares al año). Si aparece la pantalla azul de SmartScreen, haz clic en
-                <strong>"Más información" → "Ejecutar de todas formas"</strong>. Todo el código fuente es público
-                en GitHub para que cualquiera pueda revisarlo.
+                Es un proyecto gratuito y open source sin certificado comercial pagado de Microsoft. Si aparece el
+                aviso azul de SmartScreen, haz clic en <strong>Más información → Ejecutar de todas formas</strong>.
+                Todo el código fuente es público en GitHub.
               </p>
             </details>
 
             <details class="faq-item">
-              <summary>¿Cómo abro Karaoke Studio en macOS si aparece aviso de Gatekeeper?</summary>
+              <summary>
+                <span>¿Cómo abro Karaoke Studio en macOS si aparece aviso de Gatekeeper?</span>
+                <svg class="faq-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              </summary>
               <p>
-                Como Karaoke Studio es gratis y no usa firma comercial de Apple Developer ($99/año), después de
-                arrastrar <strong>Karaoke Studio</strong> a la carpeta <strong>Aplicaciones</strong>, abre
-                <strong>Terminal</strong> una sola vez y ejecuta
-                <span class="mono">xattr -cr "/Applications/Karaoke Studio.app"</span>. Luego ábrelo normalmente.
+                Arrastra <strong>Karaoke Studio</strong> a <strong>Aplicaciones</strong>, abre <strong>Terminal</strong>
+                una sola vez y ejecuta <span class="mono">xattr -cr "/Applications/Karaoke Studio.app"</span>.
+                Después abrirá normalmente con doble clic.
               </p>
             </details>
 
             <details class="faq-item">
-              <summary>¿Necesito tener Python, CUDA o FFmpeg instalados antes?</summary>
+              <summary>
+                <span>¿Necesito instalar Python, CUDA o FFmpeg por mi cuenta?</span>
+                <svg class="faq-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              </summary>
               <p>
-                No. Al abrir Karaoke Studio por primera vez, el asistente descarga automáticamente un entorno Python
-                3.12 aislado (<span class="mono">uv</span>), PyTorch acorde a tu GPU o CPU, FFmpeg y los modelos
-                de Demucs y faster-whisper.
+                No. Al abrir la app por primera vez, el asistente crea un entorno Python 3.12 aislado con
+                <span class="mono">uv</span> e instala PyTorch, FFmpeg, FFprobe, Deno y los modelos de IA
+                automáticamente según tu hardware.
               </p>
             </details>
 
             <details class="faq-item">
-              <summary>¿Funciona si mi computador no tiene tarjeta gráfica NVIDIA?</summary>
+              <summary>
+                <span>¿Funciona bien si mi computador no tiene tarjeta gráfica NVIDIA?</span>
+                <svg class="faq-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              </summary>
               <p>
-                Sí. El asistente detecta si tienes GPU NVIDIA o no; si no hay GPU dedicada, instala la versión liviana
-                para CPU automáticamente. Recomendamos elegir el modelo <strong>Small</strong> en Ajustes → IA para
-                tiempos rápidos en CPU.
+                Sí. En Windows sin GPU NVIDIA instala la versión CPU y en Mac con chip M1–M4 usa aceleración
+                <strong>Apple Metal (MPS)</strong>. Si usas CPU, elegir el modelo <strong>Small</strong> en
+                Ajustes → IA agiliza la transcripción.
               </p>
             </details>
 
             <details class="faq-item">
-              <summary>¿Dónde se guardan las canciones descargadas y cómo libero espacio?</summary>
+              <summary>
+                <span>¿Dónde se guardan las canciones y cómo libero espacio o actualizo yt-dlp?</span>
+                <svg class="faq-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              </summary>
               <p>
-                Todo se guarda en tu carpeta de usuario (<span class="mono">%APPDATA%\Karaoke Studio\cache</span>).
-                Cuando quieras liberar espacio, abre <strong>Ajustes → Sistema → Limpiar caché</strong>.
-              </p>
-            </details>
-
-            <details class="faq-item">
-              <summary>¿Cómo actualizo la app o arreglo YouTube si deja de descargar?</summary>
-              <p>
-                Karaoke Studio revisa automáticamente si hay nuevas versiones en GitHub Releases y te muestra un aviso.
-                Además, en <strong>Ajustes → Sistema</strong> tienes el botón <strong>Actualizar yt-dlp</strong>
-                en un clic por si YouTube cambia algo.
+                Todo queda guardado localmente en tu carpeta de usuario. Desde <strong>Ajustes → Sistema</strong>
+                puedes limpiar la caché cuando quieras y actualizar <span class="mono">yt-dlp</span> en un clic
+                si YouTube cambia algo.
               </p>
             </details>
           </div>
@@ -705,7 +801,7 @@
 
     <footer class="footer">
       <div class="container footer-inner">
-        <div>© 2026 Karaoke Studio by Hizoka — Desarrollado por Joaquín Alonso Hernández Castro</div>
+        <div>© 2026 Karaoke Studio by Hizoka — Joaquín Alonso Hernández Castro</div>
         <div class="footer-links">
           <a href="./downloads/">Descargas</a>
           <a href="https://github.com/hizoka69/karaoke-studio" target="_blank" rel="noopener noreferrer">Código fuente</a>
