@@ -298,7 +298,7 @@ async function hydrateLatestRelease() {
         if (dlCount) dlCount.textContent = asset.download_count.toLocaleString('es-CL')
       }
       if (dlNotesBody) {
-        dlNotesBody.textContent = (winRelease.body || 'Instalador oficial de Karaoke Studio para Windows.').trim()
+        dlNotesBody.textContent = (winRelease.body || 'Instalador oficial de Kantora para Windows.').trim()
       }
     }
 
@@ -327,7 +327,7 @@ async function hydrateLatestRelease() {
         macX64Btn.innerHTML = `${SVG_DOWNLOAD} Mac Intel x64 (${escapeHtml(formatBytes(x64.size))})`
       }
       if (macNotesBody) {
-        macNotesBody.textContent = (macRelease.body || 'Instaladores oficiales de Karaoke Studio para macOS.').trim()
+        macNotesBody.textContent = (macRelease.body || 'Instaladores oficiales de Kantora para macOS.').trim()
       }
     } else if (tabMacVer) {
       tabMacVer.textContent = 'Pronto'
