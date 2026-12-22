@@ -197,6 +197,141 @@ function escapeHtml(str) {
     .replace(/"/g, '&quot;')
 }
 
+function renderInlineMarkdown(escapedLine) {
+  const codeTokens = []
+  let text = escapedLine.replace(/`([^`]+)`/g, (_, code) => {
+    const idx = codeTokens.length
+    codeTokens.push(`<code class="md-inline-code mono">${code}</code>`)
+    return `@@CODE${idx}@@`
+  })
+
+  // Remove raw GitHub PR/commit author suffixes if present
+  text = text.replace(/\s+by\s+@[\w-]+\s+in\s+https?:\/\/github\.com\/\S+/gi, '')
+  text = text.replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, (_, label, url) => {
+    if (/github\.com\/hizoka69\/karaoke-studio/i.test(url)) return label
+    return `<a href="${url}" target="_blank" rel="noopener noreferrer" class="md-link">${label}</a>`
+  })
+  text = text.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+  text = text.replace(/(^|[\s(])\*([^*\n]+)\*(?=[\s).,;:]|$)/g, '$1<em>$2</em>')
+
+  codeTokens.forEach((html, idx) => {
+    text = text.replace(`@@CODE${idx}@@`, html)
+  })
+  return text
+}
+
+function renderReleaseMarkdown(raw, fallback = 'Sin notas adicionales.') {
+  const source = String(raw || '').replace(/\r\n/g, '\n').trim()
+  if (!source) {
+    return `<p class="md-p">${escapeHtml(fallback)}</p>`
+  }
+
+  const lines = source.split('\n')
+  const out = []
+  let inCode = false
+  let codeLines = []
+  let inList = false
+
+  const closeList = () => {
+    if (inList) {
+      out.push('</ul>')
+      inList = false
+    }
+  }
+
+  const flushCode = () => {
+    const codeText = codeLines.join('\n').trimEnd()
+    if (codeText) {
+      out.push(
+        `<div class="md-code-block"><pre class="mono"><code>${escapeHtml(codeText)}</code></pre><button type="button" class="md-copy-btn" data-md-copy>Copiar</button></div>`
+      )
+    }
+    codeLines = []
+  }
+
+  for (let i = 0; i < lines.length; i += 1) {
+    const rawLine = lines[i]
+    const trimmed = rawLine.trim()
+
+    if (/^```/.test(trimmed)) {
+      if (inCode) {
+        inCode = false
+        flushCode()
+      } else {
+        closeList()
+        inCode = true
+        codeLines = []
+      }
+      continue
+    }
+
+    if (inCode) {
+      codeLines.push(rawLine.replace(/^\s{2}/, ''))
+      continue
+    }
+
+    // Hide auto-generated GitHub compare / changelog repo links
+    if (/^\*\*Full Changelog\*\*:/i.test(trimmed) || /^https?:\/\/github\.com\/hizoka69\/karaoke-studio/i.test(trimmed)) {
+      continue
+    }
+
+    if (!trimmed) {
+      closeList()
+      continue
+    }
+
+    const headingMatch = trimmed.match(/^#{1,4}\s+(.+)$/)
+    if (headingMatch) {
+      closeList()
+      let titleText = headingMatch[1].trim()
+      if (/^what'?s changed$/i.test(titleText)) titleText = 'Cambios incluidos'
+      out.push(`<h4 class="md-h">${renderInlineMarkdown(escapeHtml(titleText))}</h4>`)
+      continue
+    }
+
+    const listMatch = trimmed.match(/^[-*•]\s+(.+)$/)
+    if (listMatch) {
+      if (!inList) {
+        out.push('<ul class="md-list">')
+        inList = true
+      }
+      out.push(`<li>${renderInlineMarkdown(escapeHtml(listMatch[1]))}</li>`)
+      continue
+    }
+
+    closeList()
+    out.push(`<p class="md-p">${renderInlineMarkdown(escapeHtml(trimmed))}</p>`)
+  }
+
+  if (inCode) flushCode()
+  closeList()
+
+  return out.length ? out.join('') : `<p class="md-p">${escapeHtml(fallback)}</p>`
+}
+
+function initMarkdownCopyDelegation() {
+  document.addEventListener('click', async (event) => {
+    const btn = event.target.closest('[data-md-copy]')
+    if (!btn) return
+    const codeEl = btn.closest('.md-code-block')?.querySelector('code')
+    if (!codeEl) return
+    const text = codeEl.textContent.trim()
+    try {
+      await navigator.clipboard.writeText(text)
+      btn.textContent = 'Copiado'
+      setTimeout(() => {
+        btn.textContent = 'Copiar'
+      }, 1500)
+    } catch {
+      const range = document.createRange()
+      range.selectNodeContents(codeEl)
+      const sel = window.getSelection()
+      sel.removeAllRanges()
+      sel.addRange(range)
+    }
+  })
+}
+
 function setActiveOsTab(osKey) {
   document.querySelectorAll('[data-os-tab]').forEach((btn) => {
     const active = btn.dataset.osTab === osKey
@@ -334,7 +469,10 @@ async function hydrateLatestRelease() {
         if (dlCount) dlCount.textContent = asset.download_count.toLocaleString('es-CL')
       }
       if (dlNotesBody) {
-        dlNotesBody.textContent = (winRelease.body || 'Instalador oficial de Kantora para Windows.').trim()
+        dlNotesBody.innerHTML = renderReleaseMarkdown(
+          winRelease.body,
+          'Instalador oficial de Kantora para Windows.'
+        )
       }
     }
 
@@ -363,7 +501,10 @@ async function hydrateLatestRelease() {
         macX64Btn.innerHTML = `${SVG_DOWNLOAD} Mac Intel x64 (${escapeHtml(formatBytes(x64.size))})`
       }
       if (macNotesBody) {
-        macNotesBody.textContent = (macRelease.body || 'Instaladores oficiales de Kantora para macOS.').trim()
+        macNotesBody.innerHTML = renderReleaseMarkdown(
+          macRelease.body,
+          'Instaladores oficiales de Kantora para macOS.'
+        )
       }
     } else if (tabMacVer) {
       tabMacVer.textContent = 'Pronto'
@@ -394,7 +535,10 @@ async function hydrateLatestRelease() {
         linuxAppImageBtn.innerHTML = `${SVG_DOWNLOAD} AppImage Universal (${escapeHtml(formatBytes(appImage.size))})`
       }
       if (linuxNotesBody) {
-        linuxNotesBody.textContent = (linuxRelease.body || 'Instaladores oficiales de Kantora para Linux.').trim()
+        linuxNotesBody.innerHTML = renderReleaseMarkdown(
+          linuxRelease.body,
+          'Instaladores oficiales de Kantora para Linux.'
+        )
       }
     } else if (tabLinuxVer) {
       tabLinuxVer.textContent = 'Pronto'
@@ -519,7 +663,7 @@ async function hydrateAllReleases() {
       const tag = escapeHtml(rel.tag_name || rel.name || 'Release')
       const title = escapeHtml(rel.name || tag)
       const date = formatDate(rel.published_at)
-      const notes = escapeHtml((rel.body || 'Sin notas adicionales.').trim())
+      const notesHtml = renderReleaseMarkdown(rel.body, 'Sin notas adicionales.')
       const usableAssets = (rel.assets || []).filter(
         (a) => !String(a.name || '').endsWith('.blockmap')
       )
@@ -547,7 +691,7 @@ async function hydrateAllReleases() {
           </div>
           <details class="dl-notes" ${activeFilter !== 'all' ? 'open' : ''}>
             <summary>Notas de la versión</summary>
-            <div class="dl-notes-body">${notes}</div>
+            <div class="dl-notes-body">${notesHtml}</div>
           </details>
         </article>
       `
@@ -557,7 +701,7 @@ async function hydrateAllReleases() {
       const tag = escapeHtml(rel.tag_name || rel.name || 'Release')
       const title = escapeHtml(rel.name || tag)
       const date = formatDate(rel.published_at)
-      const notes = escapeHtml((rel.body || 'Sin notas adicionales.').trim())
+      const notesHtml = renderReleaseMarkdown(rel.body, 'Sin notas adicionales.')
       const usableAssets = (rel.assets || []).filter(
         (a) => !String(a.name || '').endsWith('.blockmap')
       )
@@ -589,7 +733,7 @@ async function hydrateAllReleases() {
             <div class="release-archive-actions">
               ${assetsHtml || '<span class="mono" style="color: var(--ink-dim); font-size: 0.76rem;">Sin instaladores adjuntos</span>'}
             </div>
-            <div class="dl-notes-body archive-notes">${notes}</div>
+            <div class="dl-notes-body archive-notes">${notesHtml}</div>
           </div>
         </details>
       `
@@ -948,6 +1092,7 @@ function initInteractiveShowcase() {
 document.addEventListener('DOMContentLoaded', () => {
   initOsTabs()
   initCopyCommand()
+  initMarkdownCopyDelegation()
   initInteractiveShowcase()
   hydrateLatestRelease()
   hydrateAllReleases()
