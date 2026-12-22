@@ -489,59 +489,149 @@ async function hydrateAllReleases() {
     const latestMacId = cachedReleases.find(isMacRelease)?.id
     const latestLinuxId = cachedReleases.find(isLinuxRelease)?.id
 
-    container.innerHTML = filtered
-      .map((rel) => {
-        const isMac = isMacRelease(rel)
-        const isLinux = !isMac && isLinuxRelease(rel)
-        const isLatestForOs = isMac
-          ? rel.id === latestMacId
-          : isLinux
-          ? rel.id === latestLinuxId
-          : rel.id === latestWinId
-        const tag = escapeHtml(rel.tag_name || rel.name || 'Release')
-        const title = escapeHtml(rel.name || tag)
-        const date = formatDate(rel.published_at)
-        const notes = escapeHtml((rel.body || 'Sin notas adicionales.').trim())
-        const osLabel = isMac ? 'macOS' : isLinux ? 'Linux' : 'Windows'
-        const pillClass = isMac ? 'pill-emerald' : isLinux ? 'pill-amber' : 'pill-cyan'
-        const assets = (rel.assets || [])
-          .filter((a) => !String(a.name || '').endsWith('.blockmap'))
-          .map(
-            (a) => `
-              <a href="${escapeHtml(a.browser_download_url)}" class="btn ${isLatestForOs ? 'btn-signal' : 'btn-ghost'} btn-sm">
-                ${SVG_DOWNLOAD} ${escapeHtml(a.name)} (${formatBytes(a.size)})
-              </a>
-            `
-          )
-          .join('')
+    const getOsMeta = (rel) => {
+      const isMac = isMacRelease(rel)
+      const isLinux = !isMac && isLinuxRelease(rel)
+      const isLatestForOs = isMac
+        ? rel.id === latestMacId
+        : isLinux
+        ? rel.id === latestLinuxId
+        : rel.id === latestWinId
+      return {
+        key: isMac ? 'mac' : isLinux ? 'linux' : 'win',
+        label: isMac ? 'macOS' : isLinux ? 'Linux' : 'Windows',
+        pillClass: isMac ? 'pill-emerald' : isLinux ? 'pill-amber' : 'pill-cyan',
+        isLatestForOs,
+      }
+    }
 
-        return `
-          <article class="release-item ${isLatestForOs ? 'latest' : ''}">
-            <div class="release-item-head">
-              <div>
-                <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:4px;">
-                  <h2 style="font-family: 'Space Grotesk', sans-serif; font-size:1.2rem;">${title}</h2>
-                  <span class="mini-pill ${pillClass} mono">
-                    ${isLatestForOs ? `Última ${osLabel} · ${tag}` : `${osLabel} · ${tag}`}
-                  </span>
-                </div>
-                <p style="color: var(--ink-dim); font-size: 0.82rem;">Publicado el ${date}</p>
-              </div>
-              <a href="${escapeHtml(rel.html_url || RELEASES_PAGE)}" target="_blank" rel="noopener noreferrer" class="btn btn-ghost btn-sm">
-                Ver en GitHub →
+    const latestItems = []
+    const olderItems = []
+    filtered.forEach((rel) => {
+      const meta = getOsMeta(rel)
+      if (meta.isLatestForOs) latestItems.push({ rel, meta })
+      else olderItems.push({ rel, meta })
+    })
+
+    // Order spotlight cards cleanly: Windows -> macOS -> Linux when viewing "all"
+    const osOrder = { win: 0, mac: 1, linux: 2 }
+    latestItems.sort((a, b) => osOrder[a.meta.key] - osOrder[b.meta.key])
+
+    const renderFeaturedCard = ({ rel, meta }) => {
+      const tag = escapeHtml(rel.tag_name || rel.name || 'Release')
+      const title = escapeHtml(rel.name || tag)
+      const date = formatDate(rel.published_at)
+      const notes = escapeHtml((rel.body || 'Sin notas adicionales.').trim())
+      const usableAssets = (rel.assets || []).filter(
+        (a) => !String(a.name || '').endsWith('.blockmap')
+      )
+      const assetsHtml = usableAssets
+        .map(
+          (a, idx) => `
+            <a href="${escapeHtml(a.browser_download_url)}" class="btn ${idx === 0 ? 'btn-signal' : 'btn-ghost'} btn-sm">
+              ${SVG_DOWNLOAD} ${escapeHtml(a.name)} (${formatBytes(a.size)})
+            </a>
+          `
+        )
+        .join('')
+
+      return `
+        <article class="release-featured release-featured-${meta.key}">
+          <div class="release-featured-top">
+            <div class="release-featured-meta">
+              <span class="mini-pill ${meta.pillClass} mono">Última ${meta.label} · ${tag}</span>
+              <span class="release-date mono">${date}</span>
+            </div>
+            <a href="${escapeHtml(rel.html_url || RELEASES_PAGE)}" target="_blank" rel="noopener noreferrer" class="release-gh-link mono">
+              GitHub →
+            </a>
+          </div>
+          <h2 class="release-featured-title">${title}</h2>
+          <div class="release-assets">
+            ${assetsHtml || `<a href="${escapeHtml(rel.html_url || RELEASES_PAGE)}" target="_blank" rel="noopener noreferrer" class="btn btn-signal btn-sm">Ver archivos en GitHub</a>`}
+          </div>
+          <details class="dl-notes" ${activeFilter !== 'all' ? 'open' : ''}>
+            <summary>Notas de la versión</summary>
+            <div class="dl-notes-body">${notes}</div>
+          </details>
+        </article>
+      `
+    }
+
+    const renderArchiveRow = ({ rel, meta }) => {
+      const tag = escapeHtml(rel.tag_name || rel.name || 'Release')
+      const title = escapeHtml(rel.name || tag)
+      const date = formatDate(rel.published_at)
+      const notes = escapeHtml((rel.body || 'Sin notas adicionales.').trim())
+      const usableAssets = (rel.assets || []).filter(
+        (a) => !String(a.name || '').endsWith('.blockmap')
+      )
+      const assetsHtml = usableAssets
+        .map(
+          (a) => `
+            <a href="${escapeHtml(a.browser_download_url)}" class="btn btn-ghost btn-xs">
+              ${SVG_DOWNLOAD} ${escapeHtml(a.name)} (${formatBytes(a.size)})
+            </a>
+          `
+        )
+        .join('')
+
+      return `
+        <details class="release-archive-row">
+          <summary class="release-archive-summary">
+            <div class="release-archive-left">
+              <span class="archive-os-dot dot-${meta.key}" aria-hidden="true"></span>
+              <span class="archive-tag mono">${tag}</span>
+              <span class="archive-os mono">${meta.label}</span>
+              <span class="archive-title">${title}</span>
+            </div>
+            <div class="release-archive-right">
+              <span class="archive-date mono">${date}</span>
+              <svg class="archive-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+            </div>
+          </summary>
+          <div class="release-archive-body">
+            <div class="release-archive-actions">
+              ${assetsHtml || `<a href="${escapeHtml(rel.html_url || RELEASES_PAGE)}" target="_blank" rel="noopener noreferrer" class="btn btn-ghost btn-xs">Ver archivos en GitHub</a>`}
+              <a href="${escapeHtml(rel.html_url || RELEASES_PAGE)}" target="_blank" rel="noopener noreferrer" class="release-gh-link mono">
+                Ver release en GitHub →
               </a>
             </div>
-            <div class="release-assets">
-              ${assets || `<a href="${escapeHtml(rel.html_url || RELEASES_PAGE)}" target="_blank" rel="noopener noreferrer" class="btn btn-ghost btn-sm">Ver archivos en GitHub</a>`}
-            </div>
-            <details class="dl-notes" ${isLatestForOs ? 'open' : ''}>
-              <summary>Notas de la versión</summary>
-              <div class="dl-notes-body">${notes}</div>
-            </details>
-          </article>
-        `
-      })
-      .join('')
+            <div class="dl-notes-body archive-notes">${notes}</div>
+          </div>
+        </details>
+      `
+    }
+
+    const latestSection = latestItems.length
+      ? `
+        <div class="releases-group">
+          <div class="releases-group-head">
+            <span class="section-index">Última versión recomendada</span>
+            <span class="mono releases-group-count">${latestItems.length} ${latestItems.length === 1 ? 'canal' : 'canales'}</span>
+          </div>
+          <div class="releases-latest-grid ${latestItems.length === 1 ? 'single' : ''}">
+            ${latestItems.map(renderFeaturedCard).join('')}
+          </div>
+        </div>
+      `
+      : ''
+
+    const olderSection = olderItems.length
+      ? `
+        <div class="releases-group releases-group-archive">
+          <div class="releases-group-head">
+            <span class="section-index" style="color: var(--ink-dim);">Versiones anteriores</span>
+            <span class="mono releases-group-count">${olderItems.length} archivadas</span>
+          </div>
+          <div class="releases-archive-list">
+            ${olderItems.map(renderArchiveRow).join('')}
+          </div>
+        </div>
+      `
+      : ''
+
+    container.innerHTML = `${latestSection}${olderSection}`
   }
 
   document.querySelectorAll('[data-archive-filter]').forEach((btn) => {
