@@ -1,5 +1,5 @@
 const GITHUB_REPO = 'hizoka69/karaoke-studio'
-const RELEASES_PAGE = `https://github.com/${GITHUB_REPO}/releases`
+const DOWNLOADS_FALLBACK = './downloads/'
 const ALL_RELEASES_API = `https://api.github.com/repos/${GITHUB_REPO}/releases?per_page=30`
 
 const SVG_CHECK =
@@ -311,13 +311,13 @@ async function hydrateLatestRelease() {
     const linuxRelease = valid.find(isLinuxRelease) || null
 
     // 1. Windows card (strictly v*)
-    let winDownloadUrl = RELEASES_PAGE
-    let winTag = 'v1.0.4'
+    let winDownloadUrl = DOWNLOADS_FALLBACK
+    let winTag = 'v1.0.9'
     let winSizeText = '~75 MB'
     if (winRelease) {
-      winTag = winRelease.tag_name || winRelease.name || 'v1.0.4'
+      winTag = winRelease.tag_name || winRelease.name || 'v1.0.9'
       const asset = pickWinAsset(winRelease)
-      winDownloadUrl = asset?.browser_download_url || winRelease.html_url || RELEASES_PAGE
+      winDownloadUrl = asset?.browser_download_url || DOWNLOADS_FALLBACK
       winSizeText = asset ? formatBytes(asset.size) : '~75 MB'
 
       if (tabWinVer) tabWinVer.textContent = winTag
@@ -436,11 +436,9 @@ async function hydrateLatestRelease() {
   } catch {
     if (dlNotesBody) {
       dlNotesBody.textContent =
-        'No se pudo consultar GitHub Releases en este momento. Haz clic en Descargar para ir a la página de lanzamientos.'
+        'No se pudieron cargar las notas en este momento. Intenta recargar la página en unos segundos.'
     }
-    heroBtn.href = RELEASES_PAGE
-    heroBtn.target = '_blank'
-    heroBtn.rel = 'noopener noreferrer'
+    heroBtn.href = '#descargas'
   }
 }
 
@@ -473,11 +471,11 @@ async function hydrateAllReleases() {
             <div>
               <h3>Sin lanzamientos publicados en esta categoría todavía</h3>
               <p style="color: var(--ink-mid); font-size: 0.9rem;">
-                Apenas se publique un tag ${tagHint}, aparecerá aquí automáticamente.
+                Apenas se publique una versión ${tagHint}, aparecerá aquí automáticamente.
               </p>
             </div>
-            <a href="${RELEASES_PAGE}" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm">
-              Abrir GitHub Releases
+            <a href="../#descargas" class="btn btn-primary btn-sm">
+              Volver a descargas
             </a>
           </div>
         </div>
@@ -542,13 +540,10 @@ async function hydrateAllReleases() {
               <span class="mini-pill ${meta.pillClass} mono">Última ${meta.label} · ${tag}</span>
               <span class="release-date mono">${date}</span>
             </div>
-            <a href="${escapeHtml(rel.html_url || RELEASES_PAGE)}" target="_blank" rel="noopener noreferrer" class="release-gh-link mono">
-              GitHub →
-            </a>
           </div>
           <h2 class="release-featured-title">${title}</h2>
           <div class="release-assets">
-            ${assetsHtml || `<a href="${escapeHtml(rel.html_url || RELEASES_PAGE)}" target="_blank" rel="noopener noreferrer" class="btn btn-signal btn-sm">Ver archivos en GitHub</a>`}
+            ${assetsHtml || '<span class="mono" style="color: var(--ink-dim); font-size: 0.8rem;">Instalador en preparación...</span>'}
           </div>
           <details class="dl-notes" ${activeFilter !== 'all' ? 'open' : ''}>
             <summary>Notas de la versión</summary>
@@ -592,10 +587,7 @@ async function hydrateAllReleases() {
           </summary>
           <div class="release-archive-body">
             <div class="release-archive-actions">
-              ${assetsHtml || `<a href="${escapeHtml(rel.html_url || RELEASES_PAGE)}" target="_blank" rel="noopener noreferrer" class="btn btn-ghost btn-xs">Ver archivos en GitHub</a>`}
-              <a href="${escapeHtml(rel.html_url || RELEASES_PAGE)}" target="_blank" rel="noopener noreferrer" class="release-gh-link mono">
-                Ver release en GitHub →
-              </a>
+              ${assetsHtml || '<span class="mono" style="color: var(--ink-dim); font-size: 0.76rem;">Sin instaladores adjuntos</span>'}
             </div>
             <div class="dl-notes-body archive-notes">${notes}</div>
           </div>
@@ -658,14 +650,14 @@ async function hydrateAllReleases() {
   } catch {
     container.innerHTML = `
       <div class="release-item">
-        <h3>No se pudo consultar GitHub en este momento</h3>
+        <h3>No se pudieron cargar las versiones en este momento</h3>
         <p style="color: var(--ink-mid); font-size: 0.9rem;">
-          Puedes descargar cualquier versión directamente desde el repositorio oficial.
+          Hubo un problema temporal al consultar el servidor de descargas. Intenta recargar en unos segundos.
         </p>
         <div>
-          <a href="${RELEASES_PAGE}" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm">
-            Ir a GitHub Releases →
-          </a>
+          <button type="button" onclick="location.reload()" class="btn btn-primary btn-sm">
+            Reintentar
+          </button>
         </div>
       </div>
     `
