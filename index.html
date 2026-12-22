@@ -469,7 +469,7 @@
               <h2 class="section-title">Windows y macOS, por separado.</h2>
             </div>
 
-            <div class="os-switcher" role="tablist" aria-label="Seleccionar sistema operativo">
+            <div class="os-switcher os-switcher-3" role="tablist" aria-label="Seleccionar sistema operativo">
               <button type="button" class="os-tab active" data-os-tab="win" role="tab" aria-selected="true">
                 <svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                   <path d="M3 5.55 10.35 4.5v7.1H3V5.55Zm0 12.9 7.35 1.05v-7.05H3v6Zm8.25 1.18L21 21v-8.55h-9.75v7.18Zm0-15.26v7.23H21V3l-9.75 1.37Z"/>
@@ -483,6 +483,14 @@
                 </svg>
                 macOS
                 <span id="tab-mac-ver" class="os-tab-ver mono"></span>
+              </button>
+              <button type="button" class="os-tab" data-os-tab="linux" role="tab" aria-selected="false">
+                <svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="4 17 10 11 4 5"/>
+                  <line x1="12" y1="19" x2="20" y2="19"/>
+                </svg>
+                Linux
+                <span id="tab-linux-ver" class="os-tab-ver mono"></span>
               </button>
             </div>
           </div>
@@ -663,7 +671,108 @@
               </div>
               <p class="req-footnote">
                 Los releases de macOS (<span class="mono">mac-v*</span>) se compilan y publican de forma
-                totalmente independiente a Windows (<span class="mono">v*</span>).
+                totalmente independiente a Windows (<span class="mono">v*</span>) y Linux (<span class="mono">linux-v*</span>).
+              </p>
+            </div>
+          </div>
+
+          <!-- Panel Linux -->
+          <div id="os-panel-linux" class="download-grid os-panel">
+            <div class="download-card">
+              <div>
+                <div class="dl-head">
+                  <div class="dl-platform">
+                    <div class="dl-os-mark">
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <polyline points="4 17 10 11 4 5"/>
+                        <line x1="12" y1="19" x2="20" y2="19"/>
+                      </svg>
+                    </div>
+                    <div>
+                      <h3>Linux (64-bit · x86_64)</h3>
+                      <p id="linux-dl-subtitle" class="mono">Ubuntu, Debian, Mint, Fedora, Arch, SteamOS</p>
+                    </div>
+                  </div>
+                  <span id="linux-version-badge" class="mini-pill pill-amber mono">Linux</span>
+                </div>
+
+                <div class="dl-stats mono" style="margin-top: 18px;">
+                  <span>Paquete .deb: <strong id="linux-deb-size">—</strong></span>
+                  <span>AppImage: <strong id="linux-appimage-size">—</strong></span>
+                  <span>Publicado: <strong id="linux-dl-date">Próximamente</strong></span>
+                </div>
+              </div>
+
+              <div class="dl-actions">
+                <a
+                  id="linux-deb-download-btn"
+                  href="https://github.com/hizoka69/karaoke-studio/releases"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="btn btn-signal btn-lg"
+                >
+                  <svg class="ui-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                  Descargar .deb (Ubuntu / Debian)
+                </a>
+                <a
+                  id="linux-appimage-download-btn"
+                  href="https://github.com/hizoka69/karaoke-studio/releases"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="btn btn-ghost btn-lg"
+                >
+                  <svg class="ui-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                  Descargar AppImage (Universal)
+                </a>
+              </div>
+
+              <div class="mac-gatekeeper-box">
+                <span class="mac-gk-label">Ejecutar el AppImage desde terminal (sin instalar dependencias):</span>
+                <div class="mac-gk-cmd-row">
+                  <code id="linux-run-cmd" class="mono">chmod +x Kantora-Linux-x64-*.AppImage &amp;&amp; ./Kantora-Linux-x64-*.AppImage</code>
+                  <button type="button" class="copy-cmd-btn" data-copy-target="linux-run-cmd">
+                    <svg class="ui-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                    <span>Copiar</span>
+                  </button>
+                </div>
+              </div>
+
+              <details id="linux-notes-wrap" class="dl-notes">
+                <summary>Notas de la versión (Linux)</summary>
+                <div id="linux-notes-body" class="dl-notes-body">Cargando notas desde GitHub Releases...</div>
+              </details>
+            </div>
+
+            <div class="req-card">
+              <div>
+                <h3>Requisitos — Linux</h3>
+                <div class="req-list">
+                  <div class="req-box recommended">
+                    <h4>
+                      <svg class="ui-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--signal)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                      PC virgen · Setup 100% aislado
+                    </h4>
+                    <ul>
+                      <li>No requiere Python, FFmpeg, Deno, unzip ni CUDA Toolkit previos</li>
+                      <li>GPU NVIDIA (driver &gt;= 525): activa CUDA 12.1 + cuDNN automáticamente</li>
+                      <li>8 GB+ de RAM · ~6–8 GB libres en <span class="mono">~/.config/kantora</span></li>
+                    </ul>
+                  </div>
+                  <div class="req-box">
+                    <h4>
+                      <svg class="ui-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--ink-mid)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+                      Distribuciones compatibles
+                    </h4>
+                    <ul>
+                      <li>Ubuntu 22.04 / 24.04+, Debian 12+, Linux Mint, Pop!_OS (<span class="mono">.deb</span>)</li>
+                      <li>Arch, Fedora, openSUSE, SteamOS y cualquier distro x86_64 (<span class="mono">.AppImage</span>)</li>
+                    </ul>
+                  </div>
+                </div>
+              </div>
+              <p class="req-footnote">
+                Los releases de Linux (<span class="mono">linux-v*</span>) se publican por separado sin
+                mezclarse con Windows (<span class="mono">v*</span>) ni macOS (<span class="mono">mac-v*</span>).
               </p>
             </div>
           </div>
@@ -682,7 +791,7 @@
               <p class="creator-bio">
                 Kantora empezó como un proyecto personal de verano con una idea simple: poder buscar
                 cualquier canción en YouTube y cantarla con amigos o en casa sin pagar suscripciones ni conformarse
-                con versiones karaoke genéricas. Hoy corre 100% local en Windows y macOS con código abierto.
+                con versiones karaoke genéricas. Hoy corre 100% local en Windows, macOS y Linux con código abierto.
               </p>
               <div class="creator-stack">
                 <span class="stack-tag">Electron</span>

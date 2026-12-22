@@ -1292,6 +1292,12 @@ img {
   background: rgba(74, 222, 128, 0.08);
 }
 
+.pill-amber {
+  border-color: rgba(251, 191, 36, 0.35);
+  color: #fbbf24;
+  background: rgba(251, 191, 36, 0.08);
+}
+
 .dl-stats {
   display: flex;
   flex-wrap: wrap;
@@ -1836,6 +1842,10 @@ img {
 
   .os-switcher.os-switcher-3 {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .os-switcher.os-switcher-4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .os-tab {

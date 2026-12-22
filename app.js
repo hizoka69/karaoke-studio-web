@@ -145,8 +145,14 @@ function isMacRelease(release) {
   return /^mac-v/i.test(tag) || assets.some((a) => /\.dmg$/i.test(String(a.name || '')))
 }
 
+function isLinuxRelease(release) {
+  const tag = String(release?.tag_name || '')
+  const assets = release?.assets || []
+  return /^linux-v/i.test(tag) || assets.some((a) => /\.(AppImage|deb)$/i.test(String(a.name || '')))
+}
+
 function isWinRelease(release) {
-  if (isMacRelease(release)) return false
+  if (isMacRelease(release) || isLinuxRelease(release)) return false
   const assets = release?.assets || []
   return assets.some((a) => /\.exe$/i.test(String(a.name || '')))
 }
@@ -168,10 +174,19 @@ function pickMacAssets(release) {
   return { arm64: arm64 || fallback, x64 }
 }
 
-function detectVisitorIsMac() {
+function pickLinuxAssets(release) {
+  const assets = release?.assets || []
+  const deb = assets.find((a) => /\.deb$/i.test(a.name || '')) || null
+  const appImage = assets.find((a) => /\.AppImage$/i.test(a.name || '')) || null
+  return { deb, appImage }
+}
+
+function detectVisitorOs() {
   const ua = navigator.userAgent || ''
   const platform = navigator.userAgentData?.platform || navigator.platform || ''
-  return /mac/i.test(platform) || /macintosh|mac os x/i.test(ua)
+  if (/mac/i.test(platform) || /macintosh|mac os x/i.test(ua)) return 'mac'
+  if (!/android/i.test(ua) && (/linux/i.test(platform) || /x11;\s*linux/i.test(ua))) return 'linux'
+  return 'win'
 }
 
 function escapeHtml(str) {
@@ -202,28 +217,37 @@ function initOsTabs() {
 }
 
 function initCopyCommand() {
-  const btn = document.getElementById('copy-xattr-btn')
-  const cmdEl = document.getElementById('mac-xattr-cmd')
-  if (!btn || !cmdEl) return
-  btn.addEventListener('click', async () => {
-    const text = cmdEl.textContent.trim()
-    try {
-      await navigator.clipboard.writeText(text)
-      const label = btn.querySelector('span')
-      if (label) {
-        label.textContent = 'Copiado'
-        setTimeout(() => {
-          label.textContent = 'Copiar'
-        }, 1600)
+  const buttons = [
+    ...document.querySelectorAll('.copy-cmd-btn[data-copy-target]'),
+    document.getElementById('copy-xattr-btn'),
+  ].filter(Boolean)
+
+  const seen = new Set()
+  buttons.forEach((btn) => {
+    if (seen.has(btn)) return
+    seen.add(btn)
+    const targetId = btn.dataset.copyTarget || 'mac-xattr-cmd'
+    const cmdEl = document.getElementById(targetId)
+    if (!cmdEl) return
+    btn.addEventListener('click', async () => {
+      const text = cmdEl.textContent.trim()
+      try {
+        await navigator.clipboard.writeText(text)
+        const label = btn.querySelector('span')
+        if (label) {
+          label.textContent = 'Copiado'
+          setTimeout(() => {
+            label.textContent = 'Copiar'
+          }, 1600)
+        }
+      } catch {
+        const range = document.createRange()
+        range.selectNodeContents(cmdEl)
+        const sel = window.getSelection()
+        sel.removeAllRanges()
+        sel.addRange(range)
       }
-    } catch {
-      // Fallback: select command text
-      const range = document.createRange()
-      range.selectNodeContents(cmdEl)
-      const sel = window.getSelection()
-      sel.removeAllRanges()
-      sel.addRange(range)
-    }
+    })
   })
 }
 
@@ -260,6 +284,17 @@ async function hydrateLatestRelease() {
   const macX64Btn = document.getElementById('mac-x64-download-btn')
   const macNotesBody = document.getElementById('mac-notes-body')
 
+  // Linux elements
+  const tabLinuxVer = document.getElementById('tab-linux-ver')
+  const linuxVersionBadge = document.getElementById('linux-version-badge')
+  const linuxDlSubtitle = document.getElementById('linux-dl-subtitle')
+  const linuxDebSize = document.getElementById('linux-deb-size')
+  const linuxAppImageSize = document.getElementById('linux-appimage-size')
+  const linuxDlDate = document.getElementById('linux-dl-date')
+  const linuxDebBtn = document.getElementById('linux-deb-download-btn')
+  const linuxAppImageBtn = document.getElementById('linux-appimage-download-btn')
+  const linuxNotesBody = document.getElementById('linux-notes-body')
+
   try {
     const res = await fetch(ALL_RELEASES_API, {
       cache: 'no-store',
@@ -273,6 +308,7 @@ async function hydrateLatestRelease() {
 
     const winRelease = valid.find(isWinRelease) || null
     const macRelease = valid.find(isMacRelease) || null
+    const linuxRelease = valid.find(isLinuxRelease) || null
 
     // 1. Windows card (strictly v*)
     let winDownloadUrl = RELEASES_PAGE
@@ -333,9 +369,40 @@ async function hydrateLatestRelease() {
       tabMacVer.textContent = 'Pronto'
     }
 
-    // 3. Hero CTA adapts cleanly to visitor OS without mixing versions
-    const visitorIsMac = detectVisitorIsMac()
-    if (visitorIsMac && macRelease) {
+    // 3. Linux card (strictly linux-v*)
+    let linuxTag = null
+    let linuxPrimarySize = '~95 MB'
+    if (linuxRelease) {
+      linuxTag = linuxRelease.tag_name || linuxRelease.name || 'linux-v1.0.0'
+      const linuxCleanVer = linuxTag.replace(/^linux-/i, '')
+      const { deb, appImage } = pickLinuxAssets(linuxRelease)
+      linuxPrimarySize = deb ? formatBytes(deb.size) : appImage ? formatBytes(appImage.size) : '~95 MB'
+
+      if (tabLinuxVer) tabLinuxVer.textContent = linuxCleanVer
+      if (linuxVersionBadge) linuxVersionBadge.textContent = linuxTag
+      if (linuxDlSubtitle) linuxDlSubtitle.textContent = `Versión independiente Linux (${linuxCleanVer}) · .deb y AppImage`
+      if (linuxDebSize) linuxDebSize.textContent = deb ? formatBytes(deb.size) : '—'
+      if (linuxAppImageSize) linuxAppImageSize.textContent = appImage ? formatBytes(appImage.size) : '—'
+      if (linuxDlDate) linuxDlDate.textContent = formatDate(linuxRelease.published_at)
+
+      if (linuxDebBtn && deb) {
+        linuxDebBtn.href = deb.browser_download_url
+        linuxDebBtn.innerHTML = `${SVG_DOWNLOAD} Ubuntu / Debian .deb (${escapeHtml(formatBytes(deb.size))})`
+      }
+      if (linuxAppImageBtn && appImage) {
+        linuxAppImageBtn.href = appImage.browser_download_url
+        linuxAppImageBtn.innerHTML = `${SVG_DOWNLOAD} AppImage Universal (${escapeHtml(formatBytes(appImage.size))})`
+      }
+      if (linuxNotesBody) {
+        linuxNotesBody.textContent = (linuxRelease.body || 'Instaladores oficiales de Kantora para Linux.').trim()
+      }
+    } else if (tabLinuxVer) {
+      tabLinuxVer.textContent = 'Pronto'
+    }
+
+    // 4. Hero CTA adapts cleanly to visitor OS without mixing versions
+    const visitorOs = detectVisitorOs()
+    if (visitorOs === 'mac' && macRelease) {
       setActiveOsTab('mac')
       if (heroVersion) heroVersion.textContent = macTag
       if (heroPlatformMeta) heroPlatformMeta.textContent = 'macOS (M1–M4 & Intel) · Releases'
@@ -343,11 +410,23 @@ async function hydrateLatestRelease() {
       if (heroLabel) heroLabel.textContent = `Descargar ${macTag.replace(/^mac-/i, '')} para macOS`
       heroBtn.href = '#descargas'
       if (navBtn) navBtn.href = '#descargas'
+    } else if (visitorOs === 'linux' && linuxRelease) {
+      setActiveOsTab('linux')
+      if (heroVersion) heroVersion.textContent = linuxTag
+      if (heroPlatformMeta) heroPlatformMeta.textContent = 'Linux (.deb & AppImage) · Releases'
+      if (heroSizePill) heroSizePill.textContent = `${linuxPrimarySize} · Setup automático`
+      if (heroLabel) heroLabel.textContent = `Descargar ${linuxTag.replace(/^linux-/i, '')} para Linux`
+      heroBtn.href = '#descargas'
+      if (navBtn) navBtn.href = '#descargas'
     } else {
       setActiveOsTab('win')
       if (heroVersion) heroVersion.textContent = winTag
       if (heroPlatformMeta) {
-        heroPlatformMeta.textContent = macRelease ? 'Windows & macOS · Releases' : 'Windows 10/11 · Releases'
+        const platforms = ['Windows']
+        if (macRelease) platforms.push('macOS')
+        if (linuxRelease) platforms.push('Linux')
+        heroPlatformMeta.textContent =
+          platforms.length > 1 ? `${platforms.join(' · ')} · Releases` : 'Windows 10/11 · Releases'
       }
       if (heroSizePill) heroSizePill.textContent = `${winSizeText} · Setup automático`
       if (heroLabel) heroLabel.textContent = `Descargar ${winTag} para Windows`
@@ -376,18 +455,25 @@ async function hydrateAllReleases() {
   const renderList = () => {
     const filtered = cachedReleases.filter((rel) => {
       if (activeFilter === 'mac') return isMacRelease(rel)
-      if (activeFilter === 'win') return !isMacRelease(rel)
+      if (activeFilter === 'linux') return isLinuxRelease(rel)
+      if (activeFilter === 'win') return !isMacRelease(rel) && !isLinuxRelease(rel)
       return true
     })
 
     if (!filtered.length) {
+      const tagHint =
+        activeFilter === 'mac'
+          ? '<span class="mono">mac-v*</span> para macOS'
+          : activeFilter === 'linux'
+          ? '<span class="mono">linux-v*</span> para Linux'
+          : '<span class="mono">v*</span> para Windows'
       container.innerHTML = `
         <div class="release-item">
           <div class="release-item-head">
             <div>
               <h3>Sin lanzamientos publicados en esta categoría todavía</h3>
               <p style="color: var(--ink-mid); font-size: 0.9rem;">
-                Apenas se publique un tag ${activeFilter === 'mac' ? '<span class="mono">mac-v*</span> para macOS' : '<span class="mono">v*</span> para Windows'}, aparecerá aquí automáticamente.
+                Apenas se publique un tag ${tagHint}, aparecerá aquí automáticamente.
               </p>
             </div>
             <a href="${RELEASES_PAGE}" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm">
@@ -401,17 +487,23 @@ async function hydrateAllReleases() {
 
     const latestWinId = cachedReleases.find(isWinRelease)?.id
     const latestMacId = cachedReleases.find(isMacRelease)?.id
+    const latestLinuxId = cachedReleases.find(isLinuxRelease)?.id
 
     container.innerHTML = filtered
       .map((rel) => {
         const isMac = isMacRelease(rel)
-        const isLatestForOs = isMac ? rel.id === latestMacId : rel.id === latestWinId
+        const isLinux = !isMac && isLinuxRelease(rel)
+        const isLatestForOs = isMac
+          ? rel.id === latestMacId
+          : isLinux
+          ? rel.id === latestLinuxId
+          : rel.id === latestWinId
         const tag = escapeHtml(rel.tag_name || rel.name || 'Release')
         const title = escapeHtml(rel.name || tag)
         const date = formatDate(rel.published_at)
         const notes = escapeHtml((rel.body || 'Sin notas adicionales.').trim())
-        const osLabel = isMac ? 'macOS' : 'Windows'
-        const pillClass = isMac ? 'pill-emerald' : 'pill-cyan'
+        const osLabel = isMac ? 'macOS' : isLinux ? 'Linux' : 'Windows'
+        const pillClass = isMac ? 'pill-emerald' : isLinux ? 'pill-amber' : 'pill-cyan'
         const assets = (rel.assets || [])
           .filter((a) => !String(a.name || '').endsWith('.blockmap'))
           .map(
