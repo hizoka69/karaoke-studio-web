@@ -19,9 +19,11 @@ const DEMO_SONGS = [
     id: 'another-one',
     title: 'Another One',
     artist: 'Mac DeMarco',
+    genre: 'Indie',
     duration: '2:41',
     durationSec: 161,
     startSec: 42,
+    initialLine: 0,
     cover: './assets/demo-cover.jpg',
     rgb: '56, 189, 248',
     requester: 'pedida por Gabi',
@@ -43,9 +45,11 @@ const DEMO_SONGS = [
     id: 'romansexx',
     title: 'Romansexx del Ruido',
     artist: 'Feid & Álvaro Díaz',
+    genre: 'Urbano',
     duration: '2:43',
     durationSec: 163,
     startSec: 22,
+    initialLine: 0,
     cover: './assets/cover-romansexx.jpg',
     rgb: '74, 222, 128',
     requester: 'pedida por Hizoka',
@@ -64,36 +68,36 @@ const DEMO_SONGS = [
     ],
   },
   {
-    id: 'que-tan-cerca',
-    title: '¿Qué Tan Cerca Es Cerca?',
-    artist: 'Nsqk',
-    duration: '3:18',
-    durationSec: 198,
-    startSec: 70,
-    cover: './assets/cover-nsqk.jpg',
-    rgb: '96, 165, 250',
-    requester: '',
-    requesterTitle: '',
+    id: 'church',
+    title: 'Church',
+    artist: 'Chase Atlantic',
+    genre: 'Alt R&B',
+    duration: '3:40',
+    durationSec: 220,
+    startSec: 186,
+    initialLine: 1,
+    cover: './assets/cover-church.jpg',
+    rgb: '167, 139, 250',
+    requester: 'pedida por Valentín',
+    requesterTitle: 'Recomendada por Valentín',
     source: 'LRCLIB + Alineación IA',
-    wordMs: 350,
+    wordMs: 360,
     lines: [
-      'Y ahora tengo que seguir',
-      'Soy adicto al sentimiento',
-      'De estar persiguiendo lo que no es pa mí',
-      'Y me pego al pavimento',
-      'Mis rodillas en el suelo, no me dejes ir (mi combo te ligó)',
-      'Pero ¿qué tan cerca es cerca?',
-      "I know that you'll want me back",
-      'Si esto sale mal, tú me olvidas hoy',
+      "Well, tell me your confessions, baby, what's the worst? Yeah (yeah, what's the worst?)",
+      "Baptize in your thighs 'til it hurts (you know it hurts)",
+      "'Cause I'm about to take you back to church (oh, oh, yeah)",
+      "I'm about to take you back to church (back to church, baby)",
     ],
   },
   {
     id: 'siempre-pienso',
     title: 'Siempre Pienso en Ti',
     artist: 'Easykid',
+    genre: 'Urbano CL',
     duration: '3:19',
     durationSec: 199,
     startSec: 28,
+    initialLine: 0,
     cover: './assets/cover-easykid.jpg',
     rgb: '125, 211, 252',
     requester: '',
@@ -919,7 +923,7 @@ function initInteractiveShowcase() {
   const selectSong = (idx) => {
     songIdx = (idx + DEMO_SONGS.length) % DEMO_SONGS.length
     const song = DEMO_SONGS[songIdx]
-    lineIdx = 0
+    lineIdx = song.initialLine || 0
     wordIdx = 0
     elapsedSec = song.startSec
 
@@ -971,7 +975,10 @@ function initInteractiveShowcase() {
         >
           <img src="${song.cover}" alt="${escapeHtml(song.title)}" class="demo-track-thumb" loading="lazy" />
           <span class="demo-track-text">
-            <span class="demo-track-name" style="display:block;">${escapeHtml(song.title)}</span>
+            <span class="demo-track-top-row">
+              <span class="demo-track-name">${escapeHtml(song.title)}</span>
+              ${song.genre ? `<span class="demo-track-genre mono">${escapeHtml(song.genre)}</span>` : ''}
+            </span>
             <span class="demo-track-sub" style="display:block;">${escapeHtml(song.artist)}${song.requester ? ` · ${escapeHtml(song.requester)}` : ''}</span>
           </span>
           <span class="demo-track-dur mono">${song.duration}</span>
@@ -1089,10 +1096,49 @@ function initInteractiveShowcase() {
   }
 }
 
+function initMobileShareButtons() {
+  const shareBtns = document.querySelectorAll('[data-share-pc]')
+  if (!shareBtns.length) return
+
+  const siteUrl = `${window.location.origin}/`
+  shareBtns.forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const labelEl = btn.querySelector('[data-share-label]')
+      const defaultLabel = labelEl ? labelEl.textContent : ''
+
+      if (navigator.share) {
+        try {
+          await navigator.share({
+            title: 'Kantora by Hizoka',
+            text: 'Karaoke con IA local para PC (Windows, macOS y Linux) — prueba Kantora en tu computador:',
+            url: siteUrl,
+          })
+          return
+        } catch (err) {
+          if (err && err.name === 'AbortError') return
+        }
+      }
+
+      try {
+        await navigator.clipboard.writeText(siteUrl)
+        if (labelEl) {
+          labelEl.textContent = 'Enlace copiado para tu PC'
+          setTimeout(() => {
+            labelEl.textContent = defaultLabel
+          }, 2200)
+        }
+      } catch {
+        window.prompt('Copia este enlace para abrirlo en tu PC:', siteUrl)
+      }
+    })
+  })
+}
+
 document.addEventListener('DOMContentLoaded', () => {
   initOsTabs()
   initCopyCommand()
   initMarkdownCopyDelegation()
+  initMobileShareButtons()
   initInteractiveShowcase()
   hydrateLatestRelease()
   hydrateAllReleases()

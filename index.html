@@ -3,10 +3,10 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Kantora by Hizoka — Karaoke con IA local para Windows y macOS</title>
+    <title>Kantora by Hizoka — Karaoke con IA local para Windows, macOS y Linux</title>
     <meta
       name="description"
-      content="Aplicación gratuita de escritorio para cantar karaoke con cualquier canción de YouTube: separación de voces con Demucs, letras sincronizadas palabra por palabra con faster-whisper, Voz Guía, repertorios de artista y pantalla TV."
+      content="Aplicación de escritorio para cantar karaoke con cualquier canción de YouTube: separación de voces con Demucs, letras sincronizadas palabra por palabra con faster-whisper, Voz Guía, repertorios de artista y pantalla TV."
     />
     <meta name="theme-color" content="#09090b" />
     <meta property="og:type" content="website" />
@@ -15,11 +15,11 @@
     <meta property="og:title" content="Kantora by Hizoka — Karaoke con IA local" />
     <meta
       property="og:description"
-      content="Canta cualquier canción de YouTube con separación de voces (Demucs), letras sincronizadas palabra por palabra (faster-whisper), Voz Guía y pantalla TV. 100% local y gratis."
+      content="Canta cualquier canción de YouTube con separación de voces (Demucs), letras sincronizadas palabra por palabra (faster-whisper), Voz Guía y pantalla TV. 100% local en tu PC."
     />
     <meta
       property="og:image"
-      content="https://karaokstudio.vercel.app/assets/og-image.png?v=kantora2"
+      content="https://karaokstudio.vercel.app/assets/og-image.png?v=kantora3"
     />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
@@ -27,11 +27,11 @@
     <meta name="twitter:title" content="Kantora by Hizoka — Karaoke con IA local" />
     <meta
       name="twitter:description"
-      content="Separación de voces con Demucs, letras sincronizadas con faster-whisper, Voz Guía y proyección en TV. Gratis y 100% local."
+      content="Separación de voces con Demucs, letras sincronizadas con faster-whisper, Voz Guía y proyección en TV. 100% local en tu PC."
     />
     <meta
       name="twitter:image"
-      content="https://karaokstudio.vercel.app/assets/og-image.png?v=kantora2"
+      content="https://karaokstudio.vercel.app/assets/og-image.png?v=kantora3"
     />
     <link rel="icon" type="image/svg+xml" href="./assets/logo.svg" />
     <link rel="alternate icon" href="./assets/icon.ico" />
@@ -61,8 +61,9 @@
         </nav>
 
         <div class="nav-actions">
-          <a href="./downloads/" class="btn btn-ghost btn-sm">Versiones</a>
-          <a id="nav-download-btn" href="#descargas" class="btn btn-primary btn-sm">Descargar</a>
+          <a href="./downloads/" class="btn btn-ghost btn-sm nav-desktop-btn">Versiones</a>
+          <a id="nav-download-btn" href="#descargas" class="btn btn-primary btn-sm nav-desktop-btn">Descargar</a>
+          <a href="#demo-console" class="btn btn-primary btn-sm nav-mobile-btn">Ver canciones</a>
         </div>
       </div>
     </header>
@@ -73,9 +74,9 @@
         <div class="container hero-grid">
           <div class="hero-copy">
             <a href="./downloads/" class="hero-kicker mono">
-              <span id="hero-version-tag" class="kicker-ver">v1.0.4</span>
+              <span id="hero-version-tag" class="kicker-ver">v1.0.9</span>
               <span class="kicker-sep">/</span>
-              <span id="hero-platform-meta">Windows &amp; macOS · Releases</span>
+              <span id="hero-platform-meta">Windows · macOS · Linux</span>
             </a>
 
             <h1 class="hero-title">
@@ -89,7 +90,7 @@
               <strong>faster-whisper</strong> sincroniza cada palabra y tú proyectas la letra en tu TV.
             </p>
 
-            <div class="hero-cta-row">
+            <div class="hero-cta-row desktop-only-flex">
               <a id="hero-download-btn" href="#descargas" class="btn btn-primary btn-lg">
                 <svg class="ui-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
@@ -102,10 +103,38 @@
               <a href="./downloads/" class="btn btn-ghost btn-lg">Versiones</a>
             </div>
 
+            <div class="mobile-hero-actions">
+              <a href="#demo-console" class="btn btn-primary btn-lg">
+                <svg class="ui-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M9 18V5l12-2v13"/>
+                  <circle cx="6" cy="18" r="3"/>
+                  <circle cx="18" cy="16" r="3"/>
+                </svg>
+                Explorar canciones
+              </a>
+              <button type="button" class="btn btn-ghost btn-lg" data-share-pc>
+                <svg class="ui-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="2" y="3" width="20" height="14" rx="2"/>
+                  <line x1="8" y1="21" x2="16" y2="21"/>
+                  <line x1="12" y1="17" x2="12" y2="21"/>
+                </svg>
+                <span data-share-label>Enviar enlace a mi PC</span>
+              </button>
+            </div>
+
+            <div class="mobile-pc-notice">
+              <svg class="ui-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--signal)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="2" y="3" width="20" height="14" rx="2"/>
+                <line x1="8" y1="21" x2="16" y2="21"/>
+                <line x1="12" y1="17" x2="12" y2="21"/>
+              </svg>
+              <span>App exclusiva para computador (Windows, macOS y Linux). Mira cómo funciona aquí y ábrelo en tu PC.</span>
+            </div>
+
             <div class="hero-specs">
               <div class="hero-spec-item">
-                <span class="hero-spec-label mono">Acceso</span>
-                <span class="hero-spec-val">Descarga gratuita · App de escritorio</span>
+                <span class="hero-spec-label mono">Plataformas</span>
+                <span class="hero-spec-val">Windows · macOS · Linux</span>
               </div>
               <div class="hero-spec-item">
                 <span class="hero-spec-label mono">Procesamiento</span>
@@ -124,6 +153,12 @@
 
           <!-- Interactive Studio Console -->
           <div class="console-shell" id="demo-console">
+            <div class="mobile-songs-intro">
+              <span class="section-index">Variedad sin límites</span>
+              <h2>Lo que está pidiendo la gente</h2>
+              <p>Indie, urbano, R&amp;B, rock o cualquier tema en YouTube. Toca una canción para ver cómo se canta en Kantora.</p>
+            </div>
+
             <div class="console-topbar">
               <div class="console-tabs" role="tablist" aria-label="Vistas de Kantora">
                 <button type="button" class="console-tab active" data-tab="player" role="tab" aria-selected="true">
@@ -134,7 +169,7 @@
                   <svg class="ui-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
                   Captura real
                 </button>
-                <button type="button" class="console-tab" data-tab="setup" role="tab" aria-selected="false">
+                <button type="button" class="console-tab desktop-only-tab" data-tab="setup" role="tab" aria-selected="false">
                   <svg class="ui-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
                   Setup inicial
                 </button>
@@ -244,7 +279,7 @@
               <!-- Multi-song selector -->
               <div class="demo-playlist">
                 <div class="demo-playlist-head mono">
-                  <span>Cola de vista previa · Cambia de canción</span>
+                  <span>Canciones variadas · Toca para cambiar</span>
                   <span id="demo-queue-counter">01 / 04</span>
                 </div>
                 <div class="demo-track-grid" id="demo-track-list" role="listbox" aria-label="Canciones de ejemplo">
@@ -355,7 +390,7 @@
               </p>
             </article>
 
-            <article class="spec-cell">
+            <article class="spec-cell mobile-hide-cell">
               <div class="spec-cell-top">
                 <span class="spec-num">04</span>
                 <svg class="ui-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="2" y1="14" x2="6" y2="14"/><line x1="10" y1="8" x2="14" y2="8"/><line x1="18" y1="16" x2="22" y2="16"/></svg>
@@ -379,7 +414,7 @@
               </p>
             </article>
 
-            <article class="spec-cell">
+            <article class="spec-cell mobile-hide-cell">
               <div class="spec-cell-top">
                 <span class="spec-num">06</span>
                 <svg class="ui-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
@@ -395,7 +430,7 @@
       </section>
 
       <!-- Signal Pipeline Strip -->
-      <section id="pipeline" class="section">
+      <section id="pipeline" class="section desktop-only-section">
         <div class="container">
           <div class="section-head">
             <div>
@@ -456,10 +491,39 @@
       <!-- Downloads Workbench -->
       <section id="descargas" class="section">
         <div class="container">
+          <!-- Simplified Mobile PC Handoff Card -->
+          <div class="mobile-pc-card">
+            <span class="section-index">App de escritorio</span>
+            <h2 class="mobile-pc-title">Ábrelo cuando estés en tu PC.</h2>
+            <p class="mobile-pc-desc">
+              Kantora se instala en computador y configura todo automáticamente en el primer inicio,
+              con o sin tarjeta gráfica dedicada.
+            </p>
+            <div class="mobile-os-chips mono">
+              <span>Windows 10/11</span>
+              <span>macOS M1–M4 / Intel</span>
+              <span>Linux (.deb / AppImage)</span>
+            </div>
+            <div class="mobile-pc-cta">
+              <button type="button" class="btn btn-signal btn-lg" data-share-pc>
+                <svg class="ui-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="18" cy="5" r="3"/>
+                  <circle cx="6" cy="12" r="3"/>
+                  <circle cx="18" cy="19" r="3"/>
+                  <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/>
+                  <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>
+                </svg>
+                <span data-share-label>Compartir o enviar a mi PC</span>
+              </button>
+              <a href="./downloads/" class="btn btn-ghost btn-lg">Ver versiones de PC</a>
+            </div>
+          </div>
+
+          <div class="desktop-downloads-wrap">
           <div class="section-head">
             <div>
               <span class="section-index">03 // Descargas oficiales</span>
-              <h2 class="section-title">Windows y macOS, por separado.</h2>
+              <h2 class="section-title">Windows, macOS y Linux, por separado.</h2>
             </div>
 
             <div class="os-switcher os-switcher-3" role="tablist" aria-label="Seleccionar sistema operativo">
@@ -759,6 +823,7 @@
               </p>
             </div>
           </div>
+          </div>
         </div>
       </section>
 
@@ -773,7 +838,7 @@
               <p class="creator-alias mono">@hizoka69 · Talca, Chile</p>
               <p class="creator-bio">
                 Kantora empezó como un proyecto personal de verano con una idea simple: poder buscar
-                cualquier canción en YouTube y cantarla con amigos o en casa sin pagar suscripciones ni conformarse
+                cualquier canción en YouTube y cantarla con amigos o en casa sin conformarse
                 con versiones karaoke genéricas. Hoy corre 100% local en Windows, macOS y Linux.
               </p>
               <div class="creator-stack">
@@ -817,7 +882,7 @@
           </div>
 
           <div class="faq-list">
-            <details class="faq-item" open>
+            <details class="faq-item desktop-only-faq" open>
               <summary>
                 <span>¿Por qué Windows SmartScreen muestra un aviso al abrir el instalador?</span>
                 <svg class="faq-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
@@ -828,7 +893,7 @@
               </p>
             </details>
 
-            <details class="faq-item">
+            <details class="faq-item desktop-only-faq">
               <summary>
                 <span>¿Cómo abro Kantora en macOS si aparece aviso de Gatekeeper?</span>
                 <svg class="faq-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
@@ -837,6 +902,17 @@
                 Arrastra <strong>Kantora</strong> a <strong>Aplicaciones</strong>, abre <strong>Terminal</strong>
                 una sola vez y ejecuta <span class="mono">xattr -cr "/Applications/Kantora.app"</span>.
                 Después abrirá normalmente con doble clic.
+              </p>
+            </details>
+
+            <details class="faq-item">
+              <summary>
+                <span>¿Qué canciones puedo cantar en Kantora?</span>
+                <svg class="faq-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              </summary>
+              <p>
+                Cualquier canción disponible en YouTube: desde éxitos en tendencia hasta artistas independientes,
+                urbanos, rock, R&amp;B o baladas. Si no existe letra sincronizada, la IA la genera automáticamente.
               </p>
             </details>
 

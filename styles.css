@@ -830,6 +830,13 @@ img {
   min-width: 0;
 }
 
+.demo-track-top-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
 .demo-track-name {
   font-size: 0.81rem;
   font-weight: 600;
@@ -837,6 +844,25 @@ img {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.demo-track-genre {
+  font-size: 0.62rem;
+  color: var(--ink-dim);
+  padding: 1px 5px;
+  border-radius: 3px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.03);
+  flex-shrink: 0;
+}
+
+/* Mobile-only helper visibility defaults (hidden on desktop) */
+.nav-mobile-btn,
+.mobile-hero-actions,
+.mobile-pc-notice,
+.mobile-songs-intro,
+.mobile-pc-card {
+  display: none;
 }
 
 .demo-track-sub {
@@ -2001,8 +2027,14 @@ img {
 /* ─── Responsive ──────────────────────────────── */
 @media (max-width: 980px) {
   .hero-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 36px;
+  }
+
+  .hero-copy,
+  .console-shell {
+    min-width: 0;
+    max-width: 100%;
   }
 
   .spec-grid {
@@ -2014,13 +2046,30 @@ img {
   }
 
   .download-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
 @media (max-width: 720px) {
-  .nav-links {
-    display: none;
+  .nav-links,
+  .nav-desktop-btn,
+  .desktop-only-flex,
+  .desktop-only-tab,
+  .desktop-only-section,
+  .desktop-downloads-wrap,
+  .desktop-only-faq,
+  .mobile-hide-cell,
+  .hero-specs,
+  .console-status,
+  .stage-badge-row,
+  .stage-mixer,
+  .spec-num,
+  .creator-stack {
+    display: none !important;
+  }
+
+  .nav-mobile-btn {
+    display: inline-flex;
   }
 
   .container {
@@ -2038,18 +2087,151 @@ img {
   }
 
   .nav-actions .btn-sm {
-    height: 36px;
-    padding: 0 12px;
+    height: 34px;
+    padding: 0 13px;
+    font-size: 0.8rem;
   }
 
   .hero {
-    padding: 36px 0 48px;
+    padding: 28px 0 36px;
+  }
+
+  .hero-grid {
+    gap: 24px;
   }
 
   .hero-kicker {
     max-width: 100%;
     flex-wrap: wrap;
     row-gap: 4px;
+    margin-bottom: 14px;
+  }
+
+  .hero-title {
+    font-size: clamp(2rem, 9.2vw, 2.55rem);
+    margin-bottom: 12px;
+  }
+
+  .hero-desc {
+    font-size: 0.94rem;
+    line-height: 1.55;
+    margin-bottom: 20px;
+  }
+
+  /* Mobile-friendly hero actions (Explore songs + Send to PC) */
+  .mobile-hero-actions {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+    width: 100%;
+    margin-bottom: 14px;
+  }
+
+  .mobile-hero-actions .btn {
+    width: 100%;
+    min-height: 46px;
+    height: auto;
+    padding: 11px 16px;
+  }
+
+  .mobile-pc-notice {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    padding: 11px 13px;
+    border-radius: var(--radius-sm);
+    border: 1px solid rgba(34, 211, 238, 0.22);
+    background: rgba(34, 211, 238, 0.05);
+    font-size: 0.78rem;
+    line-height: 1.48;
+    color: var(--ink-mid);
+  }
+
+  .mobile-pc-notice svg {
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+
+  /* Community Songs Showcase Header on Mobile */
+  .mobile-songs-intro {
+    display: block;
+    padding: 16px 16px 14px;
+    border-bottom: 1px solid var(--line);
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.03), transparent);
+  }
+
+  .mobile-songs-intro .section-index {
+    margin-bottom: 4px;
+  }
+
+  .mobile-songs-intro h2 {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 1.18rem;
+    font-weight: 600;
+    color: var(--ink);
+    letter-spacing: -0.02em;
+    margin-bottom: 4px;
+  }
+
+  .mobile-songs-intro p {
+    font-size: 0.82rem;
+    color: var(--ink-mid);
+    line-height: 1.48;
+  }
+
+  /* Mobile PC Handoff Card in #descargas */
+  .mobile-pc-card {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 22px 18px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--line-strong);
+    background: var(--bg-elev);
+  }
+
+  .mobile-pc-title {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 1.4rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+    line-height: 1.2;
+  }
+
+  .mobile-pc-desc {
+    font-size: 0.88rem;
+    color: var(--ink-mid);
+    line-height: 1.55;
+  }
+
+  .mobile-os-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .mobile-os-chips span {
+    font-size: 0.72rem;
+    color: var(--ink-mid);
+    padding: 5px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--line-strong);
+    background: var(--bg);
+  }
+
+  .mobile-pc-cta {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+    margin-top: 4px;
+  }
+
+  .mobile-pc-cta .btn {
+    width: 100%;
+    min-height: 46px;
+    height: auto;
+    padding: 11px 14px;
   }
 
   /* Equal full-width hero CTAs */
@@ -2084,7 +2266,7 @@ img {
 
   .console-tabs {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     width: 100%;
     gap: 4px;
   }
@@ -2182,7 +2364,15 @@ img {
 
   /* Equal-width OS switcher tabs */
   .section {
-    padding: 52px 0;
+    padding: 40px 0;
+  }
+
+  .spec-cell {
+    padding: 18px 16px;
+  }
+
+  .spec-cell-top {
+    margin-bottom: 10px;
   }
 
   .section-head {
