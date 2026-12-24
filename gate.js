@@ -7,7 +7,7 @@
  *      - downloads/index.html
  * ============================================================================ */
 (function () {
-  var KEY = "Joaquito547";
+  var KEYS = ["Joaquito547", "TestNoHizoka"];
   var STORAGE = "hizoka_gate_ok";
 
   function isUnlocked() {
@@ -322,7 +322,7 @@
 
       form.addEventListener("submit", function (e) {
         e.preventDefault();
-        if (input.value === KEY) {
+        if (KEYS.indexOf(input.value) !== -1) {
           try {
             sessionStorage.setItem(STORAGE, "1");
           } catch (ex) {}
