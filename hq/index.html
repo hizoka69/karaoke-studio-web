@@ -407,12 +407,98 @@
         display: none;
       }
 
+      /* ─── Studio de Imágenes IG (1080x1920 / 1080x1350) ─── */
+      .hq-studio-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 310px;
+        gap: 20px;
+        align-items: start;
+      }
+
+      .hq-studio-controls {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+
+      .hq-chip-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+
+      .hq-chip {
+        padding: 6px 11px;
+        border-radius: var(--radius-sm);
+        border: 1px solid var(--line-strong);
+        background: var(--bg);
+        color: var(--ink-mid);
+        font-size: 0.78rem;
+        font-weight: 500;
+        cursor: pointer;
+      }
+
+      .hq-chip.active {
+        background: var(--ink);
+        color: var(--btn-primary-fg);
+        border-color: var(--ink);
+        font-weight: 600;
+      }
+
+      .hq-canvas-stage {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .hq-canvas-preview {
+        width: 100%;
+        max-width: 300px;
+        height: auto;
+        border-radius: 14px;
+        border: 1px solid var(--line-strong);
+        background: #07090e;
+        display: block;
+      }
+
+      .hq-guide-box {
+        padding: 12px 14px;
+        border-radius: var(--radius-sm);
+        border: 1px solid var(--line);
+        background: var(--bg);
+        font-size: 0.8rem;
+        color: var(--ink-mid);
+        line-height: 1.55;
+      }
+
+      .hq-guide-box summary {
+        cursor: pointer;
+        font-weight: 600;
+        color: var(--ink);
+      }
+
+      .hq-guide-box code {
+        display: block;
+        margin-top: 6px;
+        padding: 8px 10px;
+        border-radius: 6px;
+        background: var(--bg-elev);
+        border: 1px solid var(--line);
+        font-size: 0.74rem;
+        overflow-x: auto;
+      }
+
       @media (max-width: 940px) {
         .hq-kpi-grid {
           grid-template-columns: repeat(2, minmax(0, 1fr));
         }
-        .hq-columns {
+        .hq-columns,
+        .hq-studio-grid {
           grid-template-columns: 1fr;
+        }
+        .hq-canvas-preview {
+          max-width: 280px;
         }
       }
 
@@ -439,9 +525,25 @@
         var state = {
           token: "",
           loading: false,
+          syncingIg: false,
           loginError: "",
           data: null,
           sugFilter: "todas",
+          studio: {
+            template: "traccion", // traccion | pulso | comunidad | venue
+            format: "story",      // story (1080x1920) | post (1080x1350)
+            theme: "dark",        // dark | light
+            headline: "",
+            subtitle: "",
+          },
+        };
+
+        // Preload official Kantora logo SVG for crisp HD Canvas rendering
+        var logoImg = new Image();
+        logoImg.crossOrigin = "anonymous";
+        logoImg.src = "../assets/logo.svg";
+        logoImg.onload = function () {
+          if (state.data) drawIgStudioCanvas();
         };
 
         try {
@@ -754,17 +856,42 @@
           html +=
             '<section class="hq-panel">' +
             '  <div class="hq-panel-head">' +
-            '    <h2 class="hq-panel-title">Instagram @kantorasing — Métricas</h2>' +
-            '    <a href="https://www.instagram.com/kantorasing/" target="_blank" rel="noopener" class="hq-icon-btn">Abrir IG ↗</a>' +
+            '    <h2 class="hq-panel-title">Instagram ' + esc(ig.handle || "@kantorasing") + " — Métricas</h2>" +
+            '    <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">' +
+            '      <span class="hq-pill mono">' + (d.igGraphConfigured ? "Auto-sync Meta API" : "Manual / API lista") + "</span>" +
+            '      <button type="button" class="hq-icon-btn" id="hq-sync-ig" ' + (state.syncingIg ? "disabled" : "") + '>' + (state.syncingIg ? "Sincronizando..." : "Sincronizar IG") + "</button>" +
+            '      <a href="https://www.instagram.com/kantorasing/" target="_blank" rel="noopener" class="hq-icon-btn">Abrir IG ↗</a>' +
+            "    </div>" +
             "  </div>" +
+            (ig.posts || ig.following
+              ? '<div class="hq-stat-grid">' +
+                '  <div class="hq-mini-stat"><span>Seguidores</span><strong>' + esc(followers) + "</strong></div>" +
+                '  <div class="hq-mini-stat"><span>Publicaciones</span><strong>' + esc(ig.posts || 0) + "</strong></div>" +
+                '  <div class="hq-mini-stat"><span>Alcance 7d</span><strong>' + esc(ig.weeklyReach || 0) + "</strong></div>" +
+                "</div>"
+              : "") +
             '  <form id="hq-ig-form" class="hq-ig-form">' +
             '    <div class="hq-ig-field"><label>Seguidores actuales</label><input id="ig-followers" type="number" min="0" class="hq-input" value="' + esc(followers) + '" /></div>' +
             '    <div class="hq-ig-field"><label>Meta de seguidores</label><input id="ig-goal" type="number" min="1" class="hq-input" value="' + esc(goal) + '" /></div>' +
             '    <div class="hq-ig-field"><label>Alcance / Vistas (7 días)</label><input id="ig-reach" type="number" min="0" class="hq-input" value="' + esc(ig.weeklyReach || 0) + '" /></div>' +
-            '    <div class="hq-ig-field"><label>Reels publicados este mes</label><input id="ig-reels" type="number" min="0" class="hq-input" value="' + esc(ig.reelsThisMonth || 0) + '" /></div>' +
+            '    <div class="hq-ig-field"><label>Reels / Posts publicados</label><input id="ig-reels" type="number" min="0" class="hq-input" value="' + esc(ig.reelsThisMonth || ig.posts || 0) + '" /></div>' +
             '    <div class="hq-ig-field"><label>Clics al link (kantora.hizoka.cl)</label><input id="ig-clicks" type="number" min="0" class="hq-input" value="' + esc(ig.linkClicks || 0) + '" /></div>' +
             '    <div class="hq-ig-field" style="display:flex;align-items:flex-end;"><button type="submit" class="btn btn-primary btn-md" style="width:100%;">Guardar registro IG</button></div>' +
             "  </form>";
+
+          if (!d.igGraphConfigured) {
+            html +=
+              '<details class="hq-guide-box">' +
+              "  <summary>Activar auto-actualización oficial de Instagram (Meta API · $0/mes)</summary>" +
+              '  <p style="margin:8px 0 6px;">Instagram bloquea lecturas automáticas sin token desde servidores en la nube. Con su <strong>Instagram Graph API oficial</strong> (gratis para cuentas Creador/Empresa) tu HQ actualiza seguidores, publicaciones y alcance de 7 días solo cada vez que entras:</p>' +
+              '  <ol style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px;">' +
+              "    <li>En la app de Instagram pasa <strong>@kantorasing</strong> a cuenta profesional (<em>Creador</em> o <em>Empresa</em>, gratis).</li>" +
+              "    <li>Crea una app gratuita en <strong>developers.facebook.com</strong> → producto <em>Instagram API with Instagram Login</em> y genera tu token de larga duración (60 días) + tu <code>IG_USER_ID</code>.</li>" +
+              "    <li>Guarda ambos en Supabase desde <code>kantora-v2\\infra</code>:</li>" +
+              "  </ol>" +
+              '  <code class="mono">npx supabase secrets set IG_USER_ID="TU_ID" IG_ACCESS_TOKEN="TU_TOKEN"</code>' +
+              "</details>";
+          }
 
           var igHist = Array.isArray(ig.history) ? ig.history.slice(-5).reverse() : [];
           if (igHist.length > 0) {
@@ -840,6 +967,65 @@
           html += "</div>"; // end right col
           html += "</div>"; // end columns
 
+          // ─── Estudio de Imágenes IG (HD 1080x1920 / 1080x1350) ───
+          var defaultsStudio = getStudioDefaults(d, state.studio.template);
+          html +=
+            '<section class="hq-panel">' +
+            '  <div class="hq-panel-head">' +
+            '    <h2 class="hq-panel-title">Estudio de Imágenes para Instagram (HD listo para publicar)</h2>' +
+            '    <span class="hq-pill mono">' + (state.studio.format === "story" ? "1080 × 1920 · Historia 9:16" : "1080 × 1350 · Post 4:5") + "</span>" +
+            "  </div>" +
+            '  <div class="hq-studio-grid">' +
+            '    <div class="hq-studio-controls">' +
+            '      <div>' +
+            '        <span class="hq-kpi-label mono" style="display:block;margin-bottom:6px;">1. Plantilla</span>' +
+            '        <div class="hq-chip-row">' +
+            [
+              ["traccion", "Hito de Tracción"],
+              ["pulso", "Pulso Semanal"],
+              ["comunidad", "Comunidad IG"],
+              ["venue", "Pitch B2B Venue"],
+            ].map(function (pair) {
+              return '<button type="button" class="hq-chip ' + (state.studio.template === pair[0] ? "active" : "") + '" data-st-tpl="' + pair[0] + '">' + pair[1] + "</button>";
+            }).join("") +
+            "        </div>" +
+            "      </div>" +
+            '      <div style="display:flex;gap:14px;flex-wrap:wrap;">' +
+            '        <div>' +
+            '          <span class="hq-kpi-label mono" style="display:block;margin-bottom:6px;">2. Formato</span>' +
+            '          <div class="hq-chip-row">' +
+            '            <button type="button" class="hq-chip ' + (state.studio.format === "story" ? "active" : "") + '" data-st-fmt="story">Historia 9:16</button>' +
+            '            <button type="button" class="hq-chip ' + (state.studio.format === "post" ? "active" : "") + '" data-st-fmt="post">Post 4:5</button>' +
+            "          </div>" +
+            "        </div>" +
+            '        <div>' +
+            '          <span class="hq-kpi-label mono" style="display:block;margin-bottom:6px;">3. Estilo</span>' +
+            '          <div class="hq-chip-row">' +
+            '            <button type="button" class="hq-chip ' + (state.studio.theme === "dark" ? "active" : "") + '" data-st-thm="dark">Oscuro</button>' +
+            '            <button type="button" class="hq-chip ' + (state.studio.theme === "light" ? "active" : "") + '" data-st-thm="light">Claro</button>' +
+            "          </div>" +
+            "        </div>" +
+            "      </div>" +
+            '      <div class="hq-ig-field">' +
+            '        <label>Titular / Dato principal (opcional, usa tus números reales si queda vacío)</label>' +
+            '        <input id="st-headline" class="hq-input" placeholder="' + esc(defaultsStudio.headline) + '" value="' + esc(state.studio.headline) + '" />' +
+            "      </div>" +
+            '      <div class="hq-ig-field">' +
+            '        <label>Subtítulo / Mensaje de escalabilidad</label>' +
+            '        <input id="st-subtitle" class="hq-input" placeholder="' + esc(defaultsStudio.subtitle) + '" value="' + esc(state.studio.subtitle) + '" />' +
+            "      </div>" +
+            '      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px;">' +
+            '        <button type="button" class="btn btn-primary btn-md" id="st-download-png">Descargar PNG (HD)</button>' +
+            '        <button type="button" class="btn btn-ghost btn-md" id="st-copy-caption">Copiar caption IG</button>' +
+            "      </div>" +
+            "    </div>" +
+            '    <div class="hq-canvas-stage">' +
+            '      <canvas id="hq-ig-canvas" class="hq-canvas-preview" width="1080" height="1920"></canvas>' +
+            '      <span class="hq-kpi-sub mono">Vista previa exacta · exporta en HD</span>' +
+            "    </div>" +
+            "  </div>" +
+            "</section>";
+
           // Suggestions Inbox
           html +=
             '<section class="hq-panel">' +
@@ -899,6 +1085,94 @@
             try { sessionStorage.removeItem(TOKEN_KEY); } catch (e) {}
             renderLogin();
           });
+
+          var syncIgBtn = document.getElementById("hq-sync-ig");
+          if (syncIgBtn) {
+            syncIgBtn.addEventListener("click", function () {
+              if (state.syncingIg) return;
+              state.syncingIg = true;
+              renderDashboard();
+              callApi({ action: "sync_ig", handle: ig.handle || "@kantorasing" })
+                .then(function (res) {
+                  state.syncingIg = false;
+                  if (res.data && res.data.ok && res.data.instagram) {
+                    d.hq.instagram = res.data.instagram;
+                    showToast("Instagram actualizado en vivo");
+                  } else {
+                    showToast((res.data && res.data.error) || "Conecta Meta API para auto-sync");
+                  }
+                  renderDashboard();
+                })
+                .catch(function () {
+                  state.syncingIg = false;
+                  showToast("Error de red al sincronizar IG");
+                  renderDashboard();
+                });
+            });
+          }
+
+          // IG Image Studio bindings
+          rootEl.querySelectorAll("[data-st-tpl]").forEach(function (btn) {
+            btn.addEventListener("click", function () {
+              state.studio.template = btn.getAttribute("data-st-tpl");
+              state.studio.headline = "";
+              state.studio.subtitle = "";
+              renderDashboard();
+            });
+          });
+          rootEl.querySelectorAll("[data-st-fmt]").forEach(function (btn) {
+            btn.addEventListener("click", function () {
+              state.studio.format = btn.getAttribute("data-st-fmt");
+              renderDashboard();
+            });
+          });
+          rootEl.querySelectorAll("[data-st-thm]").forEach(function (btn) {
+            btn.addEventListener("click", function () {
+              state.studio.theme = btn.getAttribute("data-st-thm");
+              renderDashboard();
+            });
+          });
+          var stHeadIn = document.getElementById("st-headline");
+          if (stHeadIn) {
+            stHeadIn.addEventListener("input", function () {
+              state.studio.headline = stHeadIn.value;
+              drawIgStudioCanvas();
+            });
+          }
+          var stSubIn = document.getElementById("st-subtitle");
+          if (stSubIn) {
+            stSubIn.addEventListener("input", function () {
+              state.studio.subtitle = stSubIn.value;
+              drawIgStudioCanvas();
+            });
+          }
+          var stDlBtn = document.getElementById("st-download-png");
+          if (stDlBtn) {
+            stDlBtn.addEventListener("click", function () {
+              drawIgStudioCanvas();
+              var cv = document.getElementById("hq-ig-canvas");
+              if (!cv) return;
+              var link = document.createElement("a");
+              link.download = "kantora-ig-" + state.studio.template + "-" + state.studio.format + ".png";
+              link.href = cv.toDataURL("image/png");
+              link.click();
+              showToast("PNG HD descargado (" + cv.width + "×" + cv.height + ")");
+            });
+          }
+          var stCapBtn = document.getElementById("st-copy-caption");
+          if (stCapBtn) {
+            stCapBtn.addEventListener("click", function () {
+              var cap = buildIgCaption(d, state.studio.template);
+              if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(cap).then(function () {
+                  showToast("Caption copiado al portapapeles");
+                });
+              } else {
+                showToast("No se pudo acceder al portapapeles");
+              }
+            });
+          }
+          drawIgStudioCanvas();
 
           // Instagram metrics save
           document.getElementById("hq-ig-form").addEventListener("submit", function (e) {
@@ -1026,6 +1300,442 @@
             d.hq.notes = val;
             saveHqKey("notes", val, "Notas guardadas");
           });
+        }
+
+        // ─── HD Canvas Renderer for Instagram Graphics ───────────────
+        function getStudioDefaults(d, tpl) {
+          var dl = (d && d.github && d.github.totalDownloads) || 0;
+          var ig = (d && d.hq && d.hq.instagram) || {};
+          var flw = Number(ig.followers || 0);
+          var goal = Number(ig.goalFollowers || 1000);
+          if (tpl === "pulso") {
+            return {
+              headline: "ASÍ CRECE KANTORA ESTA SEMANA.",
+              subtitle: "De proyecto universitario en Chile a consola de karaoke con IA local.",
+            };
+          }
+          if (tpl === "comunidad") {
+            return {
+              headline: String(flw || 34),
+              subtitle: "Gracias por sumarte desde el día 1. Meta actual: " + goal + " cantantes.",
+            };
+          }
+          if (tpl === "venue") {
+            return {
+              headline: "EL KARAOKE DE TU BAR, EN OTRO NIVEL.",
+              subtitle: dl + "+ descargas · Pedidos QR 4G/5G · Cola Justa · Logo y promos en TV.",
+            };
+          }
+          return {
+            headline: dl + "+",
+            subtitle: "Sin publicidad pagada. 100% orgánico desde Chile para Windows, macOS y Linux.",
+          };
+        }
+
+        function buildIgCaption(d, tpl) {
+          var dl = (d && d.github && d.github.totalDownloads) || 0;
+          var apps = (d && d.apps && d.apps.totalInstalls) || 0;
+          var flw = Number((d && d.hq && d.hq.instagram && d.hq.instagram.followers) || 0);
+          if (tpl === "venue") {
+            return (
+              "¿Tienes bar, pub, restobar o haces eventos de karaoke?\n\n" +
+              "Kantora Venue transforma cualquier PC y TV en una consola profesional:\n" +
+              "— Pedidos por código QR desde cada mesa (4G/5G sin clave Wi-Fi)\n" +
+              "— Cola Justa automática por mesa\n" +
+              "— Tu logo y promociones rotando en pantalla TV\n" +
+              "— Separación de voces y letras sincronizadas 100% local con IA\n\n" +
+              "Cupos abiertos para Piloto Fundadores en kantora.hizoka.cl/venue\n\n" +
+              "#karaoke #bareschile #pubs #kantora #kantoravenue #emprendimientochile"
+            );
+          }
+          if (tpl === "comunidad") {
+            return (
+              "Ya somos " + (flw || 34) + " en @kantorasing y " + dl + "+ descargas reales de Kantora.\n\n" +
+              "Gracias a cada persona que la descargó, cantó con amigos y mandó feedback. Se viene Kantora v2.0 con control remoto desde el celular.\n\n" +
+              "Pruébala en kantora.hizoka.cl\n\n" +
+              "#kantora #karaoke #buildinpublic #chiletech #indiedev"
+            );
+          }
+          if (tpl === "pulso") {
+            return (
+              "Pulso real de Kantora esta semana (build in public):\n" +
+              "• " + dl + "+ descargas en Windows, macOS y Linux\n" +
+              "• " + (apps || "Nuevas") + " instalaciones activas registradas\n" +
+              "• " + (flw || 34) + " seguidores en @kantorasing\n\n" +
+              "Construyendo el karaoke con IA 100% local desde la U. Pruébala en kantora.hizoka.cl\n\n" +
+              "#buildinpublic #kantora #karaoke #ia #startupschile"
+            );
+          }
+          return (
+            "Ya superamos las " + dl + " descargas reales de Kantora — 100% orgánico y sin pagar un peso en anuncios.\n\n" +
+            "Demucs quita la voz en tu propio PC, Whisper sincroniza la letra palabra por palabra y proyectas limpio en tu TV.\n\n" +
+            "Descárgala en kantora.hizoka.cl\n\n" +
+            "#kantora #karaoke #buildinpublic #chile #software"
+          );
+        }
+
+        function wrapCanvasLines(ctx, text, maxWidth) {
+          var words = String(text || "").split(/\s+/);
+          var lines = [];
+          var line = "";
+          for (var i = 0; i < words.length; i++) {
+            var test = line ? line + " " + words[i] : words[i];
+            if (ctx.measureText(test).width > maxWidth && line) {
+              lines.push(line);
+              line = words[i];
+            } else {
+              line = test;
+            }
+          }
+          if (line) lines.push(line);
+          return lines;
+        }
+
+        function drawRoundRect(ctx, x, y, w, h, r) {
+          ctx.beginPath();
+          ctx.moveTo(x + r, y);
+          ctx.arcTo(x + w, y, x + w, y + h, r);
+          ctx.arcTo(x + w, y + h, x, y + h, r);
+          ctx.arcTo(x, y + h, x, y, r);
+          ctx.arcTo(x, y, x + w, y, r);
+          ctx.closePath();
+        }
+
+        function drawIgStudioCanvas() {
+          var cv = document.getElementById("hq-ig-canvas");
+          var d = state.data;
+          if (!cv || !d) return;
+
+          var isStory = state.studio.format === "story";
+          var W = 1080;
+          var H = isStory ? 1920 : 1350;
+          if (cv.width !== W || cv.height !== H) {
+            cv.width = W;
+            cv.height = H;
+          }
+          var ctx = cv.getContext("2d");
+          var isLight = state.studio.theme === "light";
+
+          var bg = isLight ? "#f6f6f4" : "#07090e";
+          var cardBg = isLight ? "#ffffff" : "rgba(255,255,255,0.035)";
+          var ink = isLight ? "#09090b" : "#fafafa";
+          var inkMid = isLight ? "#52525b" : "#a1a1aa";
+          var inkDim = isLight ? "#71717a" : "#71717a";
+          var line = isLight ? "rgba(9,9,11,0.12)" : "rgba(255,255,255,0.11)";
+          var gridCol = isLight ? "rgba(9,9,11,0.045)" : "rgba(255,255,255,0.035)";
+          var accent = isLight ? "#09090b" : "#22d3ee";
+
+          // 1. Background + subtle architectural grid
+          ctx.fillStyle = bg;
+          ctx.fillRect(0, 0, W, H);
+
+          if (!isLight) {
+            var glow = ctx.createRadialGradient(W * 0.85, H * 0.14, 20, W * 0.85, H * 0.14, 680);
+            glow.addColorStop(0, "rgba(34,211,238,0.11)");
+            glow.addColorStop(1, "rgba(7,9,14,0)");
+            ctx.fillStyle = glow;
+            ctx.fillRect(0, 0, W, H);
+          }
+
+          ctx.strokeStyle = gridCol;
+          ctx.lineWidth = 1;
+          var step = 72;
+          for (var gx = 0; gx <= W; gx += step) {
+            ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, H); ctx.stroke();
+          }
+          for (var gy = 0; gy <= H; gy += step) {
+            ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(W, gy); ctx.stroke();
+          }
+
+          var pad = 84;
+          var topY = isStory ? 120 : 84;
+          var botY = H - (isStory ? 110 : 76);
+
+          // 2. Top Brand Header
+          if (logoImg.complete && logoImg.naturalWidth > 0) {
+            ctx.save();
+            if (isLight) ctx.filter = "invert(1)";
+            ctx.drawImage(logoImg, pad, topY - 8, 56, 56);
+            ctx.restore();
+          }
+          ctx.fillStyle = ink;
+          ctx.font = "700 30px 'Space Grotesk', system-ui, sans-serif";
+          ctx.fillText("KANTORA", pad + 72, topY + 20);
+          ctx.fillStyle = inkDim;
+          ctx.font = "500 20px 'JetBrains Mono', monospace";
+          ctx.fillText("by Hizoka", pad + 72, topY + 46);
+
+          // Top right pill
+          var pillMap = {
+            traccion: "TRACCIÓN REAL · 2026",
+            pulso: "BUILD IN PUBLIC",
+            comunidad: "@KANTORASING",
+            venue: "KANTORA VENUE · B2B",
+          };
+          var pillText = pillMap[state.studio.template] || "KANTORA";
+          ctx.font = "600 20px 'JetBrains Mono', monospace";
+          var pw = ctx.measureText(pillText).width + 44;
+          drawRoundRect(ctx, W - pad - pw, topY - 4, pw, 48, 24);
+          ctx.strokeStyle = line;
+          ctx.lineWidth = 2;
+          ctx.stroke();
+          ctx.fillStyle = accent;
+          ctx.fillText(pillText, W - pad - pw + 22, topY + 27);
+
+          // Top separator
+          ctx.strokeStyle = line;
+          ctx.beginPath();
+          ctx.moveTo(pad, topY + 84);
+          ctx.lineTo(W - pad, topY + 84);
+          ctx.stroke();
+
+          // Live metrics data
+          var dl = (d.github && d.github.totalDownloads) || 0;
+          var appsTotal = (d.apps && d.apps.totalInstalls) || 0;
+          var appsActive = (d.apps && d.apps.active7d) || appsTotal;
+          var ig = (d.hq && d.hq.instagram) || {};
+          var flw = Number(ig.followers || 0);
+          var goal = Math.max(1, Number(ig.goalFollowers || 1000));
+          var venuesActive = (d.venueB2B && d.venueB2B.activeVenues) || 0;
+          var qrReqs = (d.venueB2B && d.venueB2B.totalQrRequests) || 0;
+
+          var defs = getStudioDefaults(d, state.studio.template);
+          var headline = (state.studio.headline || "").trim() || defs.headline;
+          var subtitle = (state.studio.subtitle || "").trim() || defs.subtitle;
+
+          var contentY = topY + (isStory ? 220 : 155);
+
+          if (state.studio.template === "traccion") {
+            ctx.fillStyle = accent;
+            ctx.font = "600 24px 'JetBrains Mono', monospace";
+            ctx.fillText("01 // CRECIMIENTO ORGÁNICO", pad, contentY);
+
+            ctx.fillStyle = ink;
+            ctx.font = "800 " + (isStory ? 220 : 176) + "px 'Space Grotesk', system-ui, sans-serif";
+            ctx.fillText(headline, pad, contentY + (isStory ? 225 : 185));
+
+            ctx.fillStyle = ink;
+            ctx.font = "700 44px 'Space Grotesk', system-ui, sans-serif";
+            ctx.fillText("DESCARGAS REALES EN ESCRITORIO.", pad, contentY + (isStory ? 305 : 250));
+
+            ctx.fillStyle = inkMid;
+            ctx.font = "400 32px 'DM Sans', system-ui, sans-serif";
+            var subLines = wrapCanvasLines(ctx, subtitle, W - pad * 2);
+            var sy = contentY + (isStory ? 385 : 318);
+            for (var s1 = 0; s1 < subLines.length; s1++) {
+              ctx.fillText(subLines[s1], pad, sy + s1 * 46);
+            }
+
+            // 3 Metric Cards
+            var cardY = botY - (isStory ? 390 : 280);
+            var cardH = isStory ? 230 : 185;
+            var gap = 22;
+            var cardW = (W - pad * 2 - gap * 2) / 3;
+            var stats3 = [
+              { label: "PLATAFORMAS", val: "3 OS", sub: "Win · Mac · Linux" },
+              { label: "APPS ACTIVAS", val: String(appsActive || "v2.0"), sub: "Telemetría real" },
+              { label: "MOTOR IA", val: "100%", sub: "Local en tu PC" },
+            ];
+            for (var c3 = 0; c3 < 3; c3++) {
+              var cx = pad + c3 * (cardW + gap);
+              drawRoundRect(ctx, cx, cardY, cardW, cardH, 20);
+              ctx.fillStyle = cardBg;
+              ctx.fill();
+              ctx.strokeStyle = line;
+              ctx.lineWidth = 2;
+              ctx.stroke();
+
+              ctx.fillStyle = inkDim;
+              ctx.font = "600 18px 'JetBrains Mono', monospace";
+              ctx.fillText(stats3[c3].label, cx + 26, cardY + 46);
+
+              ctx.fillStyle = ink;
+              ctx.font = "700 54px 'Space Grotesk', system-ui, sans-serif";
+              ctx.fillText(stats3[c3].val, cx + 26, cardY + (isStory ? 132 : 114));
+
+              ctx.fillStyle = inkMid;
+              ctx.font = "400 22px 'DM Sans', system-ui, sans-serif";
+              ctx.fillText(stats3[c3].sub, cx + 26, cardY + (isStory ? 182 : 154));
+            }
+          } else if (state.studio.template === "pulso") {
+            ctx.fillStyle = accent;
+            ctx.font = "600 24px 'JetBrains Mono', monospace";
+            ctx.fillText("02 // REPORTE DE ESCALABILIDAD", pad, contentY);
+
+            ctx.fillStyle = ink;
+            ctx.font = "800 " + (isStory ? 76 : 62) + "px 'Space Grotesk', system-ui, sans-serif";
+            var hLines = wrapCanvasLines(ctx, headline, W - pad * 2);
+            var hy = contentY + 86;
+            for (var hl = 0; hl < hLines.length; hl++) {
+              ctx.fillText(hLines[hl], pad, hy + hl * (isStory ? 88 : 72));
+            }
+
+            // 2x2 Metric Grid
+            var gTop = hy + hLines.length * (isStory ? 88 : 72) + (isStory ? 56 : 30);
+            var gGap = 24;
+            var gW = (W - pad * 2 - gGap) / 2;
+            var gH = isStory ? 280 : 210;
+            var tiles = [
+              { label: "DESCARGAS TOTALES", val: dl + "+", sub: "Windows · macOS · Linux" },
+              { label: "APPS ACTIVAS", val: String(appsTotal || 1), sub: "Instalaciones registradas" },
+              { label: "COMUNIDAD IG", val: String(flw || 34), sub: "@kantorasing orgánico" },
+              { label: "KANTORA VENUE B2B", val: venuesActive + " · " + qrReqs, sub: "Locales activos · Pedidos QR" },
+            ];
+            for (var ti = 0; ti < 4; ti++) {
+              var col = ti % 2;
+              var row = Math.floor(ti / 2);
+              var tx = pad + col * (gW + gGap);
+              var ty = gTop + row * (gH + gGap);
+              drawRoundRect(ctx, tx, ty, gW, gH, 22);
+              ctx.fillStyle = cardBg;
+              ctx.fill();
+              ctx.strokeStyle = line;
+              ctx.lineWidth = 2;
+              ctx.stroke();
+
+              ctx.fillStyle = inkDim;
+              ctx.font = "600 19px 'JetBrains Mono', monospace";
+              ctx.fillText(tiles[ti].label, tx + 32, ty + 52);
+
+              ctx.fillStyle = ti === 0 ? accent : ink;
+              ctx.font = "800 " + (isStory ? 86 : 68) + "px 'Space Grotesk', system-ui, sans-serif";
+              ctx.fillText(tiles[ti].val, tx + 32, ty + (isStory ? 164 : 134));
+
+              ctx.fillStyle = inkMid;
+              ctx.font = "400 24px 'DM Sans', system-ui, sans-serif";
+              ctx.fillText(tiles[ti].sub, tx + 32, ty + (isStory ? 226 : 178));
+            }
+
+            // Bottom quote strip
+            var qY = gTop + 2 * (gH + gGap) + (isStory ? 34 : 14);
+            drawRoundRect(ctx, pad, qY, W - pad * 2, isStory ? 150 : 112, 20);
+            ctx.fillStyle = cardBg;
+            ctx.fill();
+            ctx.strokeStyle = line;
+            ctx.stroke();
+            ctx.fillStyle = ink;
+            ctx.font = "500 28px 'DM Sans', system-ui, sans-serif";
+            var qLines = wrapCanvasLines(ctx, subtitle, W - pad * 2 - 64);
+            for (var qi = 0; qi < Math.min(qLines.length, 2); qi++) {
+              ctx.fillText(qLines[qi], pad + 32, qY + (isStory ? 62 : 48) + qi * 40);
+            }
+          } else if (state.studio.template === "comunidad") {
+            ctx.fillStyle = accent;
+            ctx.font = "600 24px 'JetBrains Mono', monospace";
+            ctx.fillText("03 // COMUNIDAD EN CRECIMIENTO", pad, contentY);
+
+            ctx.fillStyle = ink;
+            ctx.font = "800 " + (isStory ? 240 : 184) + "px 'Space Grotesk', system-ui, sans-serif";
+            ctx.fillText(headline, pad, contentY + (isStory ? 235 : 190));
+
+            ctx.fillStyle = ink;
+            ctx.font = "700 44px 'Space Grotesk', system-ui, sans-serif";
+            ctx.fillText("SEGUIDORES EN @KANTORASING", pad, contentY + (isStory ? 315 : 254));
+
+            // Progress bar toward goal
+            var pct = Math.min(100, Math.round(((flw || Number(headline) || 0) / goal) * 100));
+            var barY = contentY + (isStory ? 385 : 310);
+            drawRoundRect(ctx, pad, barY, W - pad * 2, 24, 12);
+            ctx.fillStyle = line;
+            ctx.fill();
+            drawRoundRect(ctx, pad, barY, Math.max(28, ((W - pad * 2) * pct) / 100), 24, 12);
+            ctx.fillStyle = accent;
+            ctx.fill();
+
+            ctx.fillStyle = inkDim;
+            ctx.font = "600 22px 'JetBrains Mono', monospace";
+            ctx.fillText(pct + "% HACIA LA META DE " + goal + " CANTANTES", pad, barY + 62);
+
+            ctx.fillStyle = inkMid;
+            ctx.font = "400 34px 'DM Sans', system-ui, sans-serif";
+            var cLines = wrapCanvasLines(ctx, subtitle, W - pad * 2);
+            for (var cl = 0; cl < cLines.length; cl++) {
+              ctx.fillText(cLines[cl], pad, barY + 145 + cl * 50);
+            }
+
+            // Bottom pill box
+            var pillY = botY - (isStory ? 240 : 170);
+            drawRoundRect(ctx, pad, pillY, W - pad * 2, 108, 20);
+            ctx.fillStyle = cardBg;
+            ctx.fill();
+            ctx.strokeStyle = line;
+            ctx.stroke();
+            ctx.fillStyle = ink;
+            ctx.font = "600 28px 'JetBrains Mono', monospace";
+            ctx.fillText("DESCARGAS REALES: " + dl + "+   ·   GRATIS EN PC / MAC / LINUX", pad + 34, pillY + 64);
+          } else {
+            // Venue B2B pitch card
+            ctx.fillStyle = accent;
+            ctx.font = "600 24px 'JetBrains Mono', monospace";
+            ctx.fillText("04 // KANTORA VENUE · BARES & EVENTOS", pad, contentY);
+
+            ctx.fillStyle = ink;
+            ctx.font = "800 " + (isStory ? 84 : 66) + "px 'Space Grotesk', system-ui, sans-serif";
+            var vLines = wrapCanvasLines(ctx, headline, W - pad * 2);
+            var vy = contentY + 90;
+            for (var vl = 0; vl < vLines.length; vl++) {
+              ctx.fillText(vLines[vl], pad, vy + vl * (isStory ? 96 : 76));
+            }
+
+            var listY = vy + vLines.length * (isStory ? 96 : 76) + (isStory ? 54 : 32);
+            var rowH = isStory ? 185 : 138;
+            var rows = [
+              { num: "01", title: "PEDIDOS POR QR EN 4G/5G", desc: "Cada mesa escanea, busca su canción y pide sin pedir clave Wi-Fi." },
+              { num: "02", title: "COLA JUSTA + TU MARCA EN TV", desc: "Intercala mesas automáticamente y rota el logo y promociones de tu bar." },
+              { num: "03", title: "TECNOLOGÍA PROBADA EN VIVO", desc: subtitle },
+            ];
+            for (var vr = 0; vr < rows.length; vr++) {
+              var ry = listY + vr * (rowH + 20);
+              drawRoundRect(ctx, pad, ry, W - pad * 2, rowH, 22);
+              ctx.fillStyle = cardBg;
+              ctx.fill();
+              ctx.strokeStyle = line;
+              ctx.lineWidth = 2;
+              ctx.stroke();
+
+              ctx.fillStyle = accent;
+              ctx.font = "700 22px 'JetBrains Mono', monospace";
+              ctx.fillText(rows[vr].num + " //", pad + 32, ry + (isStory ? 56 : 44));
+
+              ctx.fillStyle = ink;
+              ctx.font = "700 32px 'Space Grotesk', system-ui, sans-serif";
+              ctx.fillText(rows[vr].title, pad + 114, ry + (isStory ? 58 : 46));
+
+              ctx.fillStyle = inkMid;
+              ctx.font = "400 25px 'DM Sans', system-ui, sans-serif";
+              var rDesc = wrapCanvasLines(ctx, rows[vr].desc, W - pad * 2 - 64);
+              for (var rd = 0; rd < Math.min(rDesc.length, 2); rd++) {
+                ctx.fillText(rDesc[rd], pad + 32, ry + (isStory ? 112 : 90) + rd * 34);
+              }
+            }
+
+            // CTA Pill
+            var ctaY = botY - (isStory ? 220 : 145);
+            drawRoundRect(ctx, pad, ctaY, W - pad * 2, 92, 18);
+            ctx.fillStyle = ink;
+            ctx.fill();
+            ctx.fillStyle = isLight ? "#ffffff" : "#07090e";
+            ctx.font = "700 26px 'Space Grotesk', system-ui, sans-serif";
+            var ctaText = "PILOTO FUNDADORES · KANTORA.HIZOKA.CL/VENUE";
+            var cw = ctx.measureText(ctaText).width;
+            ctx.fillText(ctaText, (W - cw) / 2, ctaY + 56);
+          }
+
+          // Footer Bar
+          ctx.strokeStyle = line;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(pad, botY - 52);
+          ctx.lineTo(W - pad, botY - 52);
+          ctx.stroke();
+
+          ctx.fillStyle = inkMid;
+          ctx.font = "500 24px 'JetBrains Mono', monospace";
+          ctx.fillText("@kantorasing", pad, botY);
+          var rightUrl = state.studio.template === "venue" ? "kantora.hizoka.cl/venue" : "kantora.hizoka.cl";
+          var uw = ctx.measureText(rightUrl).width;
+          ctx.fillStyle = ink;
+          ctx.fillText(rightUrl, W - pad - uw, botY);
         }
 
         if (state.token) {
