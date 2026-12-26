@@ -3,7 +3,11 @@
   "rewrites": [
     {
       "source": "/bar/:code",
-      "destination": "/bar/index.html"
+      "destination": "/bar"
+    },
+    {
+      "source": "/bar/:code/",
+      "destination": "/bar"
     }
   ],
   "redirects": [
