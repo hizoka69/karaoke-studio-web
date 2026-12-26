@@ -2,7 +2,7 @@
 <html lang="es">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="robots" content="noindex, nofollow" />
     <title>Kantora // HQ</title>
     <meta name="theme-color" content="#09090b" />
@@ -82,6 +82,59 @@
         gap: 20px;
       }
 
+      .hq-panel,
+      .hq-kpi-grid {
+        scroll-margin-top: 68px;
+      }
+
+      .hq-quicknav {
+        position: sticky;
+        top: 0;
+        z-index: 40;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        padding: 8px 2px;
+        margin: -8px -2px 0;
+        background: color-mix(in srgb, var(--bg) 88%, transparent);
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+        border-bottom: 1px solid var(--line);
+      }
+
+      .hq-quicknav::-webkit-scrollbar {
+        display: none;
+      }
+
+      .hq-qnav-btn {
+        flex: 0 0 auto;
+        padding: 6px 12px;
+        border-radius: 999px;
+        border: 1px solid var(--line-strong);
+        background: var(--bg-elev);
+        color: var(--ink-mid);
+        font-size: 0.78rem;
+        font-weight: 500;
+        text-decoration: none;
+        white-space: nowrap;
+        cursor: pointer;
+      }
+
+      .hq-qnav-btn:hover,
+      .hq-qnav-btn.primary {
+        border-color: var(--ink);
+        color: var(--ink);
+      }
+
+      .hq-qnav-btn.primary {
+        background: var(--ink);
+        color: var(--btn-primary-fg);
+        font-weight: 600;
+      }
+
       .hq-topbar {
         display: flex;
         align-items: center;
@@ -118,6 +171,7 @@
         font-size: 0.86rem;
         color: var(--ink-mid);
         line-height: 1.55;
+        overflow-wrap: anywhere;
       }
 
       .hq-kpi-grid {
@@ -579,6 +633,32 @@
         font-size: 0.76rem;
         color: #fb7185;
         line-height: 1.4;
+        overflow-wrap: anywhere;
+      }
+
+      .hq-dt-row {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        align-items: center;
+      }
+
+      .hq-dt-input {
+        max-width: 250px;
+      }
+
+      .hq-quick-times {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+
+      .hq-action-row {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        align-items: center;
+        margin-top: 4px;
       }
 
       .hq-status-ok {
@@ -610,11 +690,152 @@
         }
       }
 
-      @media (max-width: 520px) {
-        .hq-kpi-grid,
-        .hq-stat-grid,
+      @media (max-width: 640px) {
+        body {
+          overflow-x: hidden;
+        }
+        .hq-shell {
+          padding: 14px 12px calc(86px + env(safe-area-inset-bottom));
+          gap: 14px;
+        }
+        .hq-topbar {
+          padding-bottom: 12px;
+          gap: 10px;
+        }
+        .hq-top-actions {
+          width: 100%;
+          display: grid;
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+          gap: 6px;
+        }
+        .hq-top-actions .btn {
+          justify-content: center;
+          width: 100%;
+          min-height: 38px;
+          padding: 6px 8px;
+        }
+        .hq-quicknav {
+          margin: -4px -12px 0;
+          padding: 8px 12px;
+        }
+        .hq-qnav-btn {
+          padding: 8px 13px;
+          font-size: 0.8rem;
+        }
+        .hq-panel {
+          padding: 15px 14px;
+          gap: 12px;
+        }
+        .hq-kpi-grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 10px;
+        }
+        .hq-kpi {
+          padding: 13px 13px;
+        }
+        .hq-kpi-val {
+          font-size: 1.55rem;
+        }
+        .hq-kpi-sub {
+          font-size: 0.74rem;
+        }
+        .hq-stat-grid {
+          gap: 7px;
+        }
+        .hq-mini-stat {
+          padding: 8px 9px;
+        }
+        .hq-mini-stat span {
+          font-size: 0.64rem;
+        }
+        .hq-mini-stat strong {
+          font-size: 0.96rem;
+        }
+        /* Evita auto-zoom de iOS Safari en inputs */
+        .hq-input,
+        .hq-textarea,
+        .hq-select {
+          font-size: 16px;
+          padding: 11px 12px;
+        }
         .hq-ig-form {
           grid-template-columns: 1fr;
+        }
+        .hq-chip {
+          min-height: 38px;
+          padding: 8px 12px;
+          font-size: 0.82rem;
+        }
+        .hq-icon-btn {
+          min-height: 36px;
+          padding: 7px 11px;
+          font-size: 0.78rem;
+        }
+        .hq-dropzone {
+          min-height: 168px;
+          padding: 14px 12px;
+        }
+        .hq-dropzone img {
+          max-height: 240px;
+        }
+        .hq-dt-row {
+          flex-direction: column;
+          align-items: stretch;
+        }
+        .hq-dt-input {
+          max-width: 100%;
+          width: 100%;
+        }
+        .hq-quick-times {
+          display: grid;
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+          width: 100%;
+        }
+        .hq-quick-times .hq-icon-btn {
+          text-align: center;
+          padding: 8px 6px;
+        }
+        .hq-action-row {
+          flex-direction: column;
+          align-items: stretch;
+        }
+        .hq-action-row .btn {
+          width: 100%;
+          min-height: 44px;
+          justify-content: center;
+        }
+        .hq-canvas-preview {
+          max-width: 240px;
+        }
+        .hq-sched-item {
+          gap: 10px;
+          padding: 11px;
+        }
+        .hq-sched-thumb {
+          width: 52px;
+          height: 66px;
+        }
+        .hq-inline-form {
+          flex-wrap: wrap;
+        }
+        .hq-inline-form #hq-new-day {
+          max-width: 84px !important;
+          flex: 0 0 84px;
+        }
+        .hq-inline-form .btn {
+          width: 100%;
+          min-height: 40px;
+          justify-content: center;
+        }
+        .hq-row {
+          flex-wrap: wrap;
+          gap: 6px;
+        }
+        .hq-toast {
+          left: 14px;
+          right: 14px;
+          bottom: calc(68px + env(safe-area-inset-bottom));
+          text-align: center;
         }
       }
     </style>
@@ -944,6 +1165,19 @@
             "  </div>" +
             "</header>";
 
+          var schedCountNav = (Array.isArray(d.scheduledPosts) ? d.scheduledPosts : []).filter(function (p) { return p.status !== "published"; }).length;
+
+          // Quick-jump sticky bar (clave en celular para saltar directo al Programador IG)
+          html +=
+            '<nav class="hq-quicknav" aria-label="Accesos rápidos HQ">' +
+            '  <a href="#hq-scheduler-panel" class="hq-qnav-btn primary">Programar IG (' + schedCountNav + ")</a>" +
+            '  <a href="#hq-sec-studio" class="hq-qnav-btn">Estudio HD</a>' +
+            '  <a href="#hq-sec-ig" class="hq-qnav-btn">Métricas IG</a>' +
+            '  <a href="#hq-sec-checklist" class="hq-qnav-btn">Checklist</a>' +
+            '  <a href="#hq-sec-kpi" class="hq-qnav-btn">Resumen</a>' +
+            '  <a href="#hq-sec-sugs" class="hq-qnav-btn">Sugerencias (' + newSugs + ")</a>" +
+            "</nav>";
+
           if (!d.tablesReady) {
             html +=
               '<div class="hq-alert">' +
@@ -955,7 +1189,7 @@
 
           // 4 KPI Cards
           html +=
-            '<section class="hq-kpi-grid">' +
+            '<section class="hq-kpi-grid" id="hq-sec-kpi">' +
             '  <div class="hq-kpi">' +
             '    <span class="hq-kpi-label mono">Apps activas (24h)</span>' +
             '    <span class="hq-kpi-val">' + esc(d.apps.active24h) + "</span>" +
@@ -1074,7 +1308,7 @@
 
           // Instagram metrics panel
           html +=
-            '<section class="hq-panel">' +
+            '<section class="hq-panel" id="hq-sec-ig">' +
             '  <div class="hq-panel-head">' +
             '    <h2 class="hq-panel-title">Instagram ' + esc(ig.handle || "@kantorasing") + " — Métricas</h2>" +
             '    <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">' +
@@ -1130,7 +1364,7 @@
 
           // Weekly IG Checklist panel
           html +=
-            '<section class="hq-panel">' +
+            '<section class="hq-panel" id="hq-sec-checklist">' +
             '  <div class="hq-panel-head">' +
             '    <h2 class="hq-panel-title">Plan Semanal para Mantener Activo IG</h2>' +
             '    <div style="display:flex;gap:6px;align-items:center;">' +
@@ -1190,7 +1424,7 @@
           // ─── Estudio de Imágenes IG (HD 1080x1920 / 1080x1350) ───
           var defaultsStudio = getStudioDefaults(d, state.studio.template);
           html +=
-            '<section class="hq-panel">' +
+            '<section class="hq-panel" id="hq-sec-studio">' +
             '  <div class="hq-panel-head">' +
             '    <h2 class="hq-panel-title">Estudio de Imágenes para Instagram (HD listo para publicar)</h2>' +
             '    <span class="hq-pill mono">' + (state.studio.format === "story" ? "1080 × 1920 · Historia 9:16" : "1080 × 1350 · Post 4:5") + "</span>" +
@@ -1234,7 +1468,7 @@
             '        <label>Subtítulo / Mensaje de escalabilidad</label>' +
             '        <input id="st-subtitle" class="hq-input" placeholder="' + esc(defaultsStudio.subtitle) + '" value="' + esc(state.studio.subtitle) + '" />' +
             "      </div>" +
-            '      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px;">' +
+            '      <div class="hq-action-row">' +
             '        <button type="button" class="btn btn-primary btn-md" id="st-send-scheduler">Enviar al programador →</button>' +
             '        <button type="button" class="btn btn-ghost btn-md" id="st-download-png">Descargar PNG (HD)</button>' +
             '        <button type="button" class="btn btn-ghost btn-md" id="st-copy-caption">Copiar caption IG</button>' +
@@ -1307,11 +1541,13 @@
             "      </div>" +
             '      <div class="hq-ig-field">' +
             '        <label>2. Fecha y hora de publicación (tu hora local)</label>' +
-            '        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">' +
-            '          <input id="sched-dt" type="datetime-local" class="hq-input" style="max-width:250px;" value="' + esc(sc.scheduledLocal) + '" required />' +
-            '          <button type="button" class="hq-icon-btn" data-sc-quick="1h">+1 hora</button>' +
-            '          <button type="button" class="hq-icon-btn" data-sc-quick="today20">Hoy 20:00</button>' +
-            '          <button type="button" class="hq-icon-btn" data-sc-quick="tom19">Mañana 19:00</button>' +
+            '        <div class="hq-dt-row">' +
+            '          <input id="sched-dt" type="datetime-local" class="hq-input hq-dt-input" value="' + esc(sc.scheduledLocal) + '" required />' +
+            '          <div class="hq-quick-times">' +
+            '            <button type="button" class="hq-icon-btn" data-sc-quick="1h">+1 hora</button>' +
+            '            <button type="button" class="hq-icon-btn" data-sc-quick="today20">Hoy 20:00</button>' +
+            '            <button type="button" class="hq-icon-btn" data-sc-quick="tom19">Mañana 19:00</button>' +
+            "          </div>" +
             "        </div>" +
             "      </div>" +
             (sc.mediaType === "STORIES"
@@ -1320,7 +1556,7 @@
                 '  <label>3. Descripción / Caption (<span id="sched-cap-count">' + esc(sc.caption.length) + '</span> / 2200)</label>' +
                 '  <textarea id="sched-caption" class="hq-textarea" rows="5" maxlength="2200" placeholder="Escribe el copy de tu post, emojis y hashtags...">' + esc(sc.caption) + "</textarea>" +
                 "</div>") +
-            '      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:2px;">' +
+            '      <div class="hq-action-row">' +
             '        <button type="submit" class="btn btn-primary btn-md" id="sched-submit-btn" ' + (sc.busy ? "disabled" : "") + '>' +
             (sc.busy ? "Guardando..." : (sc.editingId ? "Guardar cambios" : "Programar publicación")) +
             "        </button>" +
@@ -1388,7 +1624,7 @@
 
           // Suggestions Inbox
           html +=
-            '<section class="hq-panel">' +
+            '<section class="hq-panel" id="hq-sec-sugs">' +
             '  <div class="hq-panel-head">' +
             '    <h2 class="hq-panel-title">Buzón de Sugerencias y Feedback (' + newSugs + " nuevas)</h2>" +
             '    <div style="display:flex;gap:6px;flex-wrap:wrap;">' +
