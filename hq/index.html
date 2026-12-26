@@ -489,12 +489,120 @@
         overflow-x: auto;
       }
 
+      /* ─── Programador de Instagram ─── */
+      .hq-sched-grid {
+        display: grid;
+        grid-template-columns: 270px minmax(0, 1fr);
+        gap: 20px;
+        align-items: start;
+      }
+
+      .hq-dropzone {
+        border: 1px dashed var(--line-strong);
+        border-radius: var(--radius-md);
+        background: var(--bg);
+        min-height: 290px;
+        padding: 12px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        text-align: center;
+        cursor: pointer;
+        transition: border-color 0.2s ease;
+      }
+
+      .hq-dropzone:hover {
+        border-color: var(--ink);
+      }
+
+      .hq-dropzone img {
+        width: 100%;
+        max-height: 340px;
+        object-fit: contain;
+        border-radius: 10px;
+        border: 1px solid var(--line);
+        background: #07090e;
+        display: block;
+      }
+
+      .hq-sched-form {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+
+      .hq-sched-item {
+        display: flex;
+        align-items: flex-start;
+        gap: 14px;
+        padding: 12px;
+        border-radius: var(--radius-sm);
+        border: 1px solid var(--line);
+        background: var(--bg);
+      }
+
+      .hq-sched-thumb {
+        width: 60px;
+        height: 76px;
+        object-fit: cover;
+        border-radius: 8px;
+        border: 1px solid var(--line-strong);
+        background: #07090e;
+        flex-shrink: 0;
+        display: block;
+      }
+
+      .hq-sched-body {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+
+      .hq-sched-caption {
+        margin: 0;
+        font-size: 0.84rem;
+        color: var(--ink);
+        line-height: 1.45;
+        white-space: pre-wrap;
+        display: -webkit-box;
+        -webkit-line-clamp: 3;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+      }
+
+      .hq-sched-err {
+        margin: 0;
+        font-size: 0.76rem;
+        color: #fb7185;
+        line-height: 1.4;
+      }
+
+      .hq-status-ok {
+        border-color: rgba(52, 211, 153, 0.45);
+        color: #34d399;
+      }
+
+      .hq-status-err {
+        border-color: rgba(251, 113, 133, 0.45);
+        color: #fb7185;
+      }
+
+      .hq-status-wait {
+        border-color: rgba(34, 211, 238, 0.45);
+        color: #22d3ee;
+      }
+
       @media (max-width: 940px) {
         .hq-kpi-grid {
           grid-template-columns: repeat(2, minmax(0, 1fr));
         }
         .hq-columns,
-        .hq-studio-grid {
+        .hq-studio-grid,
+        .hq-sched-grid {
           grid-template-columns: 1fr;
         }
         .hq-canvas-preview {
@@ -536,7 +644,119 @@
             headline: "",
             subtitle: "",
           },
+          scheduler: {
+            tab: "queue",         // queue | history
+            editingId: "",
+            mediaType: "IMAGE",   // IMAGE | STORIES
+            previewDataUrl: "",
+            imageUrl: "",
+            storagePath: "",
+            sourceLabel: "",
+            caption: "",
+            scheduledLocal: "",
+            busy: false,
+            runningCron: false,
+          },
         };
+
+        function toLocalInputValue(date) {
+          var d = date instanceof Date ? date : new Date(date);
+          if (isNaN(d.getTime())) d = new Date(Date.now() + 3600 * 1000);
+          var pad2 = function (n) { return (n < 10 ? "0" : "") + n; };
+          return (
+            d.getFullYear() + "-" +
+            pad2(d.getMonth() + 1) + "-" +
+            pad2(d.getDate()) + "T" +
+            pad2(d.getHours()) + ":" +
+            pad2(d.getMinutes())
+          );
+        }
+
+        function defaultScheduleLocal() {
+          var d = new Date();
+          d.setDate(d.getDate() + 1);
+          d.setHours(19, 0, 0, 0);
+          return toLocalInputValue(d);
+        }
+        state.scheduler.scheduledLocal = defaultScheduleLocal();
+
+        function normalizeFileToJpeg(file, mediaType, cb) {
+          var reader = new FileReader();
+          reader.onload = function () {
+            var img = new Image();
+            img.onload = function () {
+              var sw = img.naturalWidth || img.width;
+              var sh = img.naturalHeight || img.height;
+              var targetW = sw;
+              var targetH = sh;
+              var drawX = 0;
+              var drawY = 0;
+              var drawW = sw;
+              var drawH = sh;
+
+              if (mediaType === "STORIES") {
+                // Meta Stories expect 9:16 (1080x1920)
+                targetW = 1080;
+                targetH = 1920;
+                var ratio = sw / sh;
+                if (ratio >= 0.5 && ratio <= 0.65) {
+                  // Close to 9:16: cover cleanly
+                  var sc = Math.max(targetW / sw, targetH / sh);
+                  drawW = Math.round(sw * sc);
+                  drawH = Math.round(sh * sc);
+                } else {
+                  // Different aspect: contain on dark canvas so nothing gets chopped
+                  var sf = Math.min(targetW / sw, targetH / sh);
+                  drawW = Math.round(sw * sf);
+                  drawH = Math.round(sh * sf);
+                }
+                drawX = Math.round((targetW - drawW) / 2);
+                drawY = Math.round((targetH - drawH) / 2);
+              } else {
+                // Feed IMAGE: Meta allows aspect ratio 0.8 (4:5) to 1.91 (landscape)
+                var ar = sw / sh;
+                var maxDim = 1440;
+                if (ar < 0.8) {
+                  targetW = 1080;
+                  targetH = 1350;
+                  var sf1 = Math.min(targetW / sw, targetH / sh);
+                  drawW = Math.round(sw * sf1);
+                  drawH = Math.round(sh * sf1);
+                  drawX = Math.round((targetW - drawW) / 2);
+                  drawY = Math.round((targetH - drawH) / 2);
+                } else if (ar > 1.9) {
+                  targetW = 1440;
+                  targetH = 760;
+                  var sf2 = Math.min(targetW / sw, targetH / sh);
+                  drawW = Math.round(sw * sf2);
+                  drawH = Math.round(sh * sf2);
+                  drawX = Math.round((targetW - drawW) / 2);
+                  drawY = Math.round((targetH - drawH) / 2);
+                } else {
+                  var scale = Math.min(1, maxDim / Math.max(sw, sh));
+                  targetW = Math.max(320, Math.round(sw * scale));
+                  targetH = Math.max(320, Math.round(sh * scale));
+                  drawW = targetW;
+                  drawH = targetH;
+                }
+              }
+
+              var c = document.createElement("canvas");
+              c.width = targetW;
+              c.height = targetH;
+              var ctx = c.getContext("2d");
+              ctx.fillStyle = "#07090e";
+              ctx.fillRect(0, 0, targetW, targetH);
+              ctx.drawImage(img, drawX, drawY, drawW, drawH);
+              var dataUrl = c.toDataURL("image/jpeg", 0.92);
+              cb(null, { dataUrl: dataUrl, width: targetW, height: targetH });
+            };
+            img.onerror = function () { cb("No se pudo leer esta imagen."); };
+            img.src = reader.result;
+          };
+          reader.onerror = function () { cb("Error leyendo el archivo."); };
+          reader.readAsDataURL(file);
+        }
 
         // Preload official Kantora logo SVG for crisp HD Canvas rendering
         var logoImg = new Image();
@@ -1015,7 +1235,8 @@
             '        <input id="st-subtitle" class="hq-input" placeholder="' + esc(defaultsStudio.subtitle) + '" value="' + esc(state.studio.subtitle) + '" />' +
             "      </div>" +
             '      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px;">' +
-            '        <button type="button" class="btn btn-primary btn-md" id="st-download-png">Descargar PNG (HD)</button>' +
+            '        <button type="button" class="btn btn-primary btn-md" id="st-send-scheduler">Enviar al programador →</button>' +
+            '        <button type="button" class="btn btn-ghost btn-md" id="st-download-png">Descargar PNG (HD)</button>' +
             '        <button type="button" class="btn btn-ghost btn-md" id="st-copy-caption">Copiar caption IG</button>' +
             "      </div>" +
             "    </div>" +
@@ -1023,6 +1244,145 @@
             '      <canvas id="hq-ig-canvas" class="hq-canvas-preview" width="1080" height="1920"></canvas>' +
             '      <span class="hq-kpi-sub mono">Vista previa exacta · exporta en HD</span>' +
             "    </div>" +
+            "  </div>" +
+            "</section>";
+
+          // ─── Programador Automático de Instagram (@kantorasing) ───
+          var schedPosts = Array.isArray(d.scheduledPosts) ? d.scheduledPosts : [];
+          var queuePosts = schedPosts
+            .filter(function (p) { return p.status !== "published"; })
+            .sort(function (a, b) { return new Date(a.scheduled_at).getTime() - new Date(b.scheduled_at).getTime(); });
+          var histPosts = schedPosts
+            .filter(function (p) { return p.status === "published"; })
+            .sort(function (a, b) { return new Date(b.published_at || b.scheduled_at).getTime() - new Date(a.published_at || a.scheduled_at).getTime(); });
+          var sc = state.scheduler;
+          var previewSrc = sc.previewDataUrl || sc.imageUrl || "";
+
+          html +=
+            '<section class="hq-panel" id="hq-scheduler-panel">' +
+            '  <div class="hq-panel-head">' +
+            '    <h2 class="hq-panel-title">Programador de Publicaciones — Instagram ' + esc(ig.handle || "@kantorasing") + "</h2>" +
+            '    <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">' +
+            '      <span class="hq-pill mono">' + queuePosts.length + " en cola · Auto cada 5 min</span>" +
+            '      <button type="button" class="hq-icon-btn" id="sched-run-now" ' + (sc.runningCron ? "disabled" : "") + '>' + (sc.runningCron ? "Publicando cola..." : "Revisar cola ahora") + "</button>" +
+            "    </div>" +
+            "  </div>";
+
+          if (d.schedulerReady === false) {
+            html +=
+              '<div class="hq-alert">' +
+              "  <strong>Falta activar la migración SQL 003 en Supabase (1 sola vez):</strong> abre el " +
+              '  <a href="https://supabase.com/dashboard/project/pbixrjtyjzhgmgjsagdm/sql/new" target="_blank" rel="noopener" style="text-decoration:underline;">SQL Editor</a> ' +
+              "  y corre <code>kantora-v2/infra/supabase/migrations/003_ig_scheduler.sql</code> para crear la cola, el bucket de imágenes y el cron automático 24/7." +
+              "</div>";
+          }
+
+          html +=
+            '  <div class="hq-sched-grid">' +
+            '    <div style="display:flex;flex-direction:column;gap:8px;">' +
+            '      <input type="file" id="sched-file-input" accept="image/*" style="display:none;" />' +
+            '      <div class="hq-dropzone" id="sched-dropzone">' +
+            (previewSrc
+              ? '        <img src="' + esc(previewSrc) + '" alt="Vista previa" />' +
+                '        <span class="hq-kpi-sub mono">' + esc(sc.sourceLabel || "Imagen lista (JPEG)") + "</span>"
+              : '        <span class="hq-pill mono">JPEG · HD</span>' +
+                '        <strong style="font-size:0.88rem;color:var(--ink);">Sube una foto o imagen</strong>' +
+                '        <span class="hq-kpi-sub">También puedes usar el botón "Enviar al programador" del Estudio de arriba.</span>') +
+            "      </div>" +
+            '      <div style="display:flex;gap:6px;">' +
+            '        <button type="button" class="hq-icon-btn" id="sched-pick-file" style="flex:1;">' + (previewSrc ? "Cambiar imagen" : "Elegir foto") + "</button>" +
+            (previewSrc ? '        <button type="button" class="hq-icon-btn" id="sched-clear-file">Quitar</button>' : "") +
+            "      </div>" +
+            "    </div>" +
+            '    <form id="hq-sched-form" class="hq-sched-form">' +
+            (sc.editingId
+              ? '<div class="hq-alert" style="padding:8px 12px;font-size:0.8rem;">Editando publicación programada · <button type="button" class="hq-icon-btn" id="sched-cancel-edit">Cancelar edición</button></div>'
+              : "") +
+            '      <div>' +
+            '        <span class="hq-kpi-label mono" style="display:block;margin-bottom:6px;">1. Tipo de publicación</span>' +
+            '        <div class="hq-chip-row">' +
+            '          <button type="button" class="hq-chip ' + (sc.mediaType === "IMAGE" ? "active" : "") + '" data-sc-type="IMAGE">Post en Feed (4:5 / 1:1)</button>' +
+            '          <button type="button" class="hq-chip ' + (sc.mediaType === "STORIES" ? "active" : "") + '" data-sc-type="STORIES">Historia (9:16)</button>' +
+            "        </div>" +
+            "      </div>" +
+            '      <div class="hq-ig-field">' +
+            '        <label>2. Fecha y hora de publicación (tu hora local)</label>' +
+            '        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">' +
+            '          <input id="sched-dt" type="datetime-local" class="hq-input" style="max-width:250px;" value="' + esc(sc.scheduledLocal) + '" required />' +
+            '          <button type="button" class="hq-icon-btn" data-sc-quick="1h">+1 hora</button>' +
+            '          <button type="button" class="hq-icon-btn" data-sc-quick="today20">Hoy 20:00</button>' +
+            '          <button type="button" class="hq-icon-btn" data-sc-quick="tom19">Mañana 19:00</button>' +
+            "        </div>" +
+            "      </div>" +
+            (sc.mediaType === "STORIES"
+              ? '<p class="hq-kpi-sub" style="margin:0;">Las Historias se publican sin texto de descripción. <em>Nota: Meta requiere cuenta tipo Empresa para publicar Historias vía API.</em></p>'
+              : '<div class="hq-ig-field">' +
+                '  <label>3. Descripción / Caption (<span id="sched-cap-count">' + esc(sc.caption.length) + '</span> / 2200)</label>' +
+                '  <textarea id="sched-caption" class="hq-textarea" rows="5" maxlength="2200" placeholder="Escribe el copy de tu post, emojis y hashtags...">' + esc(sc.caption) + "</textarea>" +
+                "</div>") +
+            '      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:2px;">' +
+            '        <button type="submit" class="btn btn-primary btn-md" id="sched-submit-btn" ' + (sc.busy ? "disabled" : "") + '>' +
+            (sc.busy ? "Guardando..." : (sc.editingId ? "Guardar cambios" : "Programar publicación")) +
+            "        </button>" +
+            (!sc.editingId
+              ? '        <button type="button" class="btn btn-ghost btn-md" id="sched-publish-now-btn" ' + (sc.busy ? "disabled" : "") + '>Publicar ahora</button>'
+              : "") +
+            "      </div>" +
+            "    </form>" +
+            "  </div>" +
+            '  <div style="border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:12px;">' +
+            '    <div class="hq-panel-head">' +
+            '      <div class="hq-chip-row">' +
+            '        <button type="button" class="hq-chip ' + (sc.tab === "queue" ? "active" : "") + '" data-sc-tab="queue">Programados (' + queuePosts.length + ")</button>" +
+            '        <button type="button" class="hq-chip ' + (sc.tab === "history" ? "active" : "") + '" data-sc-tab="history">Publicados (' + histPosts.length + ")</button>" +
+            "      </div>" +
+            '      <span class="hq-kpi-sub mono">Se publica automáticamente aunque tu PC esté apagado</span>' +
+            "    </div>";
+
+          var activeList = sc.tab === "history" ? histPosts : queuePosts;
+          if (activeList.length === 0) {
+            html +=
+              '<p class="hq-kpi-sub" style="margin:0;">' +
+              (sc.tab === "history"
+                ? "Todavía no hay publicaciones enviadas desde el HQ."
+                : "No tienes publicaciones programadas. Elige una gráfica del Estudio o sube una foto arriba para programar tu semana.") +
+              "</p>";
+          } else {
+            html += '<div class="hq-list">';
+            for (var sp = 0; sp < activeList.length; sp++) {
+              var item = activeList[sp];
+              var stLabel = item.status === "published" ? "Publicado" : item.status === "failed" ? "Error" : item.status === "publishing" ? "Publicando..." : "Programado";
+              var stClass = item.status === "published" ? "hq-status-ok" : item.status === "failed" ? "hq-status-err" : "hq-status-wait";
+              html +=
+                '<div class="hq-sched-item">' +
+                '  <a href="' + esc(item.image_url) + '" target="_blank" rel="noopener"><img class="hq-sched-thumb" src="' + esc(item.image_url) + '" alt="Post" /></a>' +
+                '  <div class="hq-sched-body">' +
+                '    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">' +
+                '      <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">' +
+                '        <span class="hq-pill mono">' + (item.media_type === "STORIES" ? "Historia 9:16" : "Post Feed") + "</span>" +
+                '        <span class="hq-pill mono ' + stClass + '">' + stLabel + "</span>" +
+                "      </div>" +
+                '      <span class="hq-kpi-sub mono">' + (item.status === "published" ? "Publicado " + esc(fmtDate(item.published_at || item.scheduled_at)) : "Para el " + esc(fmtDate(item.scheduled_at))) + "</span>" +
+                "    </div>" +
+                (item.caption ? '    <p class="hq-sched-caption">' + esc(item.caption) + "</p>" : '<p class="hq-kpi-sub" style="margin:0;"><em>Sin descripción</em></p>') +
+                (item.error_message ? '    <p class="hq-sched-err">' + esc(item.error_message) + "</p>" : "") +
+                '    <div class="hq-sug-actions">' +
+                (item.status !== "published" && item.status !== "publishing"
+                  ? '      <button type="button" class="hq-icon-btn" data-sc-pub="' + esc(item.id) + '">Publicar ahora</button>' +
+                    '      <button type="button" class="hq-icon-btn" data-sc-edit="' + esc(item.id) + '">Editar</button>'
+                  : "") +
+                (item.status === "failed"
+                  ? '      <button type="button" class="hq-icon-btn" data-sc-retry="' + esc(item.id) + '">Volver a programar</button>'
+                  : "") +
+                '      <button type="button" class="hq-icon-btn" data-sc-del="' + esc(item.id) + '">Eliminar</button>' +
+                "    </div>" +
+                "  </div>" +
+                "</div>";
+            }
+            html += "</div>";
+          }
+
+          html +=
             "  </div>" +
             "</section>";
 
@@ -1146,6 +1506,27 @@
               drawIgStudioCanvas();
             });
           }
+          var stSendBtn = document.getElementById("st-send-scheduler");
+          if (stSendBtn) {
+            stSendBtn.addEventListener("click", function () {
+              drawIgStudioCanvas();
+              var cv = document.getElementById("hq-ig-canvas");
+              if (!cv) return;
+              var isStory = state.studio.format === "story";
+              state.scheduler.editingId = "";
+              state.scheduler.mediaType = isStory ? "STORIES" : "IMAGE";
+              state.scheduler.previewDataUrl = cv.toDataURL("image/jpeg", 0.94);
+              state.scheduler.imageUrl = "";
+              state.scheduler.storagePath = "";
+              state.scheduler.sourceLabel = "Estudio HD (" + cv.width + "×" + cv.height + " JPEG)";
+              state.scheduler.caption = isStory ? "" : buildIgCaption(d, state.studio.template);
+              if (!state.scheduler.scheduledLocal) state.scheduler.scheduledLocal = defaultScheduleLocal();
+              renderDashboard();
+              var panel = document.getElementById("hq-scheduler-panel");
+              if (panel) panel.scrollIntoView({ behavior: "smooth", block: "start" });
+              showToast("Gráfica cargada en el programador");
+            });
+          }
           var stDlBtn = document.getElementById("st-download-png");
           if (stDlBtn) {
             stDlBtn.addEventListener("click", function () {
@@ -1173,6 +1554,342 @@
             });
           }
           drawIgStudioCanvas();
+
+          // ─── Instagram Scheduler Bindings ─────────────────────────
+          var fileInput = document.getElementById("sched-file-input");
+          var handlePickedFile = function (file) {
+            if (!file) return;
+            normalizeFileToJpeg(file, state.scheduler.mediaType, function (err, out) {
+              if (err) {
+                showToast(err);
+                return;
+              }
+              state.scheduler.previewDataUrl = out.dataUrl;
+              state.scheduler.imageUrl = "";
+              state.scheduler.storagePath = "";
+              state.scheduler.sourceLabel = file.name + " (" + out.width + "×" + out.height + " JPEG)";
+              renderDashboard();
+              showToast("Imagen lista (" + out.width + "×" + out.height + ")");
+            });
+          };
+          if (fileInput) {
+            fileInput.addEventListener("change", function () {
+              if (fileInput.files && fileInput.files[0]) handlePickedFile(fileInput.files[0]);
+            });
+          }
+          var pickBtn = document.getElementById("sched-pick-file");
+          var dropzone = document.getElementById("sched-dropzone");
+          if (pickBtn && fileInput) pickBtn.addEventListener("click", function () { fileInput.click(); });
+          if (dropzone && fileInput) {
+            dropzone.addEventListener("click", function () { fileInput.click(); });
+            dropzone.addEventListener("dragover", function (e) { e.preventDefault(); });
+            dropzone.addEventListener("drop", function (e) {
+              e.preventDefault();
+              if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]) {
+                handlePickedFile(e.dataTransfer.files[0]);
+              }
+            });
+          }
+          var clearFileBtn = document.getElementById("sched-clear-file");
+          if (clearFileBtn) {
+            clearFileBtn.addEventListener("click", function () {
+              state.scheduler.previewDataUrl = "";
+              state.scheduler.imageUrl = "";
+              state.scheduler.storagePath = "";
+              state.scheduler.sourceLabel = "";
+              renderDashboard();
+            });
+          }
+          var cancelEditBtn = document.getElementById("sched-cancel-edit");
+          if (cancelEditBtn) {
+            cancelEditBtn.addEventListener("click", function () {
+              state.scheduler.editingId = "";
+              state.scheduler.previewDataUrl = "";
+              state.scheduler.imageUrl = "";
+              state.scheduler.storagePath = "";
+              state.scheduler.sourceLabel = "";
+              state.scheduler.caption = "";
+              state.scheduler.scheduledLocal = defaultScheduleLocal();
+              renderDashboard();
+            });
+          }
+          rootEl.querySelectorAll("[data-sc-type]").forEach(function (btn) {
+            btn.addEventListener("click", function () {
+              state.scheduler.mediaType = btn.getAttribute("data-sc-type");
+              renderDashboard();
+            });
+          });
+          rootEl.querySelectorAll("[data-sc-tab]").forEach(function (btn) {
+            btn.addEventListener("click", function () {
+              state.scheduler.tab = btn.getAttribute("data-sc-tab");
+              renderDashboard();
+            });
+          });
+          rootEl.querySelectorAll("[data-sc-quick]").forEach(function (btn) {
+            btn.addEventListener("click", function () {
+              var mode = btn.getAttribute("data-sc-quick");
+              var dt = new Date();
+              if (mode === "1h") {
+                dt = new Date(Date.now() + 60 * 60 * 1000);
+                dt.setSeconds(0, 0);
+              } else if (mode === "today20") {
+                dt.setHours(20, 0, 0, 0);
+                if (dt.getTime() < Date.now() + 5 * 60 * 1000) dt.setDate(dt.getDate() + 1);
+              } else {
+                dt.setDate(dt.getDate() + 1);
+                dt.setHours(19, 0, 0, 0);
+              }
+              state.scheduler.scheduledLocal = toLocalInputValue(dt);
+              var dtEl = document.getElementById("sched-dt");
+              if (dtEl) dtEl.value = state.scheduler.scheduledLocal;
+            });
+          });
+          var schedDtEl = document.getElementById("sched-dt");
+          if (schedDtEl) {
+            schedDtEl.addEventListener("change", function () {
+              state.scheduler.scheduledLocal = schedDtEl.value;
+            });
+          }
+          var schedCapEl = document.getElementById("sched-caption");
+          if (schedCapEl) {
+            schedCapEl.addEventListener("input", function () {
+              state.scheduler.caption = schedCapEl.value;
+              var cnt = document.getElementById("sched-cap-count");
+              if (cnt) cnt.textContent = String(schedCapEl.value.length);
+            });
+          }
+
+          function submitSchedule(publishNow) {
+            if (state.scheduler.busy) return;
+            var dtVal = (document.getElementById("sched-dt") || {}).value || state.scheduler.scheduledLocal;
+            state.scheduler.scheduledLocal = dtVal;
+            var capVal = state.scheduler.mediaType === "STORIES"
+              ? ""
+              : ((document.getElementById("sched-caption") || {}).value || state.scheduler.caption || "");
+            state.scheduler.caption = capVal;
+
+            if (state.scheduler.editingId) {
+              var editIso = new Date(dtVal).toISOString();
+              state.scheduler.busy = true;
+              renderDashboard();
+              callApi({
+                action: "update_scheduled_post",
+                id: state.scheduler.editingId,
+                mediaType: state.scheduler.mediaType,
+                caption: capVal,
+                scheduledAt: editIso,
+                resetToScheduled: true,
+              })
+                .then(function (res) {
+                  state.scheduler.busy = false;
+                  if (res.data && res.data.ok && res.data.post) {
+                    d.scheduledPosts = (d.scheduledPosts || []).map(function (p) {
+                      return p.id === res.data.post.id ? res.data.post : p;
+                    });
+                    state.scheduler.editingId = "";
+                    state.scheduler.previewDataUrl = "";
+                    state.scheduler.imageUrl = "";
+                    state.scheduler.storagePath = "";
+                    state.scheduler.sourceLabel = "";
+                    state.scheduler.caption = "";
+                    state.scheduler.scheduledLocal = defaultScheduleLocal();
+                    showToast("Publicación actualizada");
+                  } else {
+                    showToast((res.data && res.data.error) || "No se pudo actualizar");
+                  }
+                  renderDashboard();
+                })
+                .catch(function () {
+                  state.scheduler.busy = false;
+                  showToast("Error de red");
+                  renderDashboard();
+                });
+              return;
+            }
+
+            if (!state.scheduler.previewDataUrl && !state.scheduler.imageUrl) {
+              showToast("Primero elige una foto o envía una desde el Estudio");
+              return;
+            }
+            if (publishNow) {
+              if (!window.confirm("¿Publicar esto ahora mismo en @kantorasing?")) return;
+            } else {
+              var parsedDt = new Date(dtVal);
+              if (isNaN(parsedDt.getTime())) {
+                showToast("Elige una fecha y hora válida");
+                return;
+              }
+            }
+
+            state.scheduler.busy = true;
+            renderDashboard();
+
+            var ensureUploaded = state.scheduler.imageUrl
+              ? Promise.resolve({ ok: true, imageUrl: state.scheduler.imageUrl, storagePath: state.scheduler.storagePath })
+              : callApi({ action: "upload_ig_media", imageBase64: state.scheduler.previewDataUrl }).then(function (r) { return r.data; });
+
+            ensureUploaded
+              .then(function (up) {
+                if (!up || !up.ok || !up.imageUrl) {
+                  throw new Error((up && up.error) || "Error subiendo la imagen");
+                }
+                state.scheduler.imageUrl = up.imageUrl;
+                state.scheduler.storagePath = up.storagePath || "";
+                return callApi({
+                  action: "create_scheduled_post",
+                  mediaType: state.scheduler.mediaType,
+                  imageUrl: up.imageUrl,
+                  storagePath: up.storagePath || "",
+                  caption: capVal,
+                  scheduledAt: publishNow ? new Date().toISOString() : new Date(dtVal).toISOString(),
+                  publishNow: Boolean(publishNow),
+                });
+              })
+              .then(function (res) {
+                state.scheduler.busy = false;
+                if (res.data && res.data.post) {
+                  d.scheduledPosts = [res.data.post].concat(d.scheduledPosts || []);
+                }
+                if (res.data && res.data.ok) {
+                  state.scheduler.previewDataUrl = "";
+                  state.scheduler.imageUrl = "";
+                  state.scheduler.storagePath = "";
+                  state.scheduler.sourceLabel = "";
+                  state.scheduler.caption = "";
+                  state.scheduler.scheduledLocal = defaultScheduleLocal();
+                  state.scheduler.tab = publishNow ? "history" : "queue";
+                  showToast(publishNow ? "¡Publicado en @kantorasing!" : "Publicación programada con éxito");
+                } else {
+                  showToast((res.data && res.data.error) || "No se pudo programar/publicar");
+                }
+                renderDashboard();
+              })
+              .catch(function (err) {
+                state.scheduler.busy = false;
+                showToast((err && err.message) || "Error de red");
+                renderDashboard();
+              });
+          }
+
+          var schedForm = document.getElementById("hq-sched-form");
+          if (schedForm) {
+            schedForm.addEventListener("submit", function (e) {
+              e.preventDefault();
+              submitSchedule(false);
+            });
+          }
+          var schedPubNowBtn = document.getElementById("sched-publish-now-btn");
+          if (schedPubNowBtn) {
+            schedPubNowBtn.addEventListener("click", function () {
+              submitSchedule(true);
+            });
+          }
+          var schedRunBtn = document.getElementById("sched-run-now");
+          if (schedRunBtn) {
+            schedRunBtn.addEventListener("click", function () {
+              if (state.scheduler.runningCron) return;
+              state.scheduler.runningCron = true;
+              renderDashboard();
+              callApi({ action: "run_scheduler" })
+                .then(function (res) {
+                  state.scheduler.runningCron = false;
+                  if (res.data && res.data.ok) {
+                    if (res.data.processed > 0) {
+                      showToast("Procesados: " + res.data.published + " publicados, " + res.data.failed + " con error");
+                      loadOverview();
+                    } else {
+                      showToast("No hay publicaciones vencidas todavía");
+                      renderDashboard();
+                    }
+                  } else {
+                    showToast((res.data && res.data.error) || "Error ejecutando cola");
+                    renderDashboard();
+                  }
+                })
+                .catch(function () {
+                  state.scheduler.runningCron = false;
+                  showToast("Error de red");
+                  renderDashboard();
+                });
+            });
+          }
+          rootEl.querySelectorAll("[data-sc-pub]").forEach(function (btn) {
+            btn.addEventListener("click", function () {
+              var id = btn.getAttribute("data-sc-pub");
+              if (!window.confirm("¿Publicar este item ahora mismo en @kantorasing?")) return;
+              btn.disabled = true;
+              btn.textContent = "Publicando...";
+              callApi({ action: "publish_scheduled_post", id: id })
+                .then(function (res) {
+                  if (res.data && res.data.post) {
+                    d.scheduledPosts = (d.scheduledPosts || []).map(function (p) {
+                      return p.id === id ? res.data.post : p;
+                    });
+                  }
+                  if (res.data && res.data.ok) {
+                    state.scheduler.tab = "history";
+                    showToast("¡Publicado en @kantorasing!");
+                  } else {
+                    showToast((res.data && res.data.error) || "Error al publicar");
+                  }
+                  renderDashboard();
+                })
+                .catch(function () {
+                  showToast("Error de red");
+                  renderDashboard();
+                });
+            });
+          });
+          rootEl.querySelectorAll("[data-sc-edit]").forEach(function (btn) {
+            btn.addEventListener("click", function () {
+              var id = btn.getAttribute("data-sc-edit");
+              var target = (d.scheduledPosts || []).find(function (p) { return p.id === id; });
+              if (!target) return;
+              state.scheduler.editingId = target.id;
+              state.scheduler.mediaType = target.media_type === "STORIES" ? "STORIES" : "IMAGE";
+              state.scheduler.previewDataUrl = "";
+              state.scheduler.imageUrl = target.image_url;
+              state.scheduler.storagePath = target.storage_path || "";
+              state.scheduler.sourceLabel = "Imagen ya guardada en la nube";
+              state.scheduler.caption = target.caption || "";
+              state.scheduler.scheduledLocal = toLocalInputValue(target.scheduled_at);
+              renderDashboard();
+              var panel = document.getElementById("hq-scheduler-panel");
+              if (panel) panel.scrollIntoView({ behavior: "smooth", block: "start" });
+            });
+          });
+          rootEl.querySelectorAll("[data-sc-retry]").forEach(function (btn) {
+            btn.addEventListener("click", function () {
+              var id = btn.getAttribute("data-sc-retry");
+              var soon = new Date(Date.now() + 5 * 60 * 1000).toISOString();
+              callApi({ action: "update_scheduled_post", id: id, scheduledAt: soon, resetToScheduled: true })
+                .then(function (res) {
+                  if (res.data && res.data.ok && res.data.post) {
+                    d.scheduledPosts = (d.scheduledPosts || []).map(function (p) { return p.id === id ? res.data.post : p; });
+                    showToast("Reprogramado para los próximos 5 minutos");
+                  } else {
+                    showToast((res.data && res.data.error) || "No se pudo reprogramar");
+                  }
+                  renderDashboard();
+                });
+            });
+          });
+          rootEl.querySelectorAll("[data-sc-del]").forEach(function (btn) {
+            btn.addEventListener("click", function () {
+              var id = btn.getAttribute("data-sc-del");
+              if (!window.confirm("¿Eliminar esta publicación de la lista?")) return;
+              callApi({ action: "delete_scheduled_post", id: id })
+                .then(function (res) {
+                  if (res.data && res.data.ok) {
+                    d.scheduledPosts = (d.scheduledPosts || []).filter(function (p) { return p.id !== id; });
+                    showToast("Publicación eliminada");
+                  } else {
+                    showToast((res.data && res.data.error) || "Error al eliminar");
+                  }
+                  renderDashboard();
+                });
+            });
+          });
 
           // Instagram metrics save
           document.getElementById("hq-ig-form").addEventListener("submit", function (e) {
