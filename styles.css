@@ -15,9 +15,43 @@
   --signal-dim: rgba(34, 211, 238, 0.12);
   --ok: #4ade80;
   --stage-rgb: 56, 189, 248;
+  --navbar-bg: rgba(9, 9, 11, 0.86);
+  --grid-line: rgba(255, 255, 255, 0.018);
+  --cell-bg: #111114;
+  --cell-hover: #16161a;
+  --code-bg: rgba(255, 255, 255, 0.05);
+  --btn-primary-fg: #09090b;
+  --btn-primary-hover: #ffffff;
+  --ghost-hover-bg: rgba(255, 255, 255, 0.03);
+  --ghost-hover-line: rgba(255, 255, 255, 0.34);
   --radius-sm: 6px;
   --radius-md: 10px;
   --radius-lg: 14px;
+}
+
+[data-theme="light"] {
+  --bg: #f6f6f4;
+  --bg-elev: #ffffff;
+  --bg-panel: #efefec;
+  --bg-hover: #e7e7e2;
+  --line: rgba(12, 12, 14, 0.09);
+  --line-strong: rgba(12, 12, 14, 0.17);
+  --ink: #0c0c0e;
+  --ink-mid: #52525b;
+  --ink-dim: #71717a;
+  --ink-faint: #a1a1aa;
+  --signal: #0e7490;
+  --signal-dim: rgba(14, 116, 144, 0.1);
+  --ok: #15803d;
+  --navbar-bg: rgba(246, 246, 244, 0.88);
+  --grid-line: rgba(12, 12, 14, 0.032);
+  --cell-bg: #ffffff;
+  --cell-hover: #fafaf8;
+  --code-bg: rgba(12, 12, 14, 0.045);
+  --btn-primary-fg: #f6f6f4;
+  --btn-primary-hover: #27272a;
+  --ghost-hover-bg: rgba(12, 12, 14, 0.04);
+  --ghost-hover-line: rgba(12, 12, 14, 0.34);
 }
 
 *,
@@ -36,8 +70,8 @@ html {
 body {
   background-color: var(--bg);
   background-image:
-    linear-gradient(to right, rgba(255, 255, 255, 0.018) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255, 255, 255, 0.018) 1px, transparent 1px);
+    linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
   background-size: 72px 72px;
   color: var(--ink);
   font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
@@ -45,6 +79,7 @@ body {
   min-height: 100vh;
   -webkit-font-smoothing: antialiased;
   overflow-x: hidden;
+  transition: background-color 0.22s ease, color 0.22s ease;
 }
 
 a {
@@ -83,9 +118,10 @@ img {
   position: sticky;
   top: 0;
   z-index: 60;
-  background: rgba(9, 9, 11, 0.86);
+  background: var(--navbar-bg);
   backdrop-filter: blur(14px);
   border-bottom: 1px solid var(--line);
+  transition: background-color 0.22s ease, border-color 0.22s ease;
 }
 
 .navbar-inner {
@@ -193,12 +229,12 @@ img {
 
 .btn-primary {
   background: var(--ink);
-  color: #09090b;
+  color: var(--btn-primary-fg);
   font-weight: 600;
 }
 
 .btn-primary:hover {
-  background: #ffffff;
+  background: var(--btn-primary-hover);
 }
 
 .btn-signal {
@@ -219,8 +255,8 @@ img {
 
 .btn-ghost:hover {
   color: var(--ink);
-  border-color: rgba(255, 255, 255, 0.34);
-  background: rgba(255, 255, 255, 0.03);
+  border-color: var(--ghost-hover-line);
+  background: var(--ghost-hover-bg);
 }
 
 /* ─── Hero (Asymmetric Studio Split) ──────────── */
@@ -1069,23 +1105,24 @@ img {
 .spec-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  border-top: 1px solid var(--line);
-  border-left: 1px solid var(--line);
+  gap: 1px;
+  background: var(--line);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  overflow: hidden;
 }
 
 .spec-cell {
-  padding: 28px 24px;
-  border-right: 1px solid var(--line);
-  border-bottom: 1px solid var(--line);
-  background: rgba(17, 17, 20, 0.55);
+  padding: 28px 26px;
+  background: var(--cell-bg);
   display: flex;
   flex-direction: column;
   gap: 12px;
-  transition: background 0.18s ease;
+  transition: background-color 0.18s ease;
 }
 
 .spec-cell:hover {
-  background: var(--bg-elev);
+  background: var(--cell-hover);
 }
 
 .spec-cell-top {
@@ -1098,7 +1135,7 @@ img {
 .spec-num {
   font-family: 'JetBrains Mono', monospace;
   font-size: 0.72rem;
-  color: var(--ink-faint);
+  color: var(--ink-dim);
 }
 
 .spec-cell h3 {
@@ -1219,7 +1256,7 @@ img {
 
 .os-tab.active {
   background: var(--ink);
-  color: #09090b;
+  color: var(--btn-primary-fg);
   font-weight: 600;
 }
 
@@ -1392,7 +1429,7 @@ img {
 
 .copy-cmd-btn:hover {
   color: var(--ink);
-  border-color: rgba(255, 255, 255, 0.3);
+  border-color: var(--ghost-hover-line);
 }
 
 .dl-notes {
@@ -1423,7 +1460,7 @@ img {
   overflow-y: auto;
   line-height: 1.62;
   scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.16) transparent;
+  scrollbar-color: var(--line-strong) transparent;
 }
 
 .dl-notes-body > :first-child {
@@ -1489,7 +1526,7 @@ img {
   display: inline-block;
   padding: 1px 6px;
   border-radius: 4px;
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--code-bg);
   border: 1px solid var(--line);
   color: var(--signal);
   font-size: 0.76rem;
@@ -1501,7 +1538,7 @@ img {
   margin: 8px 0 12px;
   padding: 10px 76px 10px 12px;
   border-radius: 6px;
-  background: rgba(255, 255, 255, 0.03);
+  background: var(--code-bg);
   border: 1px solid var(--line-strong);
   overflow-x: auto;
 }
@@ -1531,7 +1568,7 @@ img {
 
 .dl-notes-body .md-copy-btn:hover {
   color: var(--ink);
-  border-color: rgba(255, 255, 255, 0.3);
+  border-color: var(--ghost-hover-line);
 }
 
 .dl-notes-body .md-link {
@@ -2558,9 +2595,13 @@ img {
     display: none;
   }
 
+  .nav-actions {
+    gap: 6px;
+  }
+
   .nav-actions .btn-sm {
-    font-size: 0.78rem;
-    padding: 0 10px;
+    font-size: 0.74rem;
+    padding: 0 9px;
   }
 
   .nav-gh-btn {
@@ -2571,5 +2612,115 @@ img {
   .hero-specs {
     grid-template-columns: 1fr;
     gap: 10px;
+  }
+}
+
+/* ─── Light Mode Polish & Hardware Console Preservation ─── */
+[data-theme="light"] .brand-logo,
+[data-theme="light"] .creator-emblem {
+  filter: invert(1);
+}
+
+/* Keep the interactive audio deck matte-dark like studio hardware on light canvas */
+[data-theme="light"] .console-shell {
+  --bg: #09090b;
+  --bg-elev: #111114;
+  --bg-panel: #16161a;
+  --bg-hover: #1c1c22;
+  --line: rgba(255, 255, 255, 0.085);
+  --line-strong: rgba(255, 255, 255, 0.16);
+  --ink: #f4f4f5;
+  --ink-mid: #a1a1aa;
+  --ink-dim: #71717a;
+  --ink-faint: #52525b;
+  --signal: #22d3ee;
+  --ok: #4ade80;
+  color: var(--ink);
+  box-shadow: 0 22px 54px rgba(12, 12, 14, 0.12);
+}
+
+[data-theme="light"] .console-shell .mobile-songs-intro {
+  color: #0c0c0e;
+}
+
+[data-theme="light"] .console-shell .mobile-songs-intro p {
+  color: #52525b;
+}
+
+[data-theme="light"] .releases-archive-list {
+  background: rgba(12, 12, 14, 0.015);
+}
+
+[data-theme="light"] .release-archive-row[open],
+[data-theme="light"] .release-archive-summary:hover {
+  background: rgba(12, 12, 14, 0.03);
+}
+
+[data-theme="light"] .spec-grid {
+  box-shadow: 0 1px 3px rgba(12, 12, 14, 0.04);
+}
+
+[data-theme="light"] .pill-amber {
+  color: #b45309;
+  border-color: rgba(180, 83, 9, 0.28);
+  background: rgba(180, 83, 9, 0.08);
+}
+
+[data-theme="light"] .req-box.recommended {
+  border-color: rgba(14, 116, 144, 0.32);
+}
+
+/* ─── Subtle Bottom-Left Theme Toggle ─────────── */
+.theme-toggle-fab {
+  position: fixed;
+  left: 18px;
+  bottom: 18px;
+  z-index: 90;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: var(--navbar-bg);
+  color: var(--ink-mid);
+  backdrop-filter: blur(10px);
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 0.69rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+  opacity: 0.68;
+  transition:
+    opacity 0.18s ease,
+    color 0.18s ease,
+    border-color 0.18s ease,
+    background-color 0.18s ease,
+    transform 0.14s ease;
+}
+
+.theme-toggle-fab:hover {
+  opacity: 1;
+  color: var(--ink);
+  border-color: var(--ghost-hover-line);
+}
+
+.theme-toggle-fab:active {
+  transform: scale(0.96);
+}
+
+@media (max-width: 640px) {
+  .theme-toggle-fab {
+    left: 14px;
+    bottom: 14px;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .theme-toggle-label {
+    display: none;
   }
 }

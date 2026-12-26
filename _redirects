@@ -1,4 +1,8 @@
-# Reglas de redirección para Cloudflare Pages / Netlify
-# Ejemplo de link limpio tipo hizoka.cl/downloads/latest.exe -> GitHub Releases
+# Reglas de redirección y rewrite para Cloudflare Pages / Netlify
 /downloads/latest.exe   https://github.com/hizoka69/karaoke-studio/releases/latest   302
 /download               /downloads/                                                  302
+/local                  /venue/                                                      302
+/terminos               /legal/terminos/                                             302
+/privacidad             /legal/privacidad/                                           302
+/licencias              /legal/licencias/                                            302
+/bar/*                  /bar/index.html                                              200

@@ -1,5 +1,11 @@
 {
   "cleanUrls": true,
+  "rewrites": [
+    {
+      "source": "/bar/:code",
+      "destination": "/bar/index.html"
+    }
+  ],
   "redirects": [
     {
       "source": "/downloads/latest.exe",
@@ -9,6 +15,26 @@
     {
       "source": "/download",
       "destination": "/downloads",
+      "permanent": false
+    },
+    {
+      "source": "/local",
+      "destination": "/venue",
+      "permanent": false
+    },
+    {
+      "source": "/terminos",
+      "destination": "/legal/terminos",
+      "permanent": false
+    },
+    {
+      "source": "/privacidad",
+      "destination": "/legal/privacidad",
+      "permanent": false
+    },
+    {
+      "source": "/licencias",
+      "destination": "/legal/licencias",
       "permanent": false
     }
   ]

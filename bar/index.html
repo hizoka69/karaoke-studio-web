@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+    <title>Pedir Canción — Kantora</title>
+    <meta
+      name="description"
+      content="Escanea el código QR de tu mesa y pide canciones en vivo con Kantora."
+    />
+    <meta name="theme-color" content="#09090b" />
+    <link rel="icon" type="image/svg+xml" href="/assets/logo.svg" />
+    <link rel="stylesheet" href="/styles.css" />
+    <script src="/theme.js"></script>
+    <style>
+      .bar-shell {
+        min-height: 100vh;
+        max-width: 520px;
+        margin: 0 auto;
+        padding: 18px 16px 88px;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+
+      .bar-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding-bottom: 14px;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .bar-brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .bar-brand img {
+        width: 32px;
+        height: 32px;
+      }
+
+      .bar-title {
+        font-family: 'Space Grotesk', sans-serif;
+        font-size: 1.05rem;
+        font-weight: 700;
+        color: var(--ink);
+        line-height: 1.1;
+      }
+
+      .bar-sub {
+        font-size: 0.72rem;
+        color: var(--ink-dim);
+      }
+
+      .bar-status-pill {
+        font-size: 0.68rem;
+        padding: 3px 9px;
+        border-radius: 999px;
+        border: 1px solid var(--line-strong);
+        color: var(--ink-mid);
+      }
+
+      .bar-card {
+        background: var(--bg-elev);
+        border: 1px solid var(--line);
+        border-radius: var(--radius-md);
+        padding: 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      .bar-label {
+        font-size: 0.68rem;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--ink-dim);
+      }
+
+      .bar-now-song {
+        font-family: 'Space Grotesk', sans-serif;
+        font-size: 1.02rem;
+        font-weight: 600;
+        color: var(--ink);
+      }
+
+      .bar-now-meta {
+        font-size: 0.82rem;
+        color: var(--ink-mid);
+      }
+
+      .bar-tabs {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+      }
+
+      .bar-tab {
+        height: 40px;
+        border-radius: var(--radius-sm);
+        border: 1px solid var(--line);
+        background: transparent;
+        color: var(--ink-mid);
+        font-size: 0.85rem;
+        font-weight: 500;
+        cursor: pointer;
+      }
+
+      .bar-tab.active {
+        background: var(--ink);
+        color: var(--btn-primary-fg);
+        border-color: var(--ink);
+        font-weight: 600;
+      }
+
+      .bar-input {
+        width: 100%;
+        height: 42px;
+        padding: 0 13px;
+        border-radius: var(--radius-sm);
+        border: 1px solid var(--line-strong);
+        background: var(--bg);
+        color: var(--ink);
+        font-size: 0.9rem;
+        outline: none;
+      }
+
+      .bar-input:focus {
+        border-color: var(--ink);
+      }
+
+      .bar-search-form {
+        display: flex;
+        gap: 8px;
+      }
+
+      .bar-list {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      .bar-row {
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 12px 13px;
+        border-radius: var(--radius-sm);
+        border: 1px solid var(--line);
+        background: var(--bg-elev);
+        color: var(--ink);
+        text-align: left;
+        cursor: pointer;
+      }
+
+      .bar-row-meta {
+        min-width: 0;
+        flex: 1;
+      }
+
+      .bar-row-title {
+        font-size: 0.88rem;
+        font-weight: 600;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .bar-row-sub {
+        font-size: 0.76rem;
+        color: var(--ink-mid);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .bar-row-cta {
+        font-size: 0.75rem;
+        padding: 4px 10px;
+        border-radius: 5px;
+        border: 1px solid var(--line-strong);
+        color: var(--ink);
+        flex-shrink: 0;
+      }
+
+      .bar-notice {
+        padding: 12px 14px;
+        border-radius: var(--radius-sm);
+        border: 1px solid var(--line-strong);
+        background: var(--bg-elev);
+        font-size: 0.84rem;
+        color: var(--ink);
+        line-height: 1.5;
+      }
+
+      .bar-modal-bg {
+        position: fixed;
+        inset: 0;
+        z-index: 120;
+        background: rgba(0, 0, 0, 0.72);
+        display: flex;
+        align-items: flex-end;
+        justify-content: center;
+        padding: 12px;
+      }
+
+      .bar-modal {
+        width: 100%;
+        max-width: 480px;
+        background: var(--bg-elev);
+        border: 1px solid var(--line-strong);
+        border-radius: var(--radius-md);
+        padding: 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+
+      .bar-check {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        font-size: 0.84rem;
+        color: var(--ink-mid);
+      }
+
+      .bar-empty {
+        text-align: center;
+        font-size: 0.86rem;
+        color: var(--ink-dim);
+        padding: 24px 8px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="bar-shell" id="bar-app">
+      <header class="bar-top">
+        <div class="bar-brand">
+          <img src="/assets/logo.svg" alt="Kantora" class="brand-logo" />
+          <div>
+            <div class="bar-title" id="bar-venue-name">Kantora</div>
+            <div class="bar-sub mono" id="bar-code-label">Portal de pedidos</div>
+          </div>
+        </div>
+        <span class="bar-status-pill mono" id="bar-status-pill">Conectando...</span>
+      </header>
+
+      <div id="bar-content"></div>
+    </div>
+
+    <script>
+      // Edge Function bar-portal del proyecto Kantora Venue en Supabase
+      var KANTORA_CLOUD_PORTAL_URL = "https://pbixrjtyjzhgmgjsagdm.supabase.co/functions/v1/bar-portal";
+
+      (function () {
+        var params = new URLSearchParams(window.location.search);
+        var pathParts = window.location.pathname.replace(/^\/+|\/+$/g, "").split("/");
+        var rawCode = (params.get("code") || (pathParts[0] === "bar" && pathParts[1] ? pathParts[1] : "remote")).toLowerCase();
+        var isHomeRemote = rawCode === "remote";
+        var lanTarget = params.get("lan") || "";
+        var pinFromUrl = params.get("pin") || "";
+
+        var venueNameEl = document.getElementById("bar-venue-name");
+        var codeLabelEl = document.getElementById("bar-code-label");
+        var statusPillEl = document.getElementById("bar-status-pill");
+        var contentEl = document.getElementById("bar-content");
+
+        codeLabelEl.textContent = isHomeRemote ? "kantora.hizoka.cl/bar/remote" : "kantora.hizoka.cl/bar/" + rawCode;
+
+        // If a local LAN URL was passed in the QR, redirect seamlessly to the local PC portal
+        if (lanTarget && /^http:\/\/\d+\.\d+\.\d+\.\d+:\d+/.test(lanTarget)) {
+          window.location.replace(lanTarget);
+          return;
+        }
+
+        if (!KANTORA_CLOUD_PORTAL_URL) {
+          venueNameEl.textContent = isHomeRemote ? "Kantora Remoto" : "Local: " + rawCode;
+          statusPillEl.textContent = "Modo LAN";
+          contentEl.innerHTML =
+            '<div class="bar-card">' +
+            '  <span class="bar-label mono">Portal QR · ' + (isHomeRemote ? "Casa (Wi-Fi)" : "Kantora Venue") + "</span>" +
+            '  <div class="bar-now-song">Escanea el código QR directamente desde la app Kantora</div>' +
+            '  <p class="bar-now-meta">' +
+            (isHomeRemote
+              ? "En Kantora Home abre el botón <strong>Remoto</strong> arriba a la derecha, activa el acceso Wi-Fi y escanea el QR con tu celular."
+              : "Este código de establecimiento (<strong>" + rawCode + "</strong>) se conectará automáticamente por 4G/5G apenas el local active su sincronización Cloud en Supabase, o escaneando el QR local en pantalla TV.") +
+            "  </p>" +
+            '  <a href="/venue/" class="btn btn-primary btn-md" style="width:100%;">Conocer Kantora Venue</a>' +
+            "</div>";
+          return;
+        }
+
+        var state = {
+          session: null,
+          tab: "pedir",
+          query: "",
+          selectedSong: null,
+          pin: pinFromUrl || localStorage.getItem("kantora_bar_pin_" + rawCode) || "",
+          singer: localStorage.getItem("kantora_remote_singer") || "",
+          table: localStorage.getItem("kantora_remote_table") || "",
+          withKaraoke: true,
+          notice: "",
+        };
+
+        function esc(s) {
+          return String(s || "")
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;");
+        }
+
+        function fetchSession() {
+          return fetch(KANTORA_CLOUD_PORTAL_URL + "?code=" + encodeURIComponent(rawCode))
+            .then(function (r) { return r.json(); })
+            .then(function (data) {
+              if (!data.ok) {
+                statusPillEl.textContent = "Sin conexión";
+                contentEl.innerHTML = '<div class="bar-card"><div class="bar-now-song">' + esc(data.error || "Local no disponible") + "</div></div>";
+                return;
+              }
+              state.session = data;
+              venueNameEl.textContent = data.venue_name || rawCode;
+              statusPillEl.textContent = data.online ? "En vivo" : "En espera";
+              render();
+            })
+            .catch(function () {
+              statusPillEl.textContent = "Error";
+              contentEl.innerHTML = '<div class="bar-card"><div class="bar-now-song">No se pudo conectar con el servidor del local.</div></div>';
+            });
+        }
+
+        function render() {
+          var s = state.session;
+          if (!s) return;
+          var html = "";
+
+          if (s.now_playing && s.now_playing.title) {
+            html +=
+              '<div class="bar-card">' +
+              '  <span class="bar-label mono">En escenario</span>' +
+              '  <div class="bar-now-song">' + esc(s.now_playing.title) + "</div>" +
+              '  <div class="bar-now-meta">' + esc(s.now_playing.singer || "Cantando ahora") + (s.now_playing.table ? " · Mesa " + esc(s.now_playing.table) : "") + "</div>" +
+              "</div>";
+          }
+
+          if (state.notice) {
+            html += '<div class="bar-notice">' + esc(state.notice) + "</div>";
+          }
+
+          var queue = Array.isArray(s.queue_snapshot) ? s.queue_snapshot : [];
+          var catalog = Array.isArray(s.catalog_snapshot) ? s.catalog_snapshot : [];
+          var q = state.query.trim().toLowerCase();
+          var filtered = q
+            ? catalog.filter(function (c) {
+                return ((c.parsed_title || c.title || "") + " " + (c.parsed_artist || c.channel || "")).toLowerCase().indexOf(q) !== -1;
+              })
+            : catalog.slice(0, 40);
+
+          html +=
+            '<div class="bar-tabs">' +
+            '  <button type="button" class="bar-tab ' + (state.tab === "pedir" ? "active" : "") + '" data-tab="pedir">Pedir canción</button>' +
+            '  <button type="button" class="bar-tab ' + (state.tab === "cola" ? "active" : "") + '" data-tab="cola">Cola (' + queue.length + ")</button>" +
+            "</div>";
+
+          if (state.tab === "pedir") {
+            html += '<input id="bar-search-input" class="bar-input" placeholder="Buscar en el repertorio del local..." value="' + esc(state.query) + '" />';
+            if (filtered.length === 0) {
+              html += '<p class="bar-empty">No se encontraron canciones con ese filtro.</p>';
+            } else {
+              html += '<div class="bar-list">';
+              for (var i = 0; i < filtered.length; i++) {
+                var item = filtered[i];
+                html +=
+                  '<button type="button" class="bar-row" data-idx="' + i + '">' +
+                  '  <div class="bar-row-meta">' +
+                  '    <div class="bar-row-title">' + esc(item.parsed_title || item.title) + "</div>" +
+                  '    <div class="bar-row-sub">' + esc(item.parsed_artist || item.channel || "") + (item.duration_str ? " · " + esc(item.duration_str) : "") + "</div>" +
+                  "  </div>" +
+                  '  <span class="bar-row-cta">Pedir</span>' +
+                  "</button>";
+              }
+              html += "</div>";
+            }
+          } else {
+            if (queue.length === 0) {
+              html += '<p class="bar-empty">La cola está vacía. ¡Pide la primera canción!</p>';
+            } else {
+              html += '<div class="bar-list">';
+              for (var j = 0; j < queue.length; j++) {
+                var qi = queue[j];
+                html +=
+                  '<div class="bar-row" style="cursor:default;">' +
+                  '  <span class="mono" style="color:var(--ink-dim);">#' + (j + 1) + "</span>" +
+                  '  <div class="bar-row-meta">' +
+                  '    <div class="bar-row-title">' + esc(qi.title) + "</div>" +
+                  '    <div class="bar-row-sub">' + esc(qi.singer || "Anónimo") + (qi.table ? " · Mesa " + esc(qi.table) : "") + "</div>" +
+                  "  </div>" +
+                  "</div>";
+              }
+              html += "</div>";
+            }
+          }
+
+          if (state.selectedSong) {
+            html +=
+              '<div class="bar-modal-bg" id="bar-modal-bg">' +
+              '  <form class="bar-modal" id="bar-req-form">' +
+              '    <div class="bar-now-song">' + esc(state.selectedSong.parsed_title || state.selectedSong.title) + "</div>" +
+              '    <input class="bar-input" id="f-singer" required maxlength="30" placeholder="Tu nombre" value="' + esc(state.singer) + '" />' +
+              (!isHomeRemote ? '<input class="bar-input" id="f-table" maxlength="16" placeholder="Número de mesa (ej. 7)" value="' + esc(state.table) + '" />' : "") +
+              '    <input class="bar-input" id="f-pin" required maxlength="6" inputmode="numeric" placeholder="PIN del local (4 dígitos)" value="' + esc(state.pin) + '" />' +
+              '    <label class="bar-check"><input type="checkbox" id="f-karaoke" ' + (state.withKaraoke ? "checked" : "") + " /><span>Preparar modo Karaoke Full</span></label>" +
+              '    <div style="display:flex;gap:8px;">' +
+              '      <button type="button" class="btn btn-ghost btn-md" id="f-cancel" style="flex:1;">Cancelar</button>' +
+              '      <button type="submit" class="btn btn-primary btn-md" style="flex:1;">Enviar pedido</button>' +
+              "    </div>" +
+              "  </form>" +
+              "</div>";
+          }
+
+          contentEl.innerHTML = html;
+
+          contentEl.querySelectorAll("[data-tab]").forEach(function (btn) {
+            btn.addEventListener("click", function () {
+              state.tab = btn.getAttribute("data-tab");
+              render();
+            });
+          });
+
+          var searchEl = document.getElementById("bar-search-input");
+          if (searchEl) {
+            searchEl.addEventListener("input", function () {
+              state.query = searchEl.value;
+              render();
+              var refocused = document.getElementById("bar-search-input");
+              if (refocused) {
+                refocused.focus();
+                refocused.setSelectionRange(refocused.value.length, refocused.value.length);
+              }
+            });
+          }
+
+          contentEl.querySelectorAll("[data-idx]").forEach(function (row) {
+            row.addEventListener("click", function () {
+              state.selectedSong = filtered[Number(row.getAttribute("data-idx"))];
+              render();
+            });
+          });
+
+          var cancelBtn = document.getElementById("f-cancel");
+          if (cancelBtn) {
+            cancelBtn.addEventListener("click", function () {
+              state.selectedSong = null;
+              render();
+            });
+          }
+
+          var form = document.getElementById("bar-req-form");
+          if (form) {
+            form.addEventListener("submit", function (e) {
+              e.preventDefault();
+              state.singer = document.getElementById("f-singer").value.trim();
+              var tEl = document.getElementById("f-table");
+              state.table = tEl ? tEl.value.trim() : "";
+              state.pin = document.getElementById("f-pin").value.trim();
+              state.withKaraoke = document.getElementById("f-karaoke").checked;
+
+              try {
+                localStorage.setItem("kantora_remote_singer", state.singer);
+                localStorage.setItem("kantora_remote_table", state.table);
+                localStorage.setItem("kantora_bar_pin_" + rawCode, state.pin);
+              } catch (err) {}
+
+              fetch(KANTORA_CLOUD_PORTAL_URL, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  action: "request",
+                  code: rawCode,
+                  pin: state.pin,
+                  singer: state.singer,
+                  table: state.table,
+                  withKaraoke: state.withKaraoke,
+                  song: state.selectedSong,
+                }),
+              })
+                .then(function (r) { return r.json(); })
+                .then(function (res) {
+                  state.notice = res.ok ? (res.message || "Pedido enviado.") : (res.error || "No se pudo enviar.");
+                  if (res.ok) state.selectedSong = null;
+                  render();
+                })
+                .catch(function () {
+                  state.notice = "Error de conexión al enviar pedido.";
+                  render();
+                });
+            });
+          }
+        }
+
+        fetchSession();
+        setInterval(fetchSession, 5000);
+      })();
+    </script>
+  </body>
+</html>

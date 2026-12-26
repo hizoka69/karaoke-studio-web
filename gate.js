@@ -5,6 +5,10 @@
  *   2. Borra el bloque <!-- [PROVISORIO - BORRAR AL LANZAR] --> en:
  *      - index.html
  *      - downloads/index.html
+ *      - venue/index.html
+ *      - legal/terminos/index.html
+ *      - legal/privacidad/index.html
+ *      - legal/licencias/index.html
  * ============================================================================ */
 (function () {
   var KEYS = ["Joaquito547", "TestNoHizoka"];

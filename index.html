@@ -6,7 +6,7 @@
     <title>Kantora by Hizoka — Karaoke con IA local para Windows, macOS y Linux</title>
     <meta
       name="description"
-      content="Aplicación de escritorio para cantar karaoke con cualquier canción de YouTube: separación de voces con Demucs, letras sincronizadas palabra por palabra con faster-whisper, Voz Guía, repertorios de artista y pantalla TV."
+      content="Aplicación de escritorio de karaoke con IA 100% local: separación de voces con Demucs, letras sincronizadas palabra por palabra con faster-whisper, Voz Guía, cambio de tono y pantalla TV."
     />
     <meta name="theme-color" content="#09090b" />
     <meta property="og:type" content="website" />
@@ -15,7 +15,7 @@
     <meta property="og:title" content="Kantora by Hizoka — Karaoke con IA local" />
     <meta
       property="og:description"
-      content="Canta cualquier canción de YouTube con separación de voces (Demucs), letras sincronizadas palabra por palabra (faster-whisper), Voz Guía y pantalla TV. 100% local en tu PC."
+      content="Transforma tus canciones en karaoke con separación de voces (Demucs), letras sincronizadas palabra por palabra (faster-whisper), Voz Guía y pantalla TV. 100% local en tu PC."
     />
     <meta
       property="og:image"
@@ -36,6 +36,8 @@
     <link rel="icon" type="image/svg+xml" href="./assets/logo.svg" />
     <link rel="alternate icon" href="./assets/icon.ico" />
     <link rel="stylesheet" href="./styles.css" />
+    <link rel="stylesheet" href="./subpages.css" />
+    <script src="./theme.js"></script>
     <!-- [PROVISORIO - BORRAR AL LANZAR] -->
     <script src="./gate.js"></script>
     <!-- [/PROVISORIO] -->
@@ -56,6 +58,7 @@
           <a href="#funciones">Funciones</a>
           <a href="#pipeline">Flujo de audio</a>
           <a href="#descargas">Descargas</a>
+          <a href="./venue/">Venue</a>
           <a href="#creador">Autor</a>
           <a href="#faq">FAQ</a>
         </nav>
@@ -63,6 +66,7 @@
         <div class="nav-actions">
           <a href="./downloads/" class="btn btn-ghost btn-sm nav-desktop-btn">Versiones</a>
           <a id="nav-download-btn" href="#descargas" class="btn btn-primary btn-sm nav-desktop-btn">Descargar</a>
+          <a href="./venue/" class="btn btn-ghost btn-sm nav-mobile-btn">Venue</a>
           <a href="#demo-console" class="btn btn-primary btn-sm nav-mobile-btn">Ver canciones</a>
         </div>
       </div>
@@ -74,18 +78,18 @@
         <div class="container hero-grid">
           <div class="hero-copy">
             <a href="./downloads/" class="hero-kicker mono">
-              <span id="hero-version-tag" class="kicker-ver">v1.0.9</span>
+              <span id="hero-version-tag" class="kicker-ver">v1.0.10</span>
               <span class="kicker-sep">/</span>
               <span id="hero-platform-meta">Windows · macOS · Linux</span>
             </a>
 
             <h1 class="hero-title">
-              Cualquier canción.<br />
+              Tu repertorio.<br />
               <span class="hero-title-muted">Sin voz. En tu PC.</span>
             </h1>
 
             <p class="hero-desc">
-              Busca un tema o entra al repertorio completo de tu artista en YouTube.
+              Prepara cualquier pista de tu biblioteca o conectores compatibles en segundos.
               <strong>Demucs</strong> aísla la voz en tu propio computador,
               <strong>faster-whisper</strong> sincroniza cada palabra y tú proyectas la letra en tu TV.
             </p>
@@ -154,9 +158,9 @@
           <!-- Interactive Studio Console -->
           <div class="console-shell" id="demo-console">
             <div class="mobile-songs-intro">
-              <span class="section-index">Variedad sin límites</span>
-              <h2>Lo que está pidiendo la gente</h2>
-              <p>Indie, urbano, R&amp;B, rock o cualquier tema en YouTube. Toca una canción para ver cómo se canta en Kantora.</p>
+              <span class="section-index">Consola interactiva</span>
+              <h2>Prueba cómo suena en vivo</h2>
+              <p>Indie, urbano, R&amp;B, rock o cualquier pista de tu repertorio. Toca una canción de muestra para ver cómo se canta en Kantora.</p>
             </div>
 
             <div class="console-topbar">
@@ -339,6 +343,23 @@
         </div>
       </section>
 
+      <!-- Kantora Venue B2B Section (visible early on mobile & desktop) -->
+      <section class="home-venue-section">
+        <div class="container">
+          <div class="home-venue-strip">
+            <div class="home-venue-copy">
+              <span class="section-index" style="margin-bottom: 2px;">Kantora Venue · Bares, Pubs y Eventos</span>
+              <h2>¿Quieres Kantora en tu Local o Evento?</h2>
+              <p>
+                Edición comercial con código QR único por establecimiento para pedidos desde mesas,
+                tu marca y promociones en TV, cola justa e instalación con inducción.
+              </p>
+            </div>
+            <a href="./venue/" class="btn btn-primary btn-md">Conocer Kantora Venue →</a>
+          </div>
+        </div>
+      </section>
+
       <!-- Capabilities Editorial Index -->
       <section id="funciones" class="section">
         <div class="container">
@@ -419,10 +440,10 @@
                 <span class="spec-num">06</span>
                 <svg class="ui-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
               </div>
-              <h3>Instalación autónoma y yt-dlp en 1 clic</h3>
+              <h3>Instalación autónoma y mantenimiento en 1 clic</h3>
               <p>
-                No pide instalar Python, CUDA ni FFmpeg manualmente. Al abrirse configura todo en un entorno
-                aislado y permite actualizar <span class="mono">yt-dlp</span> desde Ajustes si YouTube cambia.
+                No pide instalar Python, CUDA ni FFmpeg manualmente. Al abrirse configura un entorno aislado
+                según tu hardware y te permite verificar modelos o actualizar herramientas desde Ajustes.
               </p>
             </article>
           </div>
@@ -446,10 +467,10 @@
             <div class="pipe-stage">
               <div class="pipe-head mono">
                 <span>IN // 01</span>
-                <span>yt-dlp</span>
+                <span>BYOA · Fuentes</span>
               </div>
-              <h3>Búsqueda y catálogo</h3>
-              <p>Encuentra canciones o perfiles de artista en YouTube y descarga el audio limpio a caché local.</p>
+              <h3>Entrada de audio local</h3>
+              <p>Carga tus pistas de audio o utiliza conectores compatibles para dejar el audio listo en caché local.</p>
             </div>
             <div class="pipe-stage">
               <div class="pipe-head mono">
@@ -837,9 +858,9 @@
               <h2 class="creator-name">Joaquín Alonso Hernández Castro</h2>
               <p class="creator-alias mono">@hizoka69 · Talca, Chile</p>
               <p class="creator-bio">
-                Kantora empezó como un proyecto personal de verano con una idea simple: poder buscar
-                cualquier canción en YouTube y cantarla con amigos o en casa sin conformarse
-                con versiones karaoke genéricas. Hoy corre 100% local en Windows, macOS y Linux.
+                Kantora empezó como un proyecto personal de verano con una idea simple: transformar
+                tus canciones favoritas en una experiencia de karaoke real en casa sin conformarte
+                con pistas genéricas ni depender de servidores externos. Hoy corre 100% local en Windows, macOS y Linux.
               </p>
               <div class="creator-stack">
                 <span class="stack-tag">Electron</span>
@@ -911,8 +932,8 @@
                 <svg class="faq-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
               </summary>
               <p>
-                Cualquier canción disponible en YouTube: desde éxitos en tendencia hasta artistas independientes,
-                urbanos, rock, R&amp;B o baladas. Si no existe letra sincronizada, la IA la genera automáticamente.
+                Cualquier pista de tu repertorio o conectores compatibles: indie, urbano, rock, R&amp;B o baladas.
+                Si no existe letra sincronizada, el motor local de IA la genera o alinea automáticamente sobre la voz aislada.
               </p>
             </details>
 
@@ -942,13 +963,12 @@
 
             <details class="faq-item">
               <summary>
-                <span>¿Dónde se guardan las canciones y cómo libero espacio o actualizo yt-dlp?</span>
+                <span>¿Dónde se guardan las pistas procesadas y cómo libero espacio?</span>
                 <svg class="faq-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
               </summary>
               <p>
-                Todo queda guardado localmente en tu carpeta de usuario. Desde <strong>Ajustes → Sistema</strong>
-                puedes limpiar la caché cuando quieras y actualizar <span class="mono">yt-dlp</span> en un clic
-                si YouTube cambia algo.
+                Todo queda guardado localmente en tu carpeta de usuario. Desde <strong>Ajustes → IA y Sistema</strong>
+                puedes limpiar la caché de audio cuando quieras, revisar diagnósticos de GPU y mantener tu entorno al día.
               </p>
             </details>
           </div>
@@ -960,8 +980,11 @@
       <div class="container footer-inner">
         <div>© 2026 Kantora by Hizoka — Joaquín Alonso Hernández Castro</div>
         <div class="footer-links">
+          <a href="./venue/">Venue</a>
           <a href="./downloads/">Descargas</a>
-          <a href="#funciones">Funciones</a>
+          <a href="./legal/terminos/">Términos</a>
+          <a href="./legal/privacidad/">Privacidad</a>
+          <a href="./legal/licencias/">Licencias</a>
           <a href="https://www.instagram.com/hzzk66/" target="_blank" rel="noopener noreferrer">@hzzk66</a>
         </div>
       </div>

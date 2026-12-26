@@ -1,0 +1,693 @@
+/* ============================================================================
+ * Kantora by Hizoka — Minimalist Monochrome Subpages (/venue/ & /legal/)
+ * Strictly uses the base monochrome tokens from styles.css (no rainbow colors,
+ * no glowing borders, no decorative gradients).
+ * ============================================================================ */
+
+/* ─── Kantora Venue Hero ──────────────────────── */
+.venue-hero {
+  padding: 68px 0 60px;
+  border-bottom: 1px solid var(--line);
+}
+
+.venue-kicker {
+  display: inline-block;
+  font-size: 0.74rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-dim);
+  margin-bottom: 18px;
+}
+
+.venue-hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  gap: 52px;
+  align-items: start;
+}
+
+.venue-hero-title {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: clamp(2.1rem, 4.4vw, 3.25rem);
+  font-weight: 700;
+  line-height: 1.07;
+  letter-spacing: -0.03em;
+  color: var(--ink);
+  margin-bottom: 18px;
+}
+
+.venue-hero-title span {
+  color: var(--ink-dim);
+}
+
+.venue-hero-desc {
+  font-size: 1rem;
+  line-height: 1.65;
+  color: var(--ink-mid);
+  max-width: 520px;
+  margin-bottom: 28px;
+}
+
+.venue-hero-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 28px;
+}
+
+.venue-trust-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  font-size: 0.76rem;
+  color: var(--ink-dim);
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+
+/* ─── Minimalist Live Flow Schematic ──────────── */
+.venue-flow-panel {
+  background: var(--bg-elev);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.venue-flow-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 18px;
+  border-bottom: 1px solid var(--line);
+  background: var(--bg-panel);
+  font-size: 0.72rem;
+  color: var(--ink-dim);
+}
+
+.venue-code-url {
+  color: var(--ink);
+  font-size: 0.72rem;
+}
+
+.venue-flow-rows {
+  display: flex;
+  flex-direction: column;
+}
+
+.venue-flow-step {
+  padding: 16px 18px;
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.venue-flow-step:last-child {
+  border-bottom: none;
+}
+
+.venue-flow-step-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.venue-step-tag {
+  font-size: 0.69rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-dim);
+}
+
+.venue-step-meta {
+  font-size: 0.7rem;
+  color: var(--ink-mid);
+}
+
+.venue-mock-song {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 0.96rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.venue-mock-meta {
+  font-size: 0.81rem;
+  color: var(--ink-mid);
+  line-height: 1.45;
+}
+
+.venue-mock-promo {
+  margin-top: 8px;
+  padding: 8px 11px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-panel);
+  font-size: 0.74rem;
+  color: var(--ink-mid);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+/* ─── Capabilities Architectural Grid ─────────── */
+.venue-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1px;
+  background: var(--line);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.venue-feature-card {
+  padding: 26px 24px;
+  background: var(--cell-bg, var(--bg-elev));
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  transition: background-color 0.18s ease;
+}
+
+.venue-feature-card:hover {
+  background: var(--cell-hover, var(--bg-panel));
+}
+
+.venue-feature-num {
+  font-size: 0.72rem;
+  color: var(--ink-dim);
+  letter-spacing: 0.1em;
+}
+
+.venue-feature-card h3 {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 1.04rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.venue-feature-card p {
+  font-size: 0.87rem;
+  line-height: 1.6;
+  color: var(--ink-mid);
+}
+
+/* ─── Minimalist Pricing Grid ─────────────────── */
+.pricing-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  column-gap: 18px;
+  row-gap: 18px;
+  align-items: stretch;
+}
+
+.plan-card {
+  background: var(--bg-elev);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  padding: 26px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+@media (min-width: 981px) {
+  .pricing-grid {
+    grid-auto-rows: auto;
+  }
+
+  .plan-card {
+    display: grid;
+    grid-row: span 5;
+    grid-template-rows: subgrid;
+    row-gap: 20px;
+    align-items: start;
+  }
+
+  .plan-card .plan-list {
+    align-self: stretch;
+  }
+
+  .plan-card .btn {
+    align-self: end;
+  }
+}
+
+.plan-card.featured {
+  border-color: var(--line-strong);
+  background: var(--bg-elev);
+}
+
+.plan-kicker {
+  font-size: 0.7rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-dim);
+}
+
+.plan-card.featured .plan-kicker {
+  color: var(--ink);
+}
+
+.plan-name {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 1.32rem;
+  font-weight: 700;
+  color: var(--ink);
+  margin: 4px 0 6px;
+}
+
+.plan-sub {
+  font-size: 0.84rem;
+  color: var(--ink-mid);
+  line-height: 1.5;
+}
+
+.plan-price-block {
+  padding: 16px 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.plan-price-main {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.plan-amount {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 1.95rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  color: var(--ink);
+}
+
+.plan-period {
+  font-size: 0.78rem;
+  color: var(--ink-dim);
+}
+
+.plan-setup {
+  font-size: 0.8rem;
+  color: var(--ink-mid);
+}
+
+.plan-setup strong {
+  color: var(--ink);
+}
+
+.plan-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  flex: 1;
+}
+
+.plan-list li {
+  position: relative;
+  padding-left: 16px;
+  font-size: 0.85rem;
+  color: var(--ink-mid);
+  line-height: 1.48;
+}
+
+.plan-list li::before {
+  content: '—';
+  position: absolute;
+  left: 0;
+  color: var(--ink-dim);
+}
+
+.plan-list strong {
+  color: var(--ink);
+}
+
+.plan-footnote {
+  font-size: 0.75rem;
+  color: var(--ink-dim);
+  line-height: 1.45;
+  min-height: 2.9em;
+}
+
+/* ─── Onboarding Steps & Calm Closing Notes ───── */
+.steps-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+  padding-bottom: 32px;
+  border-bottom: 1px solid var(--line);
+}
+
+.step-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.step-num {
+  font-size: 0.72rem;
+  color: var(--ink-dim);
+  letter-spacing: 0.12em;
+}
+
+.step-card h3 {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 1.02rem;
+  color: var(--ink);
+}
+
+.step-card p {
+  font-size: 0.86rem;
+  color: var(--ink-mid);
+  line-height: 1.58;
+}
+
+.venue-notes-footer {
+  margin-top: 28px;
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.65fr);
+  gap: 28px;
+  align-items: start;
+}
+
+.venue-legal-note h3,
+.venue-direct-contact h3 {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 0.96rem;
+  color: var(--ink);
+  margin-bottom: 6px;
+}
+
+.venue-legal-note p,
+.venue-direct-contact p {
+  font-size: 0.84rem;
+  color: var(--ink-mid);
+  line-height: 1.6;
+}
+
+.venue-legal-note a,
+.venue-direct-contact a {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* ─── Minimalist Home Page Venue Strip ────────── */
+.home-venue-section {
+  padding: 28px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.home-venue-strip {
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  flex-wrap: wrap;
+}
+
+.home-venue-copy {
+  max-width: 640px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.home-venue-copy h2 {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: clamp(1.28rem, 2.4vw, 1.68rem);
+  color: var(--ink);
+  line-height: 1.2;
+}
+
+.home-venue-copy p {
+  font-size: 0.9rem;
+  color: var(--ink-mid);
+  line-height: 1.58;
+}
+
+@media (max-width: 720px) {
+  .home-venue-section {
+    padding: 26px 0;
+    background: var(--bg-elev);
+  }
+
+  .home-venue-strip {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 16px;
+  }
+
+  .home-venue-strip .btn {
+    width: 100%;
+  }
+}
+
+/* ─── Legal Pages Minimalist Editorial Layout ─── */
+.legal-hero {
+  padding: 56px 0 34px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 42px;
+}
+
+.legal-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 22px;
+}
+
+.legal-tab {
+  display: inline-flex;
+  align-items: center;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: var(--radius-sm);
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: var(--ink-mid);
+  background: transparent;
+  border: 1px solid var(--line);
+  transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.legal-tab:hover {
+  color: var(--ink);
+  border-color: var(--line-strong);
+}
+
+.legal-tab.active {
+  color: var(--btn-primary-fg);
+  background: var(--ink);
+  border-color: var(--ink);
+  font-weight: 600;
+}
+
+.legal-layout {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: 48px;
+  padding-bottom: 84px;
+  align-items: start;
+}
+
+.legal-toc {
+  position: sticky;
+  top: 88px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-right: 16px;
+}
+
+.legal-toc-title {
+  font-size: 0.7rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-dim);
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--line);
+}
+
+.legal-toc a {
+  font-size: 0.82rem;
+  color: var(--ink-dim);
+  line-height: 1.45;
+  transition: color 0.15s ease;
+}
+
+.legal-toc a:hover {
+  color: var(--ink);
+}
+
+.legal-article {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  max-width: 740px;
+}
+
+.legal-section {
+  padding: 0 0 32px;
+  margin-bottom: 32px;
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  scroll-margin-top: 90px;
+}
+
+.legal-section:last-child {
+  border-bottom: none;
+  margin-bottom: 0;
+  padding-bottom: 0;
+}
+
+.legal-section h2 {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 1.18rem;
+  color: var(--ink);
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.legal-num {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.74rem;
+  color: var(--ink-dim);
+}
+
+.legal-section p,
+.legal-section li {
+  font-size: 0.91rem;
+  line-height: 1.7;
+  color: var(--ink-mid);
+}
+
+.legal-section ul {
+  margin: 2px 0 2px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.legal-section strong {
+  color: var(--ink);
+}
+
+.legal-section a {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.legal-note {
+  padding: 15px 18px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-elev);
+  border: 1px solid var(--line);
+  font-size: 0.86rem;
+  color: var(--ink-mid);
+  line-height: 1.62;
+}
+
+.license-list {
+  border-top: 1px solid var(--line);
+}
+
+.license-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.license-row-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.license-row h3 {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 0.96rem;
+  color: var(--ink);
+}
+
+.license-row p {
+  font-size: 0.84rem;
+  line-height: 1.52;
+  color: var(--ink-mid);
+}
+
+.license-row a {
+  font-size: 0.76rem;
+  color: var(--ink-dim);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  width: fit-content;
+}
+
+.license-row a:hover {
+  color: var(--ink);
+}
+
+.license-tag {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.7rem;
+  padding: 3px 8px;
+  border-radius: 4px;
+  border: 1px solid var(--line);
+  color: var(--ink-mid);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* ─── Responsive Subpages ─────────────────────── */
+@media (max-width: 980px) {
+  .venue-hero-grid,
+  .venue-grid-3,
+  .pricing-grid,
+  .steps-grid,
+  .venue-notes-footer,
+  .legal-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .legal-toc {
+    position: static;
+    padding-right: 0;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--line);
+  }
+}
+
+@media (max-width: 680px) {
+  .venue-hero {
+    padding: 44px 0 40px;
+  }
+
+  .plan-card {
+    padding: 22px 18px;
+  }
+
+  .license-row {
+    flex-direction: column;
+    gap: 8px;
+  }
+}
