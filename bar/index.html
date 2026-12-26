@@ -322,17 +322,26 @@
             .then(function (data) {
               if (!data.ok) {
                 statusPillEl.textContent = "Sin conexión";
-                contentEl.innerHTML = '<div class="bar-card"><div class="bar-now-song">' + esc(data.error || "Local no disponible") + "</div></div>";
+                if (!state.selectedSong) {
+                  contentEl.innerHTML = '<div class="bar-card"><div class="bar-now-song">' + esc(data.error || "Local no disponible") + "</div></div>";
+                }
                 return;
               }
               state.session = data;
               venueNameEl.textContent = data.venue_name || rawCode;
               statusPillEl.textContent = data.online ? "En vivo" : "En espera";
-              render();
+              // Never wipe the DOM while the customer is typing in the search bar or filling the request modal
+              var activeEl = document.activeElement;
+              var isTypingSearch = activeEl && activeEl.id === "bar-search-input";
+              if (!state.selectedSong && !isTypingSearch) {
+                render();
+              }
             })
             .catch(function () {
               statusPillEl.textContent = "Error";
-              contentEl.innerHTML = '<div class="bar-card"><div class="bar-now-song">No se pudo conectar con el servidor del local.</div></div>';
+              if (!state.selectedSong) {
+                contentEl.innerHTML = '<div class="bar-card"><div class="bar-now-song">No se pudo conectar con el servidor del local.</div></div>';
+              }
             });
         }
 
@@ -356,7 +365,8 @@
 
           var queue = Array.isArray(s.queue_snapshot) ? s.queue_snapshot : [];
           var catalog = Array.isArray(s.catalog_snapshot) ? s.catalog_snapshot : [];
-          var q = state.query.trim().toLowerCase();
+          var rawQuery = state.query.trim();
+          var q = rawQuery.toLowerCase();
           var filtered = q
             ? catalog.filter(function (c) {
                 return ((c.parsed_title || c.title || "") + " " + (c.parsed_artist || c.channel || "")).toLowerCase().indexOf(q) !== -1;
@@ -370,23 +380,32 @@
             "</div>";
 
           if (state.tab === "pedir") {
-            html += '<input id="bar-search-input" class="bar-input" placeholder="Buscar en el repertorio del local..." value="' + esc(state.query) + '" />';
-            if (filtered.length === 0) {
-              html += '<p class="bar-empty">No se encontraron canciones con ese filtro.</p>';
-            } else {
-              html += '<div class="bar-list">';
-              for (var i = 0; i < filtered.length; i++) {
-                var item = filtered[i];
-                html +=
-                  '<button type="button" class="bar-row" data-idx="' + i + '">' +
-                  '  <div class="bar-row-meta">' +
-                  '    <div class="bar-row-title">' + esc(item.parsed_title || item.title) + "</div>" +
-                  '    <div class="bar-row-sub">' + esc(item.parsed_artist || item.channel || "") + (item.duration_str ? " · " + esc(item.duration_str) : "") + "</div>" +
-                  "  </div>" +
-                  '  <span class="bar-row-cta">Pedir</span>' +
-                  "</button>";
-              }
-              html += "</div>";
+            html += '<input id="bar-search-input" class="bar-input" placeholder="Escribe la canción o artista que quieres cantar..." value="' + esc(state.query) + '" />';
+            html += '<div class="bar-list">';
+            for (var i = 0; i < filtered.length; i++) {
+              var item = filtered[i];
+              html +=
+                '<button type="button" class="bar-row" data-idx="' + i + '">' +
+                '  <div class="bar-row-meta">' +
+                '    <div class="bar-row-title">' + esc(item.parsed_title || item.title) + "</div>" +
+                '    <div class="bar-row-sub">' + esc(item.parsed_artist || item.channel || "") + (item.duration_str ? " · " + esc(item.duration_str) : "") + "</div>" +
+                "  </div>" +
+                '  <span class="bar-row-cta">Pedir</span>' +
+                "</button>";
+            }
+            if (rawQuery.length >= 2) {
+              html +=
+                '<button type="button" class="bar-row" id="bar-custom-req">' +
+                '  <div class="bar-row-meta">' +
+                '    <div class="bar-row-title">Pedir &ldquo;' + esc(rawQuery) + '&rdquo;</div>' +
+                '    <div class="bar-row-sub">Enviar pedido directo a la cabina del local</div>' +
+                "  </div>" +
+                '  <span class="bar-row-cta">Pedir</span>' +
+                "</button>";
+            }
+            html += "</div>";
+            if (filtered.length === 0 && rawQuery.length < 2) {
+              html += '<p class="bar-empty">Escribe el nombre de una canción o artista arriba para pedirla a cabina.</p>';
             }
           } else {
             if (queue.length === 0) {
@@ -453,6 +472,20 @@
               render();
             });
           });
+
+          var customBtn = document.getElementById("bar-custom-req");
+          if (customBtn) {
+            customBtn.addEventListener("click", function () {
+              state.selectedSong = {
+                video_id: "req_" + Date.now(),
+                title: rawQuery,
+                parsed_title: rawQuery,
+                parsed_artist: "",
+                source: "free-text",
+              };
+              render();
+            });
+          }
 
           var cancelBtn = document.getElementById("f-cancel");
           if (cancelBtn) {
