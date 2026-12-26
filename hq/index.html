@@ -1,0 +1,1039 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Kantora // HQ</title>
+    <meta name="theme-color" content="#09090b" />
+    <link rel="icon" type="image/svg+xml" href="../assets/logo.svg" />
+    <link rel="stylesheet" href="../styles.css" />
+    <link rel="stylesheet" href="../subpages.css" />
+    <script src="../theme.js"></script>
+    <style>
+      .hq-auth-wrap {
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px 16px;
+      }
+
+      .hq-auth-card {
+        width: 100%;
+        max-width: 380px;
+        background: var(--bg-elev);
+        border: 1px solid var(--line-strong);
+        border-radius: var(--radius-lg);
+        padding: 32px 26px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        gap: 14px;
+      }
+
+      .hq-auth-logo {
+        width: 44px;
+        height: 44px;
+      }
+
+      .hq-auth-card h1 {
+        font-size: 1.35rem;
+        letter-spacing: -0.02em;
+        margin: 0;
+      }
+
+      .hq-auth-form {
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        margin-top: 6px;
+      }
+
+      .hq-input,
+      .hq-textarea,
+      .hq-select {
+        width: 100%;
+        box-sizing: border-box;
+        padding: 10px 12px;
+        border-radius: var(--radius-sm);
+        border: 1px solid var(--line-strong);
+        background: var(--bg);
+        color: var(--ink);
+        font: inherit;
+        font-size: 0.88rem;
+        outline: none;
+      }
+
+      .hq-input:focus,
+      .hq-textarea:focus,
+      .hq-select:focus {
+        border-color: var(--ink);
+      }
+
+      .hq-shell {
+        max-width: 1180px;
+        margin: 0 auto;
+        padding: 24px 20px 88px;
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+      }
+
+      .hq-topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 14px;
+        padding-bottom: 16px;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .hq-brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .hq-brand img {
+        width: 30px;
+        height: 30px;
+      }
+
+      .hq-top-actions {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      .hq-alert {
+        padding: 14px 16px;
+        border-radius: var(--radius-md);
+        border: 1px solid var(--line-strong);
+        background: var(--bg-elev);
+        font-size: 0.86rem;
+        color: var(--ink-mid);
+        line-height: 1.55;
+      }
+
+      .hq-kpi-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 14px;
+      }
+
+      .hq-kpi {
+        padding: 18px 20px;
+        border-radius: var(--radius-md);
+        border: 1px solid var(--line);
+        background: var(--bg-elev);
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+
+      .hq-kpi-label {
+        font-size: 0.7rem;
+        text-transform: uppercase;
+        letter-spacing: 0.12em;
+        color: var(--ink-dim);
+      }
+
+      .hq-kpi-val {
+        font-size: 2rem;
+        font-weight: 600;
+        letter-spacing: -0.03em;
+        color: var(--ink);
+        line-height: 1.1;
+      }
+
+      .hq-kpi-sub {
+        font-size: 0.78rem;
+        color: var(--ink-mid);
+      }
+
+      .hq-progress-track {
+        width: 100%;
+        height: 5px;
+        border-radius: 999px;
+        background: var(--line);
+        overflow: hidden;
+        margin-top: 4px;
+      }
+
+      .hq-progress-fill {
+        height: 100%;
+        background: var(--ink);
+        border-radius: 999px;
+        transition: width 0.25s ease;
+      }
+
+      .hq-columns {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
+        gap: 18px;
+        align-items: start;
+      }
+
+      .hq-col {
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+        min-width: 0;
+      }
+
+      .hq-panel {
+        padding: 20px;
+        border-radius: var(--radius-md);
+        border: 1px solid var(--line);
+        background: var(--bg-elev);
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+
+      .hq-panel-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+
+      .hq-panel-title {
+        margin: 0;
+        font-size: 0.96rem;
+        font-weight: 600;
+        color: var(--ink);
+      }
+
+      .hq-pill {
+        font-size: 0.72rem;
+        padding: 3px 9px;
+        border-radius: 999px;
+        border: 1px solid var(--line-strong);
+        color: var(--ink-mid);
+      }
+
+      .hq-stat-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 10px;
+      }
+
+      .hq-mini-stat {
+        padding: 10px 12px;
+        border-radius: var(--radius-sm);
+        border: 1px solid var(--line);
+        background: var(--bg);
+      }
+
+      .hq-mini-stat span {
+        display: block;
+        font-size: 0.7rem;
+        color: var(--ink-dim);
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+      }
+
+      .hq-mini-stat strong {
+        display: block;
+        margin-top: 3px;
+        font-size: 1.05rem;
+        color: var(--ink);
+      }
+
+      .hq-list {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      .hq-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 10px 12px;
+        border-radius: var(--radius-sm);
+        border: 1px solid var(--line);
+        background: var(--bg);
+        font-size: 0.84rem;
+      }
+
+      .hq-row-meta {
+        min-width: 0;
+        flex: 1;
+      }
+
+      .hq-row-title {
+        font-weight: 500;
+        color: var(--ink);
+      }
+
+      .hq-row-sub {
+        font-size: 0.76rem;
+        color: var(--ink-mid);
+        margin-top: 2px;
+      }
+
+      .hq-ig-form {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+      }
+
+      .hq-ig-field label {
+        display: block;
+        font-size: 0.72rem;
+        color: var(--ink-dim);
+        margin-bottom: 4px;
+      }
+
+      .hq-check-item {
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+        padding: 10px 12px;
+        border-radius: var(--radius-sm);
+        border: 1px solid var(--line);
+        background: var(--bg);
+        cursor: pointer;
+      }
+
+      .hq-check-item input[type="checkbox"] {
+        margin-top: 3px;
+        width: 16px;
+        height: 16px;
+        accent-color: var(--ink);
+        flex-shrink: 0;
+      }
+
+      .hq-check-item.done .hq-check-text {
+        text-decoration: line-through;
+        color: var(--ink-dim);
+      }
+
+      .hq-check-day {
+        font-size: 0.7rem;
+        padding: 2px 7px;
+        border-radius: 5px;
+        border: 1px solid var(--line-strong);
+        color: var(--ink-mid);
+        flex-shrink: 0;
+      }
+
+      .hq-check-text {
+        font-size: 0.84rem;
+        color: var(--ink);
+        line-height: 1.4;
+        flex: 1;
+      }
+
+      .hq-inline-form {
+        display: flex;
+        gap: 8px;
+      }
+
+      .hq-inline-form .hq-input {
+        flex: 1;
+      }
+
+      .hq-icon-btn {
+        padding: 4px 9px;
+        border-radius: 6px;
+        border: 1px solid var(--line-strong);
+        background: transparent;
+        color: var(--ink-mid);
+        font-size: 0.74rem;
+        cursor: pointer;
+      }
+
+      .hq-icon-btn:hover {
+        color: var(--ink);
+        border-color: var(--ink);
+      }
+
+      .hq-sug-item {
+        padding: 12px 14px;
+        border-radius: var(--radius-sm);
+        border: 1px solid var(--line);
+        background: var(--bg);
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      .hq-sug-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        flex-wrap: wrap;
+        font-size: 0.75rem;
+        color: var(--ink-dim);
+      }
+
+      .hq-sug-body {
+        margin: 0;
+        font-size: 0.88rem;
+        color: var(--ink);
+        line-height: 1.5;
+        white-space: pre-wrap;
+      }
+
+      .hq-sug-actions {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+
+      .hq-toast {
+        position: fixed;
+        right: 18px;
+        bottom: 18px;
+        z-index: 9999;
+        padding: 10px 14px;
+        border-radius: var(--radius-sm);
+        background: var(--ink);
+        color: var(--btn-primary-fg);
+        font-size: 0.82rem;
+        font-weight: 500;
+        display: none;
+      }
+
+      @media (max-width: 940px) {
+        .hq-kpi-grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        .hq-columns {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      @media (max-width: 520px) {
+        .hq-kpi-grid,
+        .hq-stat-grid,
+        .hq-ig-form {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="hq-root"></div>
+    <div id="hq-toast" class="hq-toast"></div>
+
+    <script>
+      (function () {
+        var HQ_API = "https://pbixrjtyjzhgmgjsagdm.supabase.co/functions/v1/hq-api";
+        var TOKEN_KEY = "kantora_hq_token";
+        var rootEl = document.getElementById("hq-root");
+        var toastEl = document.getElementById("hq-toast");
+
+        var state = {
+          token: "",
+          loading: false,
+          loginError: "",
+          data: null,
+          sugFilter: "todas",
+        };
+
+        try {
+          state.token = sessionStorage.getItem(TOKEN_KEY) || "";
+        } catch (e) {}
+
+        function esc(s) {
+          return String(s == null ? "" : s)
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;");
+        }
+
+        function showToast(msg) {
+          toastEl.textContent = msg;
+          toastEl.style.display = "block";
+          clearTimeout(showToast._t);
+          showToast._t = setTimeout(function () {
+            toastEl.style.display = "none";
+          }, 2400);
+        }
+
+        function fmtDate(iso) {
+          if (!iso) return "—";
+          try {
+            return new Intl.DateTimeFormat("es-CL", {
+              day: "2-digit",
+              month: "short",
+              hour: "2-digit",
+              minute: "2-digit",
+            }).format(new Date(iso));
+          } catch (e) {
+            return iso;
+          }
+        }
+
+        function callApi(payload) {
+          var headers = { "Content-Type": "application/json" };
+          if (state.token) headers["Authorization"] = "Bearer " + state.token;
+          return fetch(HQ_API, {
+            method: "POST",
+            headers: headers,
+            body: JSON.stringify(payload),
+          }).then(function (r) {
+            return r.json().then(function (d) {
+              return { status: r.status, data: d };
+            });
+          });
+        }
+
+        function renderLogin() {
+          rootEl.innerHTML =
+            '<div class="hq-auth-wrap">' +
+            '  <div class="hq-auth-card">' +
+            '    <img src="../assets/logo.svg" alt="Kantora" class="hq-auth-logo brand-logo" />' +
+            '    <span class="hq-pill mono">KANTORA // HQ</span>' +
+            '    <h1>Centro de Control</h1>' +
+            '    <p class="hq-kpi-sub" style="margin:0;">Acceso restringido. Ingresa tu clave de administrador.</p>' +
+            '    <form id="hq-login-form" class="hq-auth-form">' +
+            '      <input id="hq-pass" type="password" class="hq-input" placeholder="Contraseña..." autocomplete="current-password" required autofocus />' +
+            '      <button type="submit" class="btn btn-primary btn-md" style="width:100%;" ' + (state.loading ? "disabled" : "") + '>' +
+            (state.loading ? "Verificando..." : "Entrar al HQ") +
+            "      </button>" +
+            (state.loginError ? '      <p class="hq-kpi-sub" style="color:#fb7185;margin:2px 0 0;">' + esc(state.loginError) + "</p>" : "") +
+            "    </form>" +
+            '    <a href="../" class="hq-kpi-sub" style="margin-top:6px;">← Volver a kantora.hizoka.cl</a>' +
+            "  </div>" +
+            "</div>";
+
+          var form = document.getElementById("hq-login-form");
+          if (form) {
+            form.addEventListener("submit", function (e) {
+              e.preventDefault();
+              var pw = document.getElementById("hq-pass").value;
+              if (!pw || state.loading) return;
+              state.loading = true;
+              state.loginError = "";
+              renderLogin();
+
+              callApi({ action: "login", password: pw })
+                .then(function (res) {
+                  state.loading = false;
+                  if (res.data && res.data.ok && res.data.token) {
+                    state.token = res.data.token;
+                    try { sessionStorage.setItem(TOKEN_KEY, state.token); } catch (ex) {}
+                    loadOverview();
+                  } else {
+                    state.loginError = (res.data && res.data.error) || "Clave incorrecta.";
+                    renderLogin();
+                  }
+                })
+                .catch(function () {
+                  state.loading = false;
+                  state.loginError = "No se pudo conectar con Supabase.";
+                  renderLogin();
+                });
+            });
+          }
+        }
+
+        function loadOverview() {
+          state.loading = true;
+          if (!state.data) {
+            rootEl.innerHTML =
+              '<div class="hq-auth-wrap"><p class="hq-kpi-sub mono">Cargando métricas en vivo...</p></div>';
+          }
+          callApi({ action: "overview" })
+            .then(function (res) {
+              state.loading = false;
+              if (res.status === 401) {
+                state.token = "";
+                state.data = null;
+                try { sessionStorage.removeItem(TOKEN_KEY); } catch (e) {}
+                state.loginError = "Sesión expirada. Vuelve a iniciar sesión.";
+                renderLogin();
+                return;
+              }
+              if (res.data && res.data.ok) {
+                state.data = res.data;
+                renderDashboard();
+              } else {
+                showToast("Error cargando datos");
+              }
+            })
+            .catch(function () {
+              state.loading = false;
+              showToast("Error de red");
+            });
+        }
+
+        function saveHqKey(key, value, msg) {
+          return callApi({ action: "save_hq_state", key: key, value: value }).then(function (res) {
+            if (res.data && res.data.ok) {
+              if (msg) showToast(msg);
+            } else {
+              showToast((res.data && res.data.error) || "Error al guardar");
+            }
+          });
+        }
+
+        function renderDashboard() {
+          var d = state.data;
+          if (!d) return;
+
+          var ig = d.hq.instagram || {};
+          var followers = Number(ig.followers || 0);
+          var goal = Math.max(1, Number(ig.goalFollowers || 1000));
+          var igPct = Math.min(100, Math.round((followers / goal) * 100));
+
+          var checklist = Array.isArray(d.hq.checklist) ? d.hq.checklist : [];
+          var doneCount = checklist.filter(function (c) { return c.done; }).length;
+          var checkPct = checklist.length ? Math.round((doneCount / checklist.length) * 100) : 0;
+
+          var ideas = Array.isArray(d.hq.ideas) ? d.hq.ideas : [];
+          var sugs = Array.isArray(d.suggestions) ? d.suggestions : [];
+          var newSugs = sugs.filter(function (s) { return s.status === "nueva"; }).length;
+          var filteredSugs = state.sugFilter === "todas"
+            ? sugs
+            : sugs.filter(function (s) { return s.status === state.sugFilter; });
+
+          var html = '<div class="hq-shell">';
+
+          // Topbar
+          html +=
+            '<header class="hq-topbar">' +
+            '  <div class="hq-brand">' +
+            '    <img src="../assets/logo.svg" alt="Kantora" class="brand-logo" />' +
+            "    <div>" +
+            '      <div style="font-weight:600;font-size:1rem;">Kantora // HQ</div>' +
+            '      <div class="hq-kpi-sub mono">Actualizado: ' + esc(fmtDate(d.generatedAt)) + "</div>" +
+            "    </div>" +
+            "  </div>" +
+            '  <div class="hq-top-actions">' +
+            '    <button type="button" class="btn btn-ghost btn-sm" id="hq-refresh">Actualizar</button>' +
+            '    <a href="../" class="btn btn-ghost btn-sm">← Web</a>' +
+            '    <button type="button" class="btn btn-ghost btn-sm" id="hq-logout">Salir</button>' +
+            "  </div>" +
+            "</header>";
+
+          if (!d.tablesReady) {
+            html +=
+              '<div class="hq-alert">' +
+              "  <strong>Falta ejecutar la migración SQL 002 en Supabase:</strong> abre el " +
+              '  <a href="https://supabase.com/dashboard/project/pbixrjtyjzhgmgjsagdm/sql/new" target="_blank" rel="noopener" style="text-decoration:underline;">SQL Editor</a> ' +
+              "  y ejecuta <code>kantora-v2/infra/supabase/migrations/002_hq_telemetry_and_dashboard.sql</code> para guardar instalaciones activas, sugerencias y tu checklist IG." +
+              "</div>";
+          }
+
+          // 4 KPI Cards
+          html +=
+            '<section class="hq-kpi-grid">' +
+            '  <div class="hq-kpi">' +
+            '    <span class="hq-kpi-label mono">Apps activas (24h)</span>' +
+            '    <span class="hq-kpi-val">' + esc(d.apps.active24h) + "</span>" +
+            '    <span class="hq-kpi-sub">' + esc(d.apps.onlineNow) + " ahora · " + esc(d.apps.active7d) + " (7d) · " + esc(d.apps.totalInstalls) + " total</span>" +
+            "  </div>" +
+            '  <div class="hq-kpi">' +
+            '    <span class="hq-kpi-label mono">Descargas totales</span>' +
+            '    <span class="hq-kpi-val">' + esc(d.github.totalDownloads) + "</span>" +
+            '    <span class="hq-kpi-sub">Win ' + esc(d.github.byPlatform.win) + " · Mac " + esc(d.github.byPlatform.mac) + " · Linux " + esc(d.github.byPlatform.linux) + "</span>" +
+            "  </div>" +
+            '  <div class="hq-kpi">' +
+            '    <span class="hq-kpi-label mono">Kantora Venue (B2B)</span>' +
+            '    <span class="hq-kpi-val">' + esc(d.venueB2B.activeVenues) + "</span>" +
+            '    <span class="hq-kpi-sub">' + esc(d.venueB2B.onlineVenues) + " en vivo · " + esc(d.venueB2B.totalQrRequests) + " pedidos QR</span>" +
+            "  </div>" +
+            '  <div class="hq-kpi">' +
+            '    <span class="hq-kpi-label mono">Instagram ' + esc(ig.handle || "@kantorasing") + "</span>" +
+            '    <span class="hq-kpi-val">' + esc(followers) + "</span>" +
+            '    <span class="hq-kpi-sub">Meta: ' + esc(goal) + " (" + igPct + "%) · Alcance 7d: " + esc(ig.weeklyReach || 0) + "</span>" +
+            '    <div class="hq-progress-track"><div class="hq-progress-fill" style="width:' + igPct + '%;"></div></div>' +
+            "  </div>" +
+            "</section>";
+
+          // Main 2-column grid
+          html += '<div class="hq-columns">';
+
+          // LEFT COLUMN: Apps + Releases + Venue B2B
+          html += '<div class="hq-col">';
+
+          // Apps Active panel
+          html +=
+            '<section class="hq-panel">' +
+            '  <div class="hq-panel-head">' +
+            '    <h2 class="hq-panel-title">Telemetría de Apps Activas (Anónima)</h2>' +
+            '    <span class="hq-pill mono">MAU 30d: ' + esc(d.apps.active30d) + "</span>" +
+            "  </div>" +
+            '  <div class="hq-stat-grid">' +
+            '    <div class="hq-mini-stat"><span>Kantora Home</span><strong>' + esc(d.apps.byEdition.home) + "</strong></div>" +
+            '    <div class="hq-mini-stat"><span>Kantora Venue</span><strong>' + esc(d.apps.byEdition.venue) + "</strong></div>" +
+            '    <div class="hq-mini-stat"><span>Clics descarga web</span><strong>' + esc((d.downloadClicks && d.downloadClicks.total) || 0) + "</strong></div>" +
+            "  </div>";
+
+          if (d.apps.recent && d.apps.recent.length > 0) {
+            html += '<div class="hq-list">';
+            for (var r = 0; r < Math.min(d.apps.recent.length, 6); r++) {
+              var inst = d.apps.recent[r];
+              html +=
+                '<div class="hq-row">' +
+                '  <div class="hq-row-meta">' +
+                '    <div class="hq-row-title">' + (inst.edition === "venue" ? "Kantora Venue" : "Kantora Home") + " v" + esc(inst.version) + "</div>" +
+                '    <div class="hq-row-sub mono">' + esc(inst.platform) + " · " + esc(inst.launch_count) + " inicios · " + esc(fmtDate(inst.last_seen_at)) + "</div>" +
+                "  </div>" +
+                '  <span class="hq-pill mono">' + esc(String(inst.install_id || "").slice(0, 6)) + "</span>" +
+                "</div>";
+            }
+            html += "</div>";
+          } else {
+            html += '<p class="hq-kpi-sub" style="margin:0;">Aún no hay pings registrados. Apenas abras Kantora v2.0 con telemetría activa aparecerán aquí.</p>';
+          }
+          html += "</section>";
+
+          // GitHub Releases panel
+          html +=
+            '<section class="hq-panel">' +
+            '  <div class="hq-panel-head">' +
+            '    <h2 class="hq-panel-title">Descargas por Release (GitHub)</h2>' +
+            '    <span class="hq-pill mono">En vivo</span>' +
+            "  </div>" +
+            '  <div class="hq-list">';
+          if (d.github.releases && d.github.releases.length > 0) {
+            for (var g = 0; g < Math.min(d.github.releases.length, 8); g++) {
+              var rel = d.github.releases[g];
+              html +=
+                '<div class="hq-row">' +
+                '  <div class="hq-row-meta">' +
+                '    <div class="hq-row-title">' + esc(rel.tag) + "</div>" +
+                '    <div class="hq-row-sub">' + esc(fmtDate(rel.publishedAt)) + "</div>" +
+                "  </div>" +
+                '  <span class="hq-pill mono">' + esc(rel.downloads) + " descargas</span>" +
+                "</div>";
+            }
+          } else {
+            html += '<p class="hq-kpi-sub" style="margin:0;">No se pudieron cargar los releases desde GitHub.</p>';
+          }
+          html += "</div></section>";
+
+          // Venue B2B panel
+          html +=
+            '<section class="hq-panel">' +
+            '  <div class="hq-panel-head">' +
+            '    <h2 class="hq-panel-title">Locales Kantora Venue (Supabase)</h2>' +
+            '    <span class="hq-pill mono">' + esc(d.venueB2B.totalVenues) + " registrados</span>" +
+            "  </div>" +
+            '  <div class="hq-list">';
+          if (d.venueB2B.venues && d.venueB2B.venues.length > 0) {
+            for (var v = 0; v < d.venueB2B.venues.length; v++) {
+              var vn = d.venueB2B.venues[v];
+              html +=
+                '<div class="hq-row">' +
+                '  <div class="hq-row-meta">' +
+                '    <div class="hq-row-title">' + esc(vn.name) + ' <span class="mono" style="color:var(--ink-dim);">/' + esc(vn.code) + "</span></div>" +
+                '    <div class="hq-row-sub">Plan ' + esc(vn.plan) + " · vence " + esc(fmtDate(vn.expires_at)) + "</div>" +
+                "  </div>" +
+                '  <span class="hq-pill mono">' + esc(vn.status) + "</span>" +
+                "</div>";
+            }
+          } else {
+            html += '<p class="hq-kpi-sub" style="margin:0;">Sin locales registrados todavía.</p>';
+          }
+          html += "</div></section>";
+
+          html += "</div>"; // end left col
+
+          // RIGHT COLUMN: Instagram Growth + Weekly Checklist + Content Ideas Bank
+          html += '<div class="hq-col">';
+
+          // Instagram metrics panel
+          html +=
+            '<section class="hq-panel">' +
+            '  <div class="hq-panel-head">' +
+            '    <h2 class="hq-panel-title">Instagram @kantorasing — Métricas</h2>' +
+            '    <a href="https://www.instagram.com/kantorasing/" target="_blank" rel="noopener" class="hq-icon-btn">Abrir IG ↗</a>' +
+            "  </div>" +
+            '  <form id="hq-ig-form" class="hq-ig-form">' +
+            '    <div class="hq-ig-field"><label>Seguidores actuales</label><input id="ig-followers" type="number" min="0" class="hq-input" value="' + esc(followers) + '" /></div>' +
+            '    <div class="hq-ig-field"><label>Meta de seguidores</label><input id="ig-goal" type="number" min="1" class="hq-input" value="' + esc(goal) + '" /></div>' +
+            '    <div class="hq-ig-field"><label>Alcance / Vistas (7 días)</label><input id="ig-reach" type="number" min="0" class="hq-input" value="' + esc(ig.weeklyReach || 0) + '" /></div>' +
+            '    <div class="hq-ig-field"><label>Reels publicados este mes</label><input id="ig-reels" type="number" min="0" class="hq-input" value="' + esc(ig.reelsThisMonth || 0) + '" /></div>' +
+            '    <div class="hq-ig-field"><label>Clics al link (kantora.hizoka.cl)</label><input id="ig-clicks" type="number" min="0" class="hq-input" value="' + esc(ig.linkClicks || 0) + '" /></div>' +
+            '    <div class="hq-ig-field" style="display:flex;align-items:flex-end;"><button type="submit" class="btn btn-primary btn-md" style="width:100%;">Guardar registro IG</button></div>' +
+            "  </form>";
+
+          var igHist = Array.isArray(ig.history) ? ig.history.slice(-5).reverse() : [];
+          if (igHist.length > 0) {
+            html += '<div class="hq-list">';
+            for (var ih = 0; ih < igHist.length; ih++) {
+              var snap = igHist[ih];
+              html +=
+                '<div class="hq-row">' +
+                '  <span class="mono" style="font-size:0.76rem;color:var(--ink-dim);">' + esc(snap.date) + "</span>" +
+                '  <span class="hq-kpi-sub"><strong>' + esc(snap.followers) + "</strong> seg · " + esc(snap.weeklyReach) + " alcance · " + esc(snap.reelsThisMonth) + " reels</span>" +
+                "</div>";
+            }
+            html += "</div>";
+          }
+          html += "</section>";
+
+          // Weekly IG Checklist panel
+          html +=
+            '<section class="hq-panel">' +
+            '  <div class="hq-panel-head">' +
+            '    <h2 class="hq-panel-title">Plan Semanal para Mantener Activo IG</h2>' +
+            '    <div style="display:flex;gap:6px;align-items:center;">' +
+            '      <span class="hq-pill mono">' + doneCount + "/" + checklist.length + " (" + checkPct + "%)</span>" +
+            '      <button type="button" class="hq-icon-btn" id="hq-reset-week">Reiniciar semana</button>' +
+            "    </div>" +
+            "  </div>" +
+            '  <div class="hq-progress-track"><div class="hq-progress-fill" style="width:' + checkPct + '%;"></div></div>' +
+            '  <div class="hq-list">';
+          for (var c = 0; c < checklist.length; c++) {
+            var ci = checklist[c];
+            html +=
+              '<div class="hq-check-item ' + (ci.done ? "done" : "") + '">' +
+              '  <input type="checkbox" data-chk="' + c + '" ' + (ci.done ? "checked" : "") + " />" +
+              (ci.day ? '  <span class="hq-check-day mono">' + esc(ci.day) + "</span>" : "") +
+              '  <span class="hq-check-text">' + esc(ci.text) + "</span>" +
+              '  <button type="button" class="hq-icon-btn" data-chk-del="' + c + '" aria-label="Quitar">×</button>' +
+              "</div>";
+          }
+          html +=
+            "  </div>" +
+            '  <form id="hq-add-task-form" class="hq-inline-form">' +
+            '    <input id="hq-new-day" class="hq-input" style="max-width:74px;" maxlength="6" placeholder="Día" />' +
+            '    <input id="hq-new-task" class="hq-input" placeholder="Agregar tarea a tu rutina IG..." required />' +
+            '    <button type="submit" class="btn btn-ghost btn-sm">+ Añadir</button>' +
+            "  </form>" +
+            "</section>";
+
+          // Content Ideas Bank
+          html +=
+            '<section class="hq-panel">' +
+            '  <div class="hq-panel-head">' +
+            '    <h2 class="hq-panel-title">Banco de Ideas de Reels e Historias</h2>' +
+            '    <span class="hq-pill mono">' + ideas.length + " ideas</span>" +
+            "  </div>" +
+            '  <div class="hq-list">';
+          for (var ii = 0; ii < ideas.length; ii++) {
+            var idea = ideas[ii];
+            html +=
+              '<div class="hq-row">' +
+              '  <div class="hq-row-meta"><div class="hq-row-title" style="font-size:0.84rem;">' + esc(idea.hook) + "</div></div>" +
+              '  <button type="button" class="hq-icon-btn mono" data-idea-cycle="' + ii + '">' + esc(idea.status || "pendiente") + "</button>" +
+              '  <button type="button" class="hq-icon-btn" data-idea-del="' + ii + '" aria-label="Quitar">×</button>' +
+              "</div>";
+          }
+          html +=
+            "  </div>" +
+            '  <form id="hq-add-idea-form" class="hq-inline-form">' +
+            '    <input id="hq-new-idea" class="hq-input" placeholder="Anota una idea rápida para Reel o Historia..." required />' +
+            '    <button type="submit" class="btn btn-ghost btn-sm">+ Guardar</button>' +
+            "  </form>" +
+            "</section>";
+
+          html += "</div>"; // end right col
+          html += "</div>"; // end columns
+
+          // Suggestions Inbox
+          html +=
+            '<section class="hq-panel">' +
+            '  <div class="hq-panel-head">' +
+            '    <h2 class="hq-panel-title">Buzón de Sugerencias y Feedback (' + newSugs + " nuevas)</h2>" +
+            '    <div style="display:flex;gap:6px;flex-wrap:wrap;">' +
+            ["todas", "nueva", "en_curso", "hecha"].map(function (st) {
+              return '<button type="button" class="hq-icon-btn" data-sug-filter="' + st + '" style="' +
+                (state.sugFilter === st ? "border-color:var(--ink);color:var(--ink);" : "") + '">' + st + "</button>";
+            }).join("") +
+            "    </div>" +
+            "  </div>";
+
+          if (filteredSugs.length === 0) {
+            html += '<p class="hq-kpi-sub" style="margin:0;">Sin sugerencias en esta categoría. Los usuarios pueden enviar ideas desde el link "Sugerencias" en el footer de la web.</p>';
+          } else {
+            html += '<div class="hq-list">';
+            for (var si = 0; si < filteredSugs.length; si++) {
+              var sg = filteredSugs[si];
+              html +=
+                '<div class="hq-sug-item">' +
+                '  <div class="hq-sug-top mono">' +
+                "    <span>" + esc(sg.category) + " · " + esc(sg.source) + (sg.contact ? " · " + esc(sg.contact) : "") + "</span>" +
+                "    <span>" + esc(sg.status) + " · " + esc(fmtDate(sg.created_at)) + "</span>" +
+                "  </div>" +
+                '  <p class="hq-sug-body">' + esc(sg.message) + "</p>" +
+                '  <div class="hq-sug-actions">' +
+                '    <button type="button" class="hq-icon-btn" data-sug-st="en_curso" data-sug-id="' + esc(sg.id) + '">En curso</button>' +
+                '    <button type="button" class="hq-icon-btn" data-sug-st="hecha" data-sug-id="' + esc(sg.id) + '">Hecha</button>' +
+                '    <button type="button" class="hq-icon-btn" data-sug-st="descartada" data-sug-id="' + esc(sg.id) + '">Descartar</button>' +
+                '    <button type="button" class="hq-icon-btn" data-sug-del="' + esc(sg.id) + '">Eliminar</button>' +
+                "  </div>" +
+                "</div>";
+            }
+            html += "</div>";
+          }
+          html += "</section>";
+
+          // Quick Launch Notes
+          html +=
+            '<section class="hq-panel">' +
+            '  <div class="hq-panel-head">' +
+            '    <h2 class="hq-panel-title">Notas Rápidas de Lanzamiento</h2>' +
+            '    <button type="button" class="btn btn-primary btn-sm" id="hq-save-notes">Guardar notas</button>' +
+            "  </div>" +
+            '  <textarea id="hq-notes-area" class="hq-textarea" rows="4" placeholder="Anota recordatorios, bares por visitar en Talca, ideas de v2.1...">' + esc(d.hq.notes || "") + "</textarea>" +
+            "</section>";
+
+          html += "</div>";
+          rootEl.innerHTML = html;
+
+          // Bind events
+          document.getElementById("hq-refresh").addEventListener("click", loadOverview);
+          document.getElementById("hq-logout").addEventListener("click", function () {
+            state.token = "";
+            state.data = null;
+            try { sessionStorage.removeItem(TOKEN_KEY); } catch (e) {}
+            renderLogin();
+          });
+
+          // Instagram metrics save
+          document.getElementById("hq-ig-form").addEventListener("submit", function (e) {
+            e.preventDefault();
+            var nextIg = {
+              handle: "@kantorasing",
+              followers: Number(document.getElementById("ig-followers").value || 0),
+              goalFollowers: Math.max(1, Number(document.getElementById("ig-goal").value || 1000)),
+              weeklyReach: Number(document.getElementById("ig-reach").value || 0),
+              reelsThisMonth: Number(document.getElementById("ig-reels").value || 0),
+              linkClicks: Number(document.getElementById("ig-clicks").value || 0),
+              history: Array.isArray(ig.history) ? ig.history.slice(-24) : [],
+            };
+            var today = new Date().toISOString().slice(0, 10);
+            nextIg.history = nextIg.history.filter(function (h) { return h.date !== today; });
+            nextIg.history.push({
+              date: today,
+              followers: nextIg.followers,
+              weeklyReach: nextIg.weeklyReach,
+              reelsThisMonth: nextIg.reelsThisMonth,
+            });
+            d.hq.instagram = nextIg;
+            renderDashboard();
+            saveHqKey("instagram", nextIg, "Registro de Instagram guardado");
+          });
+
+          // Checklist toggle, delete, reset, add
+          rootEl.querySelectorAll("[data-chk]").forEach(function (box) {
+            box.addEventListener("change", function () {
+              var idx = Number(box.getAttribute("data-chk"));
+              checklist[idx].done = box.checked;
+              d.hq.checklist = checklist;
+              renderDashboard();
+              saveHqKey("checklist", checklist, "Checklist actualizado");
+            });
+          });
+          rootEl.querySelectorAll("[data-chk-del]").forEach(function (btn) {
+            btn.addEventListener("click", function () {
+              var idx = Number(btn.getAttribute("data-chk-del"));
+              checklist.splice(idx, 1);
+              d.hq.checklist = checklist;
+              renderDashboard();
+              saveHqKey("checklist", checklist, "Tarea eliminada");
+            });
+          });
+          document.getElementById("hq-reset-week").addEventListener("click", function () {
+            checklist.forEach(function (c) { c.done = false; });
+            d.hq.checklist = checklist;
+            renderDashboard();
+            saveHqKey("checklist", checklist, "Semana reiniciada");
+          });
+          document.getElementById("hq-add-task-form").addEventListener("submit", function (e) {
+            e.preventDefault();
+            var day = document.getElementById("hq-new-day").value.trim() || "Extra";
+            var txt = document.getElementById("hq-new-task").value.trim();
+            if (!txt) return;
+            checklist.push({ id: "t-" + Date.now(), day: day, text: txt, done: false });
+            d.hq.checklist = checklist;
+            renderDashboard();
+            saveHqKey("checklist", checklist, "Tarea agregada");
+          });
+
+          // Content ideas bank
+          var ideaCycle = { pendiente: "grabado", grabado: "publicado", publicado: "pendiente" };
+          rootEl.querySelectorAll("[data-idea-cycle]").forEach(function (btn) {
+            btn.addEventListener("click", function () {
+              var idx = Number(btn.getAttribute("data-idea-cycle"));
+              ideas[idx].status = ideaCycle[ideas[idx].status] || "pendiente";
+              d.hq.ideas = ideas;
+              renderDashboard();
+              saveHqKey("ideas", ideas, "Estado de idea actualizado");
+            });
+          });
+          rootEl.querySelectorAll("[data-idea-del]").forEach(function (btn) {
+            btn.addEventListener("click", function () {
+              var idx = Number(btn.getAttribute("data-idea-del"));
+              ideas.splice(idx, 1);
+              d.hq.ideas = ideas;
+              renderDashboard();
+              saveHqKey("ideas", ideas, "Idea eliminada");
+            });
+          });
+          document.getElementById("hq-add-idea-form").addEventListener("submit", function (e) {
+            e.preventDefault();
+            var hook = document.getElementById("hq-new-idea").value.trim();
+            if (!hook) return;
+            ideas.unshift({ id: "i-" + Date.now(), hook: hook, status: "pendiente" });
+            d.hq.ideas = ideas;
+            renderDashboard();
+            saveHqKey("ideas", ideas, "Idea guardada");
+          });
+
+          // Suggestions filter & status actions
+          rootEl.querySelectorAll("[data-sug-filter]").forEach(function (btn) {
+            btn.addEventListener("click", function () {
+              state.sugFilter = btn.getAttribute("data-sug-filter");
+              renderDashboard();
+            });
+          });
+          rootEl.querySelectorAll("[data-sug-st]").forEach(function (btn) {
+            btn.addEventListener("click", function () {
+              var id = btn.getAttribute("data-sug-id");
+              var st = btn.getAttribute("data-sug-st");
+              callApi({ action: "update_suggestion", id: id, status: st }).then(function () {
+                sugs.forEach(function (s) { if (s.id === id) s.status = st; });
+                renderDashboard();
+                showToast("Sugerencia actualizada");
+              });
+            });
+          });
+          rootEl.querySelectorAll("[data-sug-del]").forEach(function (btn) {
+            btn.addEventListener("click", function () {
+              var id = btn.getAttribute("data-sug-del");
+              callApi({ action: "update_suggestion", id: id, delete: true }).then(function () {
+                d.suggestions = sugs.filter(function (s) { return s.id !== id; });
+                renderDashboard();
+                showToast("Sugerencia eliminada");
+              });
+            });
+          });
+
+          // Notes
+          document.getElementById("hq-save-notes").addEventListener("click", function () {
+            var val = document.getElementById("hq-notes-area").value;
+            d.hq.notes = val;
+            saveHqKey("notes", val, "Notas guardadas");
+          });
+        }
+
+        if (state.token) {
+          loadOverview();
+        } else {
+          renderLogin();
+        }
+      })();
+    </script>
+  </body>
+</html>
