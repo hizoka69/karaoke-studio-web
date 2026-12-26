@@ -20,7 +20,7 @@
         padding: 18px 16px 88px;
         display: flex;
         flex-direction: column;
-        gap: 16px;
+        gap: 14px;
       }
 
       .bar-top {
@@ -36,53 +36,60 @@
         display: flex;
         align-items: center;
         gap: 10px;
+        min-width: 0;
       }
 
       .bar-brand img {
         width: 32px;
         height: 32px;
+        flex-shrink: 0;
       }
 
       .bar-title {
-        font-family: 'Space Grotesk', sans-serif;
-        font-size: 1.05rem;
-        font-weight: 700;
+        font-size: 1rem;
+        font-weight: 600;
         color: var(--ink);
-        line-height: 1.1;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
       }
 
       .bar-sub {
         font-size: 0.72rem;
         color: var(--ink-dim);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
       }
 
       .bar-status-pill {
-        font-size: 0.68rem;
-        padding: 3px 9px;
+        font-size: 0.7rem;
+        padding: 4px 10px;
         border-radius: 999px;
         border: 1px solid var(--line-strong);
         color: var(--ink-mid);
+        white-space: nowrap;
+        flex-shrink: 0;
       }
 
       .bar-card {
-        background: var(--bg-elev);
-        border: 1px solid var(--line);
-        border-radius: var(--radius-md);
         padding: 16px;
+        border-radius: var(--radius-md);
+        border: 1px solid var(--line);
+        background: var(--bg-elev);
         display: flex;
         flex-direction: column;
-        gap: 10px;
+        gap: 8px;
       }
 
       .bar-label {
         font-size: 0.68rem;
-        letter-spacing: 0.12em;
         text-transform: uppercase;
+        letter-spacing: 0.14em;
         color: var(--ink-dim);
       }
 
       .bar-now-song {
-        font-family: 'Space Grotesk', sans-serif;
         font-size: 1.02rem;
         font-weight: 600;
         color: var(--ink);
@@ -91,6 +98,8 @@
       .bar-now-meta {
         font-size: 0.82rem;
         color: var(--ink-mid);
+        line-height: 1.45;
+        margin: 0;
       }
 
       .bar-tabs {
@@ -119,13 +128,13 @@
 
       .bar-input {
         width: 100%;
-        height: 42px;
+        height: 44px;
         padding: 0 13px;
         border-radius: var(--radius-sm);
         border: 1px solid var(--line-strong);
         background: var(--bg);
         color: var(--ink);
-        font-size: 0.9rem;
+        font-size: 0.92rem;
         outline: none;
       }
 
@@ -138,10 +147,34 @@
         gap: 8px;
       }
 
+      .bar-search-form .bar-input {
+        flex: 1;
+        min-width: 0;
+      }
+
+      .bar-search-btn {
+        height: 44px;
+        padding: 0 18px;
+        border-radius: var(--radius-sm);
+        border: none;
+        background: var(--ink);
+        color: var(--btn-primary-fg);
+        font-size: 0.88rem;
+        font-weight: 600;
+        cursor: pointer;
+        flex-shrink: 0;
+      }
+
+      .bar-search-btn:disabled {
+        opacity: 0.55;
+        cursor: wait;
+      }
+
       .bar-list {
         display: flex;
         flex-direction: column;
         gap: 8px;
+        margin-top: 10px;
       }
 
       .bar-row {
@@ -149,14 +182,29 @@
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 12px;
-        padding: 12px 13px;
+        gap: 11px;
+        padding: 10px 12px;
         border-radius: var(--radius-sm);
         border: 1px solid var(--line);
         background: var(--bg-elev);
         color: var(--ink);
         text-align: left;
         cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      .bar-row:active {
+        border-color: var(--ink);
+      }
+
+      .bar-row-thumb {
+        width: 48px;
+        height: 48px;
+        border-radius: 6px;
+        object-fit: cover;
+        background: var(--bg);
+        border: 1px solid var(--line);
+        flex-shrink: 0;
       }
 
       .bar-row-meta {
@@ -178,12 +226,14 @@
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
+        margin-top: 2px;
       }
 
       .bar-row-cta {
-        font-size: 0.75rem;
-        padding: 4px 10px;
-        border-radius: 5px;
+        font-size: 0.76rem;
+        font-weight: 600;
+        padding: 6px 11px;
+        border-radius: 6px;
         border: 1px solid var(--line-strong);
         color: var(--ink);
         flex-shrink: 0;
@@ -199,11 +249,16 @@
         line-height: 1.5;
       }
 
+      .bar-notice.err {
+        border-color: rgba(244, 63, 94, 0.45);
+        color: #fb7185;
+      }
+
       .bar-modal-bg {
         position: fixed;
         inset: 0;
         z-index: 120;
-        background: rgba(0, 0, 0, 0.72);
+        background: rgba(0, 0, 0, 0.75);
         display: flex;
         align-items: flex-end;
         justify-content: center;
@@ -234,7 +289,15 @@
         text-align: center;
         font-size: 0.86rem;
         color: var(--ink-dim);
-        padding: 24px 8px;
+        padding: 22px 8px;
+        margin: 0;
+      }
+
+      #bar-live-box,
+      #bar-view-box {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
       }
     </style>
   </head>
@@ -243,7 +306,7 @@
       <header class="bar-top">
         <div class="bar-brand">
           <img src="/assets/logo.svg" alt="Kantora" class="brand-logo" />
-          <div>
+          <div style="min-width:0;">
             <div class="bar-title" id="bar-venue-name">Kantora</div>
             <div class="bar-sub mono" id="bar-code-label">Portal de pedidos</div>
           </div>
@@ -251,11 +314,12 @@
         <span class="bar-status-pill mono" id="bar-status-pill">Conectando...</span>
       </header>
 
-      <div id="bar-content"></div>
+      <div id="bar-live-box"></div>
+      <div id="bar-view-box"></div>
+      <div id="bar-modal-box"></div>
     </div>
 
     <script>
-      // Edge Function bar-portal del proyecto Kantora Venue en Supabase
       var KANTORA_CLOUD_PORTAL_URL = "https://pbixrjtyjzhgmgjsagdm.supabase.co/functions/v1/bar-portal";
 
       (function () {
@@ -271,9 +335,19 @@
         var venueNameEl = document.getElementById("bar-venue-name");
         var codeLabelEl = document.getElementById("bar-code-label");
         var statusPillEl = document.getElementById("bar-status-pill");
-        var contentEl = document.getElementById("bar-content");
+        var liveBox = document.getElementById("bar-live-box");
+        var viewBox = document.getElementById("bar-view-box");
+        var modalBox = document.getElementById("bar-modal-box");
 
         codeLabelEl.textContent = isHomeRemote ? "kantora.hizoka.cl/bar/remote" : "kantora.hizoka.cl/bar/" + rawCode;
+
+        function esc(s) {
+          return String(s || "")
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;");
+        }
 
         function buildLanTarget(host, pin, port) {
           var cleanHost = String(host || "").trim().replace(/^https?:\/\//i, "").split("/")[0];
@@ -282,7 +356,7 @@
           return "http://" + hostPart + "/?remote=1" + qPin;
         }
 
-        // If a local LAN URL or ?host=<IP> was passed in the QR, redirect seamlessly to the local PC portal
+        // Seamless redirect for Kantora Home QR (?host=<IP>&pin=<PIN> or ?lan=...)
         if (lanTarget && /^http:\/\/\d+\.\d+\.\d+\.\d+:\d+/.test(lanTarget)) {
           venueNameEl.textContent = "Kantora Remoto";
           statusPillEl.textContent = "Conectando...";
@@ -307,7 +381,7 @@
             if (!savedPin) savedPin = localStorage.getItem("kantora_home_pin") || "";
           } catch (e) {}
 
-          contentEl.innerHTML =
+          viewBox.innerHTML =
             '<div class="bar-card">' +
             '  <span class="bar-label mono">Kantora Home · Control Remoto</span>' +
             '  <div class="bar-now-song">Conecta tu celular a la cola de tu PC</div>' +
@@ -315,8 +389,8 @@
             "    Asegúrate de estar en el mismo Wi-Fi, abre el botón <strong>Remoto</strong> en Kantora Home e ingresa el código de red y PIN (o escanea el QR directo)." +
             "  </p>" +
             '  <form id="home-connect-form" style="display:flex;flex-direction:column;gap:10px;margin-top:6px;">' +
-            '    <input class="bar-input" id="home-host" required placeholder="IP de tu PC (ej. 192.168.1.101)" value="' + savedHost.replace(/"/g, "&quot;") + '" />' +
-            '    <input class="bar-input" id="home-pin" required maxlength="6" inputmode="numeric" placeholder="PIN de 4 dígitos" value="' + savedPin.replace(/"/g, "&quot;") + '" />' +
+            '    <input class="bar-input" id="home-host" required placeholder="IP de tu PC (ej. 192.168.1.101)" value="' + esc(savedHost) + '" />' +
+            '    <input class="bar-input" id="home-pin" required maxlength="6" inputmode="numeric" placeholder="PIN de 4 dígitos" value="' + esc(savedPin) + '" />' +
             '    <button type="submit" class="btn btn-primary btn-md" style="width:100%;">Conectar y pedir canciones</button>' +
             '    <p id="home-connect-err" class="bar-now-meta" style="color:#fb7185;display:none;"></p>' +
             "  </form>" +
@@ -344,78 +418,41 @@
           return;
         }
 
-        if (!KANTORA_CLOUD_PORTAL_URL) {
-          venueNameEl.textContent = isHomeRemote ? "Kantora Remoto" : "Local: " + rawCode;
-          statusPillEl.textContent = "Modo LAN";
-          contentEl.innerHTML =
-            '<div class="bar-card">' +
-            '  <span class="bar-label mono">Portal QR · ' + (isHomeRemote ? "Casa (Wi-Fi)" : "Kantora Venue") + "</span>" +
-            '  <div class="bar-now-song">Escanea el código QR directamente desde la app Kantora</div>' +
-            '  <p class="bar-now-meta">' +
-            (isHomeRemote
-              ? "En Kantora Home abre el botón <strong>Remoto</strong> arriba a la derecha, activa el acceso Wi-Fi y escanea el QR con tu celular."
-              : "Este código de establecimiento (<strong>" + rawCode + "</strong>) se conectará automáticamente por 4G/5G apenas el local active su sincronización Cloud en Supabase, o escaneando el QR local en pantalla TV.") +
-            "  </p>" +
-            '  <a href="/venue/" class="btn btn-primary btn-md" style="width:100%;">Conocer Kantora Venue</a>' +
-            "</div>";
-          return;
-        }
-
+        // ─── Kantora Venue 4G/5G Live Cloud Portal ─────────────────────
         var state = {
           session: null,
+          verified: false,
+          verifyingPin: false,
+          pinError: "",
           tab: "pedir",
           query: "",
+          searching: false,
+          searchError: "",
+          searchResults: [],
+          hasSearched: false,
           selectedSong: null,
           submitting: false,
-          pin: pinFromUrl || localStorage.getItem("kantora_bar_pin_" + rawCode) || "",
-          singer: localStorage.getItem("kantora_remote_singer") || "",
-          table: localStorage.getItem("kantora_remote_table") || "",
+          pin: pinFromUrl || "",
+          singer: "",
+          table: "",
           withKaraoke: true,
-          notice: "",
+          notice: null, // { text, isError }
         };
 
-        function esc(s) {
-          return String(s || "")
-            .replace(/&/g, "&amp;")
-            .replace(/</g, "&lt;")
-            .replace(/>/g, "&gt;")
-            .replace(/"/g, "&quot;");
-        }
+        try {
+          if (!state.pin) state.pin = localStorage.getItem("kantora_bar_pin_" + rawCode) || "";
+          state.singer = localStorage.getItem("kantora_remote_singer") || "";
+          state.table = localStorage.getItem("kantora_remote_table") || "";
+        } catch (e) {}
 
-        function fetchSession() {
-          return fetch(KANTORA_CLOUD_PORTAL_URL + "?code=" + encodeURIComponent(rawCode))
-            .then(function (r) { return r.json(); })
-            .then(function (data) {
-              if (!data.ok) {
-                statusPillEl.textContent = "Sin conexión";
-                if (!state.selectedSong) {
-                  contentEl.innerHTML = '<div class="bar-card"><div class="bar-now-song">' + esc(data.error || "Local no disponible") + "</div></div>";
-                }
-                return;
-              }
-              state.session = data;
-              venueNameEl.textContent = data.venue_name || rawCode;
-              statusPillEl.textContent = data.online ? "En vivo" : "En espera";
-              // Never wipe the DOM while the customer is typing in the search bar or filling the request modal
-              var activeEl = document.activeElement;
-              var isTypingSearch = activeEl && activeEl.id === "bar-search-input";
-              if (!state.selectedSong && !isTypingSearch) {
-                render();
-              }
-            })
-            .catch(function () {
-              statusPillEl.textContent = "Error";
-              if (!state.selectedSong) {
-                contentEl.innerHTML = '<div class="bar-card"><div class="bar-now-song">No se pudo conectar con el servidor del local.</div></div>';
-              }
-            });
-        }
-
-        function render() {
+        function renderLiveHeader() {
           var s = state.session;
-          if (!s) return;
+          if (!s || !state.verified) {
+            liveBox.innerHTML = "";
+            return;
+          }
+          var queue = Array.isArray(s.queue_snapshot) ? s.queue_snapshot : [];
           var html = "";
-
           if (s.now_playing && s.now_playing.title) {
             html +=
               '<div class="bar-card">' +
@@ -424,34 +461,102 @@
               '  <div class="bar-now-meta">' + esc(s.now_playing.singer || "Cantando ahora") + (s.now_playing.table ? " · Mesa " + esc(s.now_playing.table) : "") + "</div>" +
               "</div>";
           }
-
           if (state.notice) {
-            html += '<div class="bar-notice">' + esc(state.notice) + "</div>";
+            html += '<div class="bar-notice ' + (state.notice.isError ? "err" : "") + '">' + esc(state.notice.text) + "</div>";
           }
-
-          var queue = Array.isArray(s.queue_snapshot) ? s.queue_snapshot : [];
-          var catalog = Array.isArray(s.catalog_snapshot) ? s.catalog_snapshot : [];
-          var rawQuery = state.query.trim();
-          var q = rawQuery.toLowerCase();
-          var filtered = q
-            ? catalog.filter(function (c) {
-                return ((c.parsed_title || c.title || "") + " " + (c.parsed_artist || c.channel || "")).toLowerCase().indexOf(q) !== -1;
-              })
-            : catalog.slice(0, 40);
-
           html +=
             '<div class="bar-tabs">' +
             '  <button type="button" class="bar-tab ' + (state.tab === "pedir" ? "active" : "") + '" data-tab="pedir">Pedir canción</button>' +
             '  <button type="button" class="bar-tab ' + (state.tab === "cola" ? "active" : "") + '" data-tab="cola">Cola (' + queue.length + ")</button>" +
             "</div>";
 
-          if (state.tab === "pedir") {
-            html += '<input id="bar-search-input" class="bar-input" placeholder="Escribe la canción o artista que quieres cantar..." value="' + esc(state.query) + '" />';
+          liveBox.innerHTML = html;
+          liveBox.querySelectorAll("[data-tab]").forEach(function (btn) {
+            btn.addEventListener("click", function () {
+              var nextTab = btn.getAttribute("data-tab");
+              if (nextTab === state.tab) return;
+              state.tab = nextTab;
+              renderLiveHeader();
+              renderMainView();
+            });
+          });
+        }
+
+        function renderPinGate() {
+          var s = state.session;
+          viewBox.innerHTML =
+            '<div class="bar-card">' +
+            '  <span class="bar-label mono">Acceso de Mesas</span>' +
+            '  <div class="bar-now-song">' + esc((s && s.venue_name) || rawCode) + "</div>" +
+            '  <p class="bar-now-meta">Ingresa el PIN de 4 dígitos que aparece en la pantalla TV del local para pedir canciones.</p>' +
+            '  <form id="bar-pin-form" style="display:flex;flex-direction:column;gap:10px;margin-top:6px;">' +
+            '    <input class="bar-input" id="gate-pin" required maxlength="6" inputmode="numeric" placeholder="PIN (4 dígitos)" value="' + esc(state.pin) + '" />' +
+            '    <button type="submit" class="btn btn-primary btn-md" style="width:100%;" ' + (state.verifyingPin ? "disabled" : "") + '>' + (state.verifyingPin ? "Verificando..." : "Entrar") + "</button>" +
+            (state.pinError ? '    <p class="bar-now-meta" style="color:#fb7185;">' + esc(state.pinError) + "</p>" : "") +
+            "  </form>" +
+            "</div>";
+
+          var pinForm = document.getElementById("bar-pin-form");
+          if (pinForm) {
+            pinForm.addEventListener("submit", function (e) {
+              e.preventDefault();
+              var p = document.getElementById("gate-pin").value.trim();
+              verifyPin(p);
+            });
+          }
+        }
+
+        function renderMainView() {
+          if (!state.session) return;
+          if (!state.verified) {
+            renderPinGate();
+            return;
+          }
+
+          var s = state.session;
+          var queue = Array.isArray(s.queue_snapshot) ? s.queue_snapshot : [];
+          var recent = Array.isArray(s.catalog_snapshot) ? s.catalog_snapshot : [];
+
+          if (state.tab === "cola") {
+            if (queue.length === 0) {
+              viewBox.innerHTML = '<p class="bar-empty">La cola está vacía. ¡Anímate a pedir la primera canción!</p>';
+              return;
+            }
+            var qHtml = '<div class="bar-list" style="margin-top:0;">';
+            for (var j = 0; j < queue.length; j++) {
+              var qi = queue[j];
+              qHtml +=
+                '<div class="bar-row" style="cursor:default;">' +
+                '  <span class="mono" style="color:var(--ink-dim);min-width:24px;">#' + (j + 1) + "</span>" +
+                '  <div class="bar-row-meta">' +
+                '    <div class="bar-row-title">' + esc(qi.title) + "</div>" +
+                '    <div class="bar-row-sub">' + esc(qi.singer || "Anónimo") + (qi.table ? " · Mesa " + esc(qi.table) : "") + (qi.withKaraoke ? " · Karaoke Full" : "") + "</div>" +
+                "  </div>" +
+                "</div>";
+            }
+            qHtml += "</div>";
+            viewBox.innerHTML = qHtml;
+            return;
+          }
+
+          // Tab "pedir": real live search bar + results with thumbnails
+          var html =
+            '<form id="bar-search-form" class="bar-search-form">' +
+            '  <input id="bar-search-input" class="bar-input" type="search" enterkeyhint="search" placeholder="Busca artista o canción..." value="' + esc(state.query) + '" />' +
+            '  <button type="submit" class="bar-search-btn" ' + (state.searching ? "disabled" : "") + '>' + (state.searching ? "..." : "Buscar") + "</button>" +
+            "</form>";
+
+          if (state.searching) {
+            html += '<p class="bar-empty">Buscando canciones en vivo...</p>';
+          } else if (state.searchError) {
+            html += '<div class="bar-notice err">' + esc(state.searchError) + "</div>";
+          } else if (state.searchResults.length > 0) {
             html += '<div class="bar-list">';
-            for (var i = 0; i < filtered.length; i++) {
-              var item = filtered[i];
+            for (var i = 0; i < state.searchResults.length; i++) {
+              var item = state.searchResults[i];
               html +=
-                '<button type="button" class="bar-row" data-idx="' + i + '">' +
+                '<button type="button" class="bar-row" data-ridx="' + i + '">' +
+                (item.thumbnail ? '<img class="bar-row-thumb" src="' + esc(item.thumbnail) + '" alt="" loading="lazy" />' : "") +
                 '  <div class="bar-row-meta">' +
                 '    <div class="bar-row-title">' + esc(item.parsed_title || item.title) + "</div>" +
                 '    <div class="bar-row-sub">' + esc(item.parsed_artist || item.channel || "") + (item.duration_str ? " · " + esc(item.duration_str) : "") + "</div>" +
@@ -459,97 +564,87 @@
                 '  <span class="bar-row-cta">Pedir</span>' +
                 "</button>";
             }
-            if (rawQuery.length >= 2) {
+            html += "</div>";
+          } else if (state.hasSearched) {
+            html += '<p class="bar-empty">No se encontraron canciones para &ldquo;' + esc(state.query) + '&rdquo;. Prueba con otro término.</p>';
+          } else if (recent.length > 0) {
+            html += '<span class="bar-label mono" style="margin-top:4px;">Recientes en este local</span><div class="bar-list" style="margin-top:0;">';
+            for (var k = 0; k < Math.min(recent.length, 8); k++) {
+              var rc = recent[k];
               html +=
-                '<button type="button" class="bar-row" id="bar-custom-req">' +
+                '<button type="button" class="bar-row" data-cidx="' + k + '">' +
                 '  <div class="bar-row-meta">' +
-                '    <div class="bar-row-title">Pedir &ldquo;' + esc(rawQuery) + '&rdquo;</div>' +
-                '    <div class="bar-row-sub">Enviar pedido directo a la cabina del local</div>' +
+                '    <div class="bar-row-title">' + esc(rc.parsed_title || rc.title) + "</div>" +
+                '    <div class="bar-row-sub">' + esc(rc.parsed_artist || rc.channel || "") + (rc.duration_str ? " · " + esc(rc.duration_str) : "") + "</div>" +
                 "  </div>" +
                 '  <span class="bar-row-cta">Pedir</span>' +
                 "</button>";
             }
             html += "</div>";
-            if (filtered.length === 0 && rawQuery.length < 2) {
-              html += '<p class="bar-empty">Escribe el nombre de una canción o artista arriba para pedirla a cabina.</p>';
-            }
           } else {
-            if (queue.length === 0) {
-              html += '<p class="bar-empty">La cola está vacía. ¡Pide la primera canción!</p>';
-            } else {
-              html += '<div class="bar-list">';
-              for (var j = 0; j < queue.length; j++) {
-                var qi = queue[j];
-                html +=
-                  '<div class="bar-row" style="cursor:default;">' +
-                  '  <span class="mono" style="color:var(--ink-dim);">#' + (j + 1) + "</span>" +
-                  '  <div class="bar-row-meta">' +
-                  '    <div class="bar-row-title">' + esc(qi.title) + "</div>" +
-                  '    <div class="bar-row-sub">' + esc(qi.singer || "Anónimo") + (qi.table ? " · Mesa " + esc(qi.table) : "") + "</div>" +
-                  "  </div>" +
-                  "</div>";
-              }
-              html += "</div>";
-            }
+            html += '<p class="bar-empty">Escribe el nombre de un artista o canción arriba y pulsa <strong>Buscar</strong>.</p>';
           }
 
-          if (state.selectedSong) {
-            html +=
-              '<div class="bar-modal-bg" id="bar-modal-bg">' +
-              '  <form class="bar-modal" id="bar-req-form">' +
-              '    <div class="bar-now-song">' + esc(state.selectedSong.parsed_title || state.selectedSong.title) + "</div>" +
-              '    <input class="bar-input" id="f-singer" required maxlength="30" placeholder="Tu nombre" value="' + esc(state.singer) + '" />' +
-              (!isHomeRemote ? '<input class="bar-input" id="f-table" maxlength="16" placeholder="Número de mesa (ej. 7)" value="' + esc(state.table) + '" />' : "") +
-              '    <input class="bar-input" id="f-pin" required maxlength="6" inputmode="numeric" placeholder="PIN del local (4 dígitos)" value="' + esc(state.pin) + '" />' +
-              '    <label class="bar-check"><input type="checkbox" id="f-karaoke" ' + (state.withKaraoke ? "checked" : "") + " /><span>Preparar modo Karaoke Full</span></label>" +
-              '    <div style="display:flex;gap:8px;">' +
-              '      <button type="button" class="btn btn-ghost btn-md" id="f-cancel" style="flex:1;" ' + (state.submitting ? "disabled" : "") + '>Cancelar</button>' +
-              '      <button type="submit" class="btn btn-primary btn-md" style="flex:1;" ' + (state.submitting ? "disabled" : "") + '>' + (state.submitting ? "Enviando..." : "Enviar pedido") + "</button>" +
-              "    </div>" +
-              "  </form>" +
-              "</div>";
-          }
+          viewBox.innerHTML = html;
 
-          contentEl.innerHTML = html;
-
-          contentEl.querySelectorAll("[data-tab]").forEach(function (btn) {
-            btn.addEventListener("click", function () {
-              state.tab = btn.getAttribute("data-tab");
-              render();
+          var searchForm = document.getElementById("bar-search-form");
+          var searchInput = document.getElementById("bar-search-input");
+          if (searchInput) {
+            searchInput.addEventListener("input", function () {
+              state.query = searchInput.value;
             });
-          });
-
-          var searchEl = document.getElementById("bar-search-input");
-          if (searchEl) {
-            searchEl.addEventListener("input", function () {
-              state.query = searchEl.value;
-              render();
-              var refocused = document.getElementById("bar-search-input");
-              if (refocused) {
-                refocused.focus();
-                refocused.setSelectionRange(refocused.value.length, refocused.value.length);
-              }
+          }
+          if (searchForm) {
+            searchForm.addEventListener("submit", function (e) {
+              e.preventDefault();
+              if (searchInput) searchInput.blur();
+              runCloudSearch(state.query);
             });
           }
 
-          contentEl.querySelectorAll("[data-idx]").forEach(function (row) {
+          viewBox.querySelectorAll("[data-ridx]").forEach(function (row) {
             row.addEventListener("click", function () {
-              state.selectedSong = filtered[Number(row.getAttribute("data-idx"))];
-              render();
+              state.selectedSong = state.searchResults[Number(row.getAttribute("data-ridx"))];
+              renderModal();
             });
           });
 
-          var customBtn = document.getElementById("bar-custom-req");
-          if (customBtn) {
-            customBtn.addEventListener("click", function () {
-              state.selectedSong = {
-                video_id: "req_" + Date.now(),
-                title: rawQuery,
-                parsed_title: rawQuery,
-                parsed_artist: "",
-                source: "free-text",
-              };
-              render();
+          viewBox.querySelectorAll("[data-cidx]").forEach(function (row) {
+            row.addEventListener("click", function () {
+              state.selectedSong = recent[Number(row.getAttribute("data-cidx"))];
+              renderModal();
+            });
+          });
+        }
+
+        function renderModal() {
+          if (!state.selectedSong) {
+            modalBox.innerHTML = "";
+            return;
+          }
+          var song = state.selectedSong;
+          modalBox.innerHTML =
+            '<div class="bar-modal-bg" id="bar-modal-bg">' +
+            '  <form class="bar-modal" id="bar-req-form">' +
+            '    <div class="bar-now-song">' + esc(song.parsed_title || song.title) + "</div>" +
+            '    <p class="bar-now-meta">' + esc(song.parsed_artist || song.channel || "") + (song.duration_str ? " · " + esc(song.duration_str) : "") + "</p>" +
+            '    <input class="bar-input" id="f-singer" required maxlength="30" placeholder="Tu nombre" value="' + esc(state.singer) + '" />' +
+            '    <input class="bar-input" id="f-table" maxlength="16" placeholder="Número de mesa (ej. 7)" value="' + esc(state.table) + '" />' +
+            '    <label class="bar-check"><input type="checkbox" id="f-karaoke" ' + (state.withKaraoke ? "checked" : "") + " /><span>Preparar modo Karaoke Full</span></label>" +
+            '    <div style="display:flex;gap:8px;margin-top:4px;">' +
+            '      <button type="button" class="btn btn-ghost btn-md" id="f-cancel" style="flex:1;" ' + (state.submitting ? "disabled" : "") + '>Cancelar</button>' +
+            '      <button type="submit" class="btn btn-primary btn-md" style="flex:1;" ' + (state.submitting ? "disabled" : "") + '>' + (state.submitting ? "Enviando..." : "Enviar pedido") + "</button>" +
+            "    </div>" +
+            "  </form>" +
+            "</div>";
+
+          var bg = document.getElementById("bar-modal-bg");
+          if (bg) {
+            bg.addEventListener("click", function (e) {
+              if (e.target === bg && !state.submitting) {
+                state.selectedSong = null;
+                renderModal();
+              }
             });
           }
 
@@ -558,7 +653,7 @@
             cancelBtn.addEventListener("click", function () {
               if (state.submitting) return;
               state.selectedSong = null;
-              render();
+              renderModal();
             });
           }
 
@@ -569,16 +664,13 @@
               if (state.submitting) return;
               state.submitting = true;
               state.singer = document.getElementById("f-singer").value.trim();
-              var tEl = document.getElementById("f-table");
-              state.table = tEl ? tEl.value.trim() : "";
-              state.pin = document.getElementById("f-pin").value.trim();
+              state.table = document.getElementById("f-table").value.trim();
               state.withKaraoke = document.getElementById("f-karaoke").checked;
-              render();
+              renderModal();
 
               try {
                 localStorage.setItem("kantora_remote_singer", state.singer);
                 localStorage.setItem("kantora_remote_table", state.table);
-                localStorage.setItem("kantora_bar_pin_" + rawCode, state.pin);
               } catch (err) {}
 
               fetch(KANTORA_CLOUD_PORTAL_URL, {
@@ -591,31 +683,171 @@
                   singer: state.singer,
                   table: state.table,
                   withKaraoke: state.withKaraoke,
-                  song: state.selectedSong,
+                  song: song,
                 }),
               })
                 .then(function (r) { return r.json(); })
                 .then(function (res) {
                   state.submitting = false;
-                  state.notice = res.ok ? (res.message || "Pedido enviado.") : (res.error || "No se pudo enviar.");
                   if (res.ok) {
                     state.selectedSong = null;
-                    state.query = "";
+                    state.notice = { text: res.message || "¡Pedido enviado!", isError: false };
+                    renderModal();
+                    renderLiveHeader();
+                    fetchSession();
+                  } else {
+                    if (res.error && res.error.toLowerCase().indexOf("pin") !== -1) {
+                      state.verified = false;
+                      state.selectedSong = null;
+                      state.pinError = res.error;
+                      renderModal();
+                      renderLiveHeader();
+                      renderMainView();
+                      return;
+                    }
+                    state.notice = { text: res.error || "No se pudo enviar el pedido.", isError: true };
+                    state.selectedSong = null;
+                    renderModal();
+                    renderLiveHeader();
                   }
-                  render();
-                  if (res.ok) fetchSession();
                 })
                 .catch(function () {
                   state.submitting = false;
-                  state.notice = "Error de conexión al enviar pedido.";
-                  render();
+                  state.notice = { text: "Error de conexión al enviar pedido.", isError: true };
+                  state.selectedSong = null;
+                  renderModal();
+                  renderLiveHeader();
                 });
             });
           }
         }
 
-        fetchSession();
-        setInterval(fetchSession, 5000);
+        function runCloudSearch(qText) {
+          var clean = String(qText || "").trim();
+          if (clean.length < 2 || state.searching) return;
+          state.query = clean;
+          state.searching = true;
+          state.searchError = "";
+          state.hasSearched = true;
+          renderMainView();
+
+          fetch(KANTORA_CLOUD_PORTAL_URL, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              action: "search",
+              code: rawCode,
+              pin: state.pin,
+              query: clean,
+            }),
+          })
+            .then(function (r) { return r.json(); })
+            .then(function (data) {
+              state.searching = false;
+              if (!data.ok) {
+                if (data.error && data.error.toLowerCase().indexOf("pin") !== -1) {
+                  state.verified = false;
+                  state.pinError = data.error;
+                  renderLiveHeader();
+                  renderMainView();
+                  return;
+                }
+                state.searchError = data.error || "No se pudo completar la búsqueda.";
+                state.searchResults = [];
+              } else {
+                state.searchResults = Array.isArray(data.results) ? data.results : [];
+              }
+              renderMainView();
+            })
+            .catch(function () {
+              state.searching = false;
+              state.searchError = "Error de conexión al buscar canciones.";
+              renderMainView();
+            });
+        }
+
+        function verifyPin(pinToTry) {
+          var clean = String(pinToTry || "").trim();
+          if (!clean) return;
+          state.verifyingPin = true;
+          state.pinError = "";
+          renderPinGate();
+
+          fetch(KANTORA_CLOUD_PORTAL_URL, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              action: "verify_pin",
+              code: rawCode,
+              pin: clean,
+            }),
+          })
+            .then(function (r) { return r.json(); })
+            .then(function (data) {
+              state.verifyingPin = false;
+              if (!data.ok) {
+                state.verified = false;
+                state.pinError = data.error || "PIN incorrecto.";
+                renderPinGate();
+                return;
+              }
+              state.pin = clean;
+              state.verified = true;
+              state.pinError = "";
+              state.session = Object.assign({}, state.session || {}, data);
+              try { localStorage.setItem("kantora_bar_pin_" + rawCode, clean); } catch (e) {}
+              venueNameEl.textContent = state.session.venue_name || rawCode;
+              statusPillEl.textContent = state.session.online ? "En vivo" : "En espera";
+              renderLiveHeader();
+              renderMainView();
+            })
+            .catch(function () {
+              state.verifyingPin = false;
+              state.pinError = "Error de conexión con el servidor del local.";
+              renderPinGate();
+            });
+        }
+
+        function fetchSession(isInitial) {
+          return fetch(KANTORA_CLOUD_PORTAL_URL + "?code=" + encodeURIComponent(rawCode))
+            .then(function (r) { return r.json(); })
+            .then(function (data) {
+              if (!data.ok) {
+                statusPillEl.textContent = "Sin conexión";
+                if (isInitial) {
+                  viewBox.innerHTML = '<div class="bar-card"><div class="bar-now-song">' + esc(data.error || "Local no disponible") + "</div></div>";
+                }
+                return;
+              }
+              state.session = data;
+              venueNameEl.textContent = data.venue_name || rawCode;
+              statusPillEl.textContent = data.online ? "En vivo" : "En espera";
+
+              if (isInitial) {
+                if (state.pin) {
+                  verifyPin(state.pin);
+                } else {
+                  renderPinGate();
+                }
+                return;
+              }
+
+              // Background poll ONLY updates header/now-playing/queue tab cleanly — NEVER touches search or modal!
+              renderLiveHeader();
+              if (state.verified && state.tab === "cola") {
+                renderMainView();
+              }
+            })
+            .catch(function () {
+              statusPillEl.textContent = "Error";
+              if (isInitial) {
+                viewBox.innerHTML = '<div class="bar-card"><div class="bar-now-song">No se pudo conectar con el servidor del local.</div></div>';
+              }
+            });
+        }
+
+        fetchSession(true);
+        setInterval(function () { fetchSession(false); }, 4000);
       })();
     </script>
   </body>
