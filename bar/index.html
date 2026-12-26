@@ -301,6 +301,7 @@
           tab: "pedir",
           query: "",
           selectedSong: null,
+          submitting: false,
           pin: pinFromUrl || localStorage.getItem("kantora_bar_pin_" + rawCode) || "",
           singer: localStorage.getItem("kantora_remote_singer") || "",
           table: localStorage.getItem("kantora_remote_table") || "",
@@ -437,8 +438,8 @@
               '    <input class="bar-input" id="f-pin" required maxlength="6" inputmode="numeric" placeholder="PIN del local (4 dígitos)" value="' + esc(state.pin) + '" />' +
               '    <label class="bar-check"><input type="checkbox" id="f-karaoke" ' + (state.withKaraoke ? "checked" : "") + " /><span>Preparar modo Karaoke Full</span></label>" +
               '    <div style="display:flex;gap:8px;">' +
-              '      <button type="button" class="btn btn-ghost btn-md" id="f-cancel" style="flex:1;">Cancelar</button>' +
-              '      <button type="submit" class="btn btn-primary btn-md" style="flex:1;">Enviar pedido</button>' +
+              '      <button type="button" class="btn btn-ghost btn-md" id="f-cancel" style="flex:1;" ' + (state.submitting ? "disabled" : "") + '>Cancelar</button>' +
+              '      <button type="submit" class="btn btn-primary btn-md" style="flex:1;" ' + (state.submitting ? "disabled" : "") + '>' + (state.submitting ? "Enviando..." : "Enviar pedido") + "</button>" +
               "    </div>" +
               "  </form>" +
               "</div>";
@@ -490,6 +491,7 @@
           var cancelBtn = document.getElementById("f-cancel");
           if (cancelBtn) {
             cancelBtn.addEventListener("click", function () {
+              if (state.submitting) return;
               state.selectedSong = null;
               render();
             });
@@ -499,11 +501,14 @@
           if (form) {
             form.addEventListener("submit", function (e) {
               e.preventDefault();
+              if (state.submitting) return;
+              state.submitting = true;
               state.singer = document.getElementById("f-singer").value.trim();
               var tEl = document.getElementById("f-table");
               state.table = tEl ? tEl.value.trim() : "";
               state.pin = document.getElementById("f-pin").value.trim();
               state.withKaraoke = document.getElementById("f-karaoke").checked;
+              render();
 
               try {
                 localStorage.setItem("kantora_remote_singer", state.singer);
@@ -526,11 +531,17 @@
               })
                 .then(function (r) { return r.json(); })
                 .then(function (res) {
+                  state.submitting = false;
                   state.notice = res.ok ? (res.message || "Pedido enviado.") : (res.error || "No se pudo enviar.");
-                  if (res.ok) state.selectedSong = null;
+                  if (res.ok) {
+                    state.selectedSong = null;
+                    state.query = "";
+                  }
                   render();
+                  if (res.ok) fetchSession();
                 })
                 .catch(function () {
+                  state.submitting = false;
                   state.notice = "Error de conexión al enviar pedido.";
                   render();
                 });
