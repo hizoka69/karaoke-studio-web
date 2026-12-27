@@ -878,6 +878,8 @@
             busy: false,
             runningCron: false,
           },
+          venueFormOpen: false,
+          venueBusy: false,
         };
 
         function toLocalInputValue(date) {
@@ -1167,14 +1169,15 @@
 
           var schedCountNav = (Array.isArray(d.scheduledPosts) ? d.scheduledPosts : []).filter(function (p) { return p.status !== "published"; }).length;
 
-          // Quick-jump sticky bar (clave en celular para saltar directo al Programador IG)
+          // Quick-jump sticky bar (clave en celular para saltar directo al Programador IG o Venue)
           html +=
             '<nav class="hq-quicknav" aria-label="Accesos rápidos HQ">' +
             '  <a href="#hq-scheduler-panel" class="hq-qnav-btn primary">Programar IG (' + schedCountNav + ")</a>" +
+            '  <a href="#hq-sec-venue" class="hq-qnav-btn">Licencias Venue (' + esc(d.venueB2B.totalVenues) + ")</a>" +
+            '  <a href="#hq-sec-crm" class="hq-qnav-btn">CRM Bares</a>' +
             '  <a href="#hq-sec-studio" class="hq-qnav-btn">Estudio HD</a>' +
             '  <a href="#hq-sec-ig" class="hq-qnav-btn">Métricas IG</a>' +
             '  <a href="#hq-sec-checklist" class="hq-qnav-btn">Checklist</a>' +
-            '  <a href="#hq-sec-kpi" class="hq-qnav-btn">Resumen</a>' +
             '  <a href="#hq-sec-sugs" class="hq-qnav-btn">Sugerencias (' + newSugs + ")</a>" +
             "</nav>";
 
@@ -1276,30 +1279,129 @@
           }
           html += "</div></section>";
 
-          // Venue B2B panel
+          // Venue B2B Manager panel (Licencias + Hardware Lock + Portal QR)
+          var planLabels = { pilot: "Piloto", standard: "Estándar", producer: "Productora" };
           html +=
-            '<section class="hq-panel">' +
+            '<section class="hq-panel" id="hq-sec-venue">' +
             '  <div class="hq-panel-head">' +
-            '    <h2 class="hq-panel-title">Locales Kantora Venue (Supabase)</h2>' +
-            '    <span class="hq-pill mono">' + esc(d.venueB2B.totalVenues) + " registrados</span>" +
-            "  </div>" +
-            '  <div class="hq-list">';
+            '    <h2 class="hq-panel-title">Gestor de Locales y Licencias Venue</h2>' +
+            '    <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">' +
+            '      <span class="hq-pill mono">' + esc(d.venueB2B.activeVenues) + "/" + esc(d.venueB2B.totalVenues) + " activos</span>" +
+            '      <button type="button" class="btn btn-primary btn-sm" id="hq-toggle-venue-form">' + (state.venueFormOpen ? "Cerrar" : "+ Nuevo Local") + "</button>" +
+            "    </div>" +
+            "  </div>";
+
+          if (state.venueFormOpen) {
+            html +=
+              '  <form id="hq-create-venue-form" class="hq-ig-form" style="padding:12px;border:1px solid var(--line-strong);border-radius:var(--radius-sm);background:var(--bg);">' +
+              '    <div class="hq-ig-field"><label>Nombre del bar / productora</label><input id="vn-name" class="hq-input" placeholder="Ej. Bar El Refugio" required /></div>' +
+              '    <div class="hq-ig-field"><label>Código QR (/bar/codigo)</label><input id="vn-code" class="hq-input mono" placeholder="bar-el-refugio (auto)" /></div>' +
+              '    <div class="hq-ig-field"><label>Contacto dueño (WhatsApp / IG)</label><input id="vn-contact" class="hq-input" placeholder="+56 9 ... / @elrefugio" /></div>' +
+              '    <div class="hq-ig-field"><label>Plan</label>' +
+              '      <select id="vn-plan" class="hq-select">' +
+              '        <option value="pilot">Piloto Fundadores ($24.990/mes · 1 PC)</option>' +
+              '        <option value="standard">Venue Estándar ($29.990/mes · 1 PC)</option>' +
+              '        <option value="producer">Productora ($39.990/mes · 2 PCs)</option>' +
+              "      </select>" +
+              "    </div>" +
+              '    <div class="hq-ig-field"><label>Vigencia inicial</label>' +
+              '      <select id="vn-days" class="hq-select">' +
+              '        <option value="30">30 días (1 mes)</option>' +
+              '        <option value="7">7 días (demo presencial)</option>' +
+              '        <option value="90">90 días (3 meses)</option>' +
+              '        <option value="180">180 días (6 meses)</option>' +
+              "      </select>" +
+              "    </div>" +
+              '    <div class="hq-ig-field" style="display:flex;align-items:flex-end;">' +
+              '      <button type="submit" class="btn btn-primary btn-md" style="width:100%;" ' + (state.venueBusy ? "disabled" : "") + '>' + (state.venueBusy ? "Creando..." : "Emitir licencia") + "</button>" +
+              "    </div>" +
+              "  </form>";
+          }
+
+          html += '  <div class="hq-list">';
           if (d.venueB2B.venues && d.venueB2B.venues.length > 0) {
             for (var v = 0; v < d.venueB2B.venues.length; v++) {
               var vn = d.venueB2B.venues[v];
+              var expired = new Date(vn.expires_at).getTime() <= Date.now();
+              var vStClass = vn.status === "active" && !expired ? "hq-status-ok" : "hq-status-err";
+              var vStText = vn.status === "paused" ? "Pausado" : expired ? "Vencido" : "Activo";
               html +=
-                '<div class="hq-row">' +
-                '  <div class="hq-row-meta">' +
-                '    <div class="hq-row-title">' + esc(vn.name) + ' <span class="mono" style="color:var(--ink-dim);">/' + esc(vn.code) + "</span></div>" +
-                '    <div class="hq-row-sub">Plan ' + esc(vn.plan) + " · vence " + esc(fmtDate(vn.expires_at)) + "</div>" +
+                '<div class="hq-sug-item">' +
+                '  <div class="hq-sug-top">' +
+                '    <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">' +
+                '      <strong style="font-size:0.9rem;color:var(--ink);">' + esc(vn.name) + "</strong>" +
+                '      <span class="hq-pill mono ' + vStClass + '">' + vStText + "</span>" +
+                (vn.online_now ? '      <span class="hq-pill mono hq-status-wait">En vivo</span>' : "") +
+                "    </div>" +
+                '    <span class="mono">Plan ' + esc(planLabels[vn.plan] || vn.plan) + " · " + esc(vn.active_devices || 0) + "/" + esc(vn.max_devices || 1) + " PC</span>" +
                 "  </div>" +
-                '  <span class="hq-pill mono">' + esc(vn.status) + "</span>" +
+                '  <div class="hq-kpi-sub mono" style="overflow-wrap:anywhere;">' +
+                "    Llave: <strong style=\"color:var(--ink);\">" + esc(vn.license_key || "—") + "</strong> · Vence: " + esc(fmtDate(vn.expires_at)) +
+                (vn.owner_contact ? " · " + esc(vn.owner_contact) : "") +
+                "  </div>" +
+                '  <div class="hq-sug-actions">' +
+                (vn.license_key ? '    <button type="button" class="hq-icon-btn" data-vn-copy="' + esc(vn.license_key) + '">Copiar llave</button>' : "") +
+                '    <a href="https://kantora.hizoka.cl/bar/' + esc(vn.code) + '" target="_blank" rel="noopener" class="hq-icon-btn">Portal /bar/' + esc(vn.code) + " ↗</a>" +
+                '    <button type="button" class="hq-icon-btn" data-vn-renew="' + esc(vn.id) + '">+30 días</button>' +
+                '    <button type="button" class="hq-icon-btn" data-vn-toggle="' + esc(vn.id) + '" data-vn-st="' + esc(vn.status) + '">' + (vn.status === "paused" ? "Reactivar" : "Pausar") + "</button>" +
+                '    <button type="button" class="hq-icon-btn" data-vn-reset="' + esc(vn.id) + '">Liberar PC</button>' +
+                '    <button type="button" class="hq-icon-btn" data-vn-del="' + esc(vn.id) + '" data-vn-name="' + esc(vn.name) + '">Eliminar</button>' +
+                "  </div>" +
                 "</div>";
             }
           } else {
-            html += '<p class="hq-kpi-sub" style="margin:0;">Sin locales registrados todavía.</p>';
+            html += '<p class="hq-kpi-sub" style="margin:0;">Sin locales registrados todavía. Usa "+ Nuevo Local" para emitir tu primera licencia Venue.</p>';
           }
           html += "</div></section>";
+
+          // CRM de Bares y Prospectos (Talca / Chile)
+          var leads = Array.isArray(d.hq.venueLeads) ? d.hq.venueLeads : [];
+          var leadLabels = {
+            por_visitar: "Por visitar",
+            contactado: "Contactado",
+            demo: "Demo agendada",
+            piloto: "Piloto activo",
+            descartado: "Descartado",
+          };
+          html +=
+            '<section class="hq-panel" id="hq-sec-crm">' +
+            '  <div class="hq-panel-head">' +
+            '    <h2 class="hq-panel-title">CRM de Bares y Prospectos (Sprint 4)</h2>' +
+            '    <span class="hq-pill mono">' + leads.length + " locales</span>" +
+            "  </div>" +
+            '  <form id="hq-add-lead-form" class="hq-ig-form">' +
+            '    <div class="hq-ig-field"><label>Nombre del bar / pub</label><input id="ld-name" class="hq-input" placeholder="Ej. Pub La Esquina" required /></div>' +
+            '    <div class="hq-ig-field"><label>Ciudad / Sector</label><input id="ld-city" class="hq-input" placeholder="Talca centro" value="Talca" /></div>' +
+            '    <div class="hq-ig-field"><label>Contacto (WhatsApp o @ig)</label><input id="ld-contact" class="hq-input" placeholder="+569... o @bar" /></div>' +
+            '    <div class="hq-ig-field"><label>Nota rápida</label><input id="ld-note" class="hq-input" placeholder="Hacen karaoke jue/sáb..." /></div>' +
+            '    <div class="hq-ig-field" style="grid-column:1 / -1;"><button type="submit" class="btn btn-ghost btn-md" style="width:100%;">+ Anotar bar en CRM</button></div>' +
+            "  </form>";
+          if (leads.length > 0) {
+            html += '<div class="hq-list">';
+            for (var li = 0; li < leads.length; li++) {
+              var ld = leads[li];
+              var lClass = ld.stage === "piloto" ? "hq-status-ok" : ld.stage === "demo" ? "hq-status-wait" : ld.stage === "descartado" ? "hq-status-err" : "";
+              var rawPhone = String(ld.contact || "").replace(/[^0-9]/g, "");
+              var waLink = rawPhone.length >= 8 ? "https://wa.me/" + (rawPhone.startsWith("56") ? rawPhone : "56" + rawPhone) : "";
+              html +=
+                '<div class="hq-sug-item">' +
+                '  <div class="hq-sug-top">' +
+                '    <strong style="font-size:0.88rem;color:var(--ink);">' + esc(ld.name) + (ld.city ? ' <span style="font-weight:400;color:var(--ink-dim);">· ' + esc(ld.city) + "</span>" : "") + "</strong>" +
+                '    <span class="hq-pill mono ' + lClass + '">' + esc(leadLabels[ld.stage] || "Por visitar") + "</span>" +
+                "  </div>" +
+                (ld.contact || ld.note ? '  <div class="hq-kpi-sub">' + esc(ld.contact || "") + (ld.contact && ld.note ? " · " : "") + esc(ld.note || "") + "</div>" : "") +
+                '  <div class="hq-sug-actions">' +
+                '    <button type="button" class="hq-icon-btn" data-ld-cycle="' + li + '">Avanzar etapa →</button>' +
+                (waLink ? '    <a href="' + waLink + '" target="_blank" rel="noopener" class="hq-icon-btn">WhatsApp ↗</a>' : "") +
+                '    <button type="button" class="hq-icon-btn" data-ld-del="' + li + '">Quitar</button>' +
+                "  </div>" +
+                "</div>";
+            }
+            html += "</div>";
+          } else {
+            html += '<p class="hq-kpi-sub" style="margin:0;">Anota aquí los 15–20 locales que visites o contactes en Talca y Chile para llevar seguimiento desde tu celular.</p>';
+          }
+          html += "</section>";
 
           html += "</div>"; // end left col
 
@@ -2244,6 +2346,173 @@
                 renderDashboard();
                 showToast("Sugerencia eliminada");
               });
+            });
+          });
+
+          // Venue B2B Manager bindings
+          var toggleVnBtn = document.getElementById("hq-toggle-venue-form");
+          if (toggleVnBtn) {
+            toggleVnBtn.addEventListener("click", function () {
+              state.venueFormOpen = !state.venueFormOpen;
+              renderDashboard();
+            });
+          }
+          var createVnForm = document.getElementById("hq-create-venue-form");
+          if (createVnForm) {
+            var vnNameEl = document.getElementById("vn-name");
+            var vnCodeEl = document.getElementById("vn-code");
+            if (vnNameEl && vnCodeEl) {
+              vnNameEl.addEventListener("input", function () {
+                if (!vnCodeEl.dataset.manual) {
+                  vnCodeEl.value = vnNameEl.value
+                    .toLowerCase()
+                    .normalize("NFD")
+                    .replace(/[\u0300-\u036f]/g, "")
+                    .replace(/[^a-z0-9]+/g, "-")
+                    .replace(/^-+|-+$/g, "")
+                    .slice(0, 32);
+                }
+              });
+              vnCodeEl.addEventListener("input", function () { vnCodeEl.dataset.manual = "1"; });
+            }
+            createVnForm.addEventListener("submit", function (e) {
+              e.preventDefault();
+              if (state.venueBusy) return;
+              var name = (document.getElementById("vn-name").value || "").trim();
+              var code = (document.getElementById("vn-code").value || "").trim();
+              var ownerContact = (document.getElementById("vn-contact").value || "").trim();
+              var plan = document.getElementById("vn-plan").value;
+              var days = Number(document.getElementById("vn-days").value || 30);
+              if (!name) return;
+              state.venueBusy = true;
+              renderDashboard();
+              callApi({ action: "create_venue", name: name, code: code, ownerContact: ownerContact, plan: plan, days: days })
+                .then(function (res) {
+                  state.venueBusy = false;
+                  if (res.data && res.data.ok && res.data.venue) {
+                    d.venueB2B.venues = [res.data.venue].concat(d.venueB2B.venues || []);
+                    d.venueB2B.totalVenues = d.venueB2B.venues.length;
+                    d.venueB2B.activeVenues += 1;
+                    state.venueFormOpen = false;
+                    showToast("Licencia creada: " + res.data.venue.license_key);
+                  } else {
+                    showToast((res.data && res.data.error) || "Error creando local");
+                  }
+                  renderDashboard();
+                })
+                .catch(function () {
+                  state.venueBusy = false;
+                  showToast("Error de red");
+                  renderDashboard();
+                });
+            });
+          }
+          rootEl.querySelectorAll("[data-vn-copy]").forEach(function (btn) {
+            btn.addEventListener("click", function () {
+              var key = btn.getAttribute("data-vn-copy");
+              if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(key).then(function () { showToast("Llave copiada: " + key); });
+              } else {
+                showToast(key);
+              }
+            });
+          });
+          rootEl.querySelectorAll("[data-vn-renew]").forEach(function (btn) {
+            btn.addEventListener("click", function () {
+              var id = btn.getAttribute("data-vn-renew");
+              callApi({ action: "update_venue", id: id, extendDays: 30 }).then(function (res) {
+                if (res.data && res.data.ok && res.data.venue) {
+                  d.venueB2B.venues = d.venueB2B.venues.map(function (v) { return v.id === id ? Object.assign({}, v, res.data.venue) : v; });
+                  showToast("Licencia renovada +30 días");
+                  renderDashboard();
+                } else {
+                  showToast((res.data && res.data.error) || "Error al renovar");
+                }
+              });
+            });
+          });
+          rootEl.querySelectorAll("[data-vn-toggle]").forEach(function (btn) {
+            btn.addEventListener("click", function () {
+              var id = btn.getAttribute("data-vn-toggle");
+              var cur = btn.getAttribute("data-vn-st");
+              var nextSt = cur === "paused" ? "active" : "paused";
+              callApi({ action: "update_venue", id: id, status: nextSt }).then(function (res) {
+                if (res.data && res.data.ok && res.data.venue) {
+                  d.venueB2B.venues = d.venueB2B.venues.map(function (v) { return v.id === id ? Object.assign({}, v, res.data.venue) : v; });
+                  showToast(nextSt === "paused" ? "Licencia pausada" : "Licencia reactivada");
+                  renderDashboard();
+                }
+              });
+            });
+          });
+          rootEl.querySelectorAll("[data-vn-reset]").forEach(function (btn) {
+            btn.addEventListener("click", function () {
+              var id = btn.getAttribute("data-vn-reset");
+              if (!window.confirm("¿Desvincular el PC actual de esta licencia para permitir activarla en otro computador?")) return;
+              callApi({ action: "update_venue", id: id, resetDevices: true }).then(function (res) {
+                if (res.data && res.data.ok && res.data.venue) {
+                  d.venueB2B.venues = d.venueB2B.venues.map(function (v) { return v.id === id ? Object.assign({}, v, res.data.venue) : v; });
+                  showToast("Hardware Lock liberado (0 PCs vinculados)");
+                  renderDashboard();
+                }
+              });
+            });
+          });
+          rootEl.querySelectorAll("[data-vn-del]").forEach(function (btn) {
+            btn.addEventListener("click", function () {
+              var id = btn.getAttribute("data-vn-del");
+              var nm = btn.getAttribute("data-vn-name") || "este local";
+              if (!window.confirm("¿Eliminar permanentemente " + nm + " y su licencia?")) return;
+              callApi({ action: "delete_venue", id: id }).then(function (res) {
+                if (res.data && res.data.ok) {
+                  d.venueB2B.venues = d.venueB2B.venues.filter(function (v) { return v.id !== id; });
+                  d.venueB2B.totalVenues = d.venueB2B.venues.length;
+                  showToast("Local eliminado");
+                  renderDashboard();
+                }
+              });
+            });
+          });
+
+          // CRM de Bares bindings
+          var leadOrder = { por_visitar: "contactado", contactado: "demo", demo: "piloto", piloto: "descartado", descartado: "por_visitar" };
+          var addLeadForm = document.getElementById("hq-add-lead-form");
+          if (addLeadForm) {
+            addLeadForm.addEventListener("submit", function (e) {
+              e.preventDefault();
+              var name = (document.getElementById("ld-name").value || "").trim();
+              if (!name) return;
+              var item = {
+                id: "ld-" + Date.now(),
+                name: name,
+                city: (document.getElementById("ld-city").value || "").trim(),
+                contact: (document.getElementById("ld-contact").value || "").trim(),
+                note: (document.getElementById("ld-note").value || "").trim(),
+                stage: "por_visitar",
+                createdAt: new Date().toISOString(),
+              };
+              leads.unshift(item);
+              d.hq.venueLeads = leads;
+              renderDashboard();
+              saveHqKey("venue_leads", leads, "Bar anotado en CRM");
+            });
+          }
+          rootEl.querySelectorAll("[data-ld-cycle]").forEach(function (btn) {
+            btn.addEventListener("click", function () {
+              var idx = Number(btn.getAttribute("data-ld-cycle"));
+              leads[idx].stage = leadOrder[leads[idx].stage] || "contactado";
+              d.hq.venueLeads = leads;
+              renderDashboard();
+              saveHqKey("venue_leads", leads, "Etapa actualizada");
+            });
+          });
+          rootEl.querySelectorAll("[data-ld-del]").forEach(function (btn) {
+            btn.addEventListener("click", function () {
+              var idx = Number(btn.getAttribute("data-ld-del"));
+              leads.splice(idx, 1);
+              d.hq.venueLeads = leads;
+              renderDashboard();
+              saveHqKey("venue_leads", leads, "Bar quitado del CRM");
             });
           });
 

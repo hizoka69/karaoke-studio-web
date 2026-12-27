@@ -27,6 +27,11 @@
       "permanent": false
     },
     {
+      "source": "/videos",
+      "destination": "/video",
+      "permanent": false
+    },
+    {
       "source": "/terminos",
       "destination": "/legal/terminos",
       "permanent": false
