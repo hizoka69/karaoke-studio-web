@@ -8,6 +8,14 @@
     {
       "source": "/bar/:code/",
       "destination": "/bar"
+    },
+    {
+      "source": "/tv/:code",
+      "destination": "/tv"
+    },
+    {
+      "source": "/tv/:code/",
+      "destination": "/tv"
     }
   ],
   "redirects": [

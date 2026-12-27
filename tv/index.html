@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>Kantora TV — Karaoke Inteligente para Smart TV</title>
+    <meta name="description" content="Convierte tu Smart TV en un escenario de karaoke controlado desde los celulares con Kantora TV." />
+    <meta name="theme-color" content="#07080b" />
+    <link rel="icon" type="image/svg+xml" href="/assets/logo.svg" />
+    <link rel="stylesheet" href="/tv/tv.css" />
+  </head>
+  <body>
+    <div id="tv-root" class="tv-root">
+      <!-- Ambient cinema background -->
+      <div class="tv-bg-glow" aria-hidden="true"></div>
+      <div class="tv-bg-grid" aria-hidden="true"></div>
+
+      <!-- SCREEN 1: LOBBY / LOUNGE -->
+      <section id="tv-lobby" class="tv-screen tv-lobby">
+        <header class="tv-topbar">
+          <div class="tv-brand">
+            <img src="/assets/logo.svg" alt="Kantora" class="tv-logo" />
+            <div class="tv-brand-copy">
+              <div class="tv-brand-name">KANTORA <span class="tv-brand-tag">TV</span></div>
+              <div class="tv-brand-sub mono" id="tv-platform-label">MODO AUTÓNOMO · SIN PC</div>
+            </div>
+          </div>
+
+          <div class="tv-topbar-right">
+            <span class="tv-pill" id="tv-conn-pill">
+              <span class="tv-dot"></span>
+              <span id="tv-conn-text">Conectando sala...</span>
+            </span>
+            <span class="tv-clock mono" id="tv-clock">00:00</span>
+          </div>
+        </header>
+
+        <main class="tv-lobby-main">
+          <div class="tv-lobby-left">
+            <span class="tv-kicker mono">ESCENARIO EN VIVO · SMART TV</span>
+            <h1 class="tv-hero-title">Escanea el QR y pide tu canción desde el celular</h1>
+            <p class="tv-hero-desc">
+              Todos tus invitados escanean con Wi-Fi o 4G/5G y arman la cola en tiempo real. La canción empieza automáticamente en tu televisor.
+            </p>
+
+            <div class="tv-steps">
+              <div class="tv-step">
+                <span class="tv-step-num mono">01</span>
+                <div>
+                  <strong>Escanea el QR</strong>
+                  <span>Desde cualquier iPhone o Android</span>
+                </div>
+              </div>
+              <div class="tv-step">
+                <span class="tv-step-num mono">02</span>
+                <div>
+                  <strong>Busca el karaoke</strong>
+                  <span>Escribe canción o pega link de YouTube</span>
+                </div>
+              </div>
+              <div class="tv-step">
+                <span class="tv-step-num mono">03</span>
+                <div>
+                  <strong>Canta en pantalla</strong>
+                  <span>Con Cola Justa y control desde tu celular</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="tv-codes-row">
+              <div class="tv-code-box">
+                <span class="tv-code-label mono">CÓDIGO DE SALA</span>
+                <strong class="tv-code-val mono" id="tv-room-code">tv-......</strong>
+              </div>
+              <div class="tv-code-box">
+                <span class="tv-code-label mono">PIN INVITADOS</span>
+                <strong class="tv-code-val mono tv-accent" id="tv-guest-pin">----</strong>
+              </div>
+              <div class="tv-code-box">
+                <span class="tv-code-label mono">PIN ANFITRIÓN (CONTROL TV)</span>
+                <strong class="tv-code-val mono" id="tv-host-pin">----</strong>
+              </div>
+            </div>
+
+            <div class="tv-actions-bar" id="tv-lobby-actions">
+              <button type="button" class="tv-btn tv-btn-primary" id="btn-start-queue" data-focusable="true" data-action="start-queue" style="display:none;">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 3 20 12 6 21 6 3"></polygon></svg>
+                <span>Iniciar cola</span>
+              </button>
+
+              <button type="button" class="tv-btn" id="btn-open-queue" data-focusable="true" data-action="open-drawer">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15V6"></path><path d="M18.5 18a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z"></path><path d="M12 12H3"></path><path d="M16 6H3"></path><path d="M12 18H3"></path></svg>
+                <span id="btn-open-queue-label">Cola (0)</span>
+              </button>
+
+              <button type="button" class="tv-btn" id="btn-toggle-fair" data-focusable="true" data-action="toggle-fair">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3h5v5"></path><path d="M4 20 21 3"></path><path d="M21 16v5h-5"></path><path d="M15 15 21 21"></path><path d="M4 4l5 5"></path></svg>
+                <span id="btn-fair-label">Cola Justa: ON</span>
+              </button>
+
+              <button type="button" class="tv-btn" id="btn-toggle-approval" data-focusable="true" data-action="toggle-approval">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path><path d="m9 12 2 2 4-4"></path></svg>
+                <span id="btn-approval-label">Aprobación: OFF</span>
+              </button>
+
+              <button type="button" class="tv-btn" id="btn-new-pin" data-focusable="true" data-action="new-pin">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"></path><path d="M21 3v5h-5"></path></svg>
+                <span>Nuevo PIN</span>
+              </button>
+
+              <button type="button" class="tv-btn" id="btn-new-room" data-focusable="true" data-action="new-room">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"></rect><path d="M12 8v8"></path><path d="M8 12h8"></path></svg>
+                <span>Nueva sala</span>
+              </button>
+
+              <button type="button" class="tv-btn tv-btn-subtle" id="btn-link-pc" data-focusable="true" data-action="link-pc">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2"></rect><line x1="8" x2="16" y1="21" y2="21"></line><line x1="12" x2="12" y1="17" y2="21"></line></svg>
+                <span>Vincular PC (Pronto)</span>
+              </button>
+            </div>
+          </div>
+
+          <aside class="tv-lobby-right">
+            <div class="tv-qr-card">
+              <div class="tv-qr-frame">
+                <canvas id="tv-qr-canvas" width="260" height="260" aria-label="Código QR para pedir canciones"></canvas>
+              </div>
+              <div class="tv-qr-caption">
+                <span class="tv-qr-url mono" id="tv-qr-short-url">kantorasing.com/bar/remote</span>
+                <span class="tv-qr-sub">Wi-Fi o 4G/5G · Sin instalar nada en el celular</span>
+              </div>
+            </div>
+
+            <div class="tv-mini-queue-card" id="tv-lobby-queue-card">
+              <div class="tv-mini-queue-head">
+                <span class="mono">PRÓXIMOS EN SUBIR</span>
+                <span class="tv-mini-queue-count mono" id="tv-lobby-pending-badge"></span>
+              </div>
+              <div class="tv-mini-queue-list" id="tv-lobby-queue-list">
+                <p class="tv-mini-queue-empty">Esperando el primer pedido desde un celular...</p>
+              </div>
+            </div>
+          </aside>
+        </main>
+
+        <footer class="tv-footer mono">
+          <span>Control remoto: Flechas para mover · OK para elegir</span>
+          <span>kantorasing.com · Kantora TV v1.0</span>
+        </footer>
+      </section>
+
+      <!-- SCREEN 2: FULL-SCREEN KARAOKE STAGE -->
+      <section id="tv-stage" class="tv-screen tv-stage hidden">
+        <div class="tv-video-wrap">
+          <div id="yt-player"></div>
+          <!-- Transparent input shield so remote OK toggles HUD instead of getting lost in iframe -->
+          <div class="tv-video-shield" id="tv-video-shield"></div>
+        </div>
+
+        <!-- Top-left singer HUD -->
+        <div class="tv-stage-top-left" id="tv-stage-info">
+          <span class="tv-stage-badge mono">EN ESCENARIO</span>
+          <div class="tv-stage-singer" id="tv-stage-singer">Cantante</div>
+          <div class="tv-stage-song" id="tv-stage-song">Título de canción</div>
+        </div>
+
+        <!-- Top-right discreet QR overlay -->
+        <div class="tv-stage-qr" id="tv-stage-qr">
+          <canvas id="tv-stage-qr-canvas" width="112" height="112"></canvas>
+          <div class="tv-stage-qr-meta">
+            <span class="mono">PIDE TU TEMA</span>
+            <strong class="mono" id="tv-stage-qr-code">tv-......</strong>
+            <span class="mono" id="tv-stage-qr-pin">PIN ----</span>
+          </div>
+        </div>
+
+        <!-- Bottom-left upcoming singer toast -->
+        <div class="tv-stage-next hidden" id="tv-stage-next">
+          <span class="mono">SIGUIENTE TURNO</span>
+          <strong id="tv-stage-next-text">—</strong>
+        </div>
+
+        <!-- Autoplay unlock overlay (only shown if browser blocks sound autoplay) -->
+        <div class="tv-autoplay-gate hidden" id="tv-autoplay-gate">
+          <div class="tv-autoplay-card">
+            <img src="/assets/logo.svg" alt="Kantora" class="tv-logo-sm" />
+            <h2>Listo para cantar</h2>
+            <p>Presiona <strong>OK</strong> en tu control remoto para iniciar el video con sonido.</p>
+            <button type="button" class="tv-btn tv-btn-primary tv-btn-lg" id="btn-unlock-audio" data-focusable="true" data-action="unlock-audio">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 3 20 12 6 21 6 3"></polygon></svg>
+              <span>Comenzar con sonido</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Bottom auto-hiding D-Pad Control Dock -->
+        <div class="tv-stage-dock" id="tv-stage-dock">
+          <button type="button" class="tv-btn tv-btn-primary" id="btn-stage-playpause" data-focusable="true" data-action="stage-toggle">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" id="icon-playpause" aria-hidden="true"><rect x="6" y="4" width="4" height="16"></rect><rect x="14" y="4" width="4" height="16"></rect></svg>
+            <span id="lbl-stage-playpause">Pausar</span>
+          </button>
+
+          <button type="button" class="tv-btn" data-focusable="true" data-action="stage-restart">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path></svg>
+            <span>Reiniciar</span>
+          </button>
+
+          <button type="button" class="tv-btn" data-focusable="true" data-action="stage-next">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="5 4 15 12 5 20 5 4"></polygon><line x1="19" x2="19" y1="5" y2="19"></line></svg>
+            <span>Siguiente</span>
+          </button>
+
+          <button type="button" class="tv-btn" id="btn-stage-queue" data-focusable="true" data-action="open-drawer">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15V6"></path><path d="M18.5 18a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z"></path><path d="M12 12H3"></path><path d="M16 6H3"></path><path d="M12 18H3"></path></svg>
+            <span id="lbl-stage-queue">Cola (0)</span>
+          </button>
+
+          <button type="button" class="tv-btn" data-focusable="true" data-action="stage-toggle-qr">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="5" height="5" x="3" y="3" rx="1"></rect><rect width="5" height="5" x="16" y="3" rx="1"></rect><rect width="5" height="5" x="3" y="16" rx="1"></rect><path d="M21 16h-3a2 2 0 0 0-2 2v3"></path><path d="M21 21v.01"></path><path d="M12 7v3a2 2 0 0 1-2 2H7"></path><path d="M3 12h.01"></path><path d="M12 3h.01"></path><path d="M12 16v.01"></path><path d="M16 12h1"></path><path d="M21 12v.01"></path><path d="M12 21v-1"></path></svg>
+            <span id="lbl-stage-qr">Ocultar QR</span>
+          </button>
+
+          <button type="button" class="tv-btn tv-btn-subtle" data-focusable="true" data-action="stage-exit">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" x2="9" y1="12" y2="12"></line></svg>
+            <span>Sala</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- OVERLAY: BETWEEN-SONGS COUNTDOWN -->
+      <div id="tv-countdown" class="tv-countdown hidden">
+        <div class="tv-countdown-box">
+          <span class="tv-kicker mono">SIGUIENTE EN ESCENARIO</span>
+          <div class="tv-countdown-num mono" id="tv-countdown-num">5</div>
+          <div class="tv-countdown-singer" id="tv-countdown-singer">Cantante</div>
+          <div class="tv-countdown-song" id="tv-countdown-song">Título</div>
+          <button type="button" class="tv-btn tv-btn-primary tv-btn-lg" id="btn-skip-countdown" data-focusable="true" data-action="skip-countdown">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 3 20 12 6 21 6 3"></polygon></svg>
+            <span>Comenzar ahora</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- OVERLAY: QUEUE & MODERATION DRAWER -->
+      <div id="tv-drawer-backdrop" class="tv-drawer-backdrop hidden">
+        <aside class="tv-drawer" id="tv-drawer">
+          <div class="tv-drawer-head">
+            <div>
+              <span class="tv-kicker mono">CONTROL DE COLA</span>
+              <h2 id="tv-drawer-title">Cola de canciones</h2>
+            </div>
+            <button type="button" class="tv-btn tv-btn-sm" id="btn-close-drawer" data-focusable="true" data-action="close-drawer">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" x2="6" y1="6" y2="18"></line><line x1="6" x2="18" y1="6" y2="18"></line></svg>
+              <span>Cerrar</span>
+            </button>
+          </div>
+          <div class="tv-drawer-body" id="tv-drawer-body"></div>
+        </aside>
+      </div>
+
+      <!-- TOAST NOTIFICATION -->
+      <div id="tv-toast" class="tv-toast hidden" role="status" aria-live="polite"></div>
+    </div>
+
+    <script src="/tv/qrcode.min.js"></script>
+    <script src="/tv/tv.js"></script>
+  </body>
+</html>

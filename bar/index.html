@@ -321,6 +321,15 @@
 
     <script>
       var KANTORA_CLOUD_PORTAL_URL = "https://pbixrjtyjzhgmgjsagdm.supabase.co/functions/v1/bar-portal";
+      var KANTORA_TV_PORTAL_URL = "https://pbixrjtyjzhgmgjsagdm.supabase.co/functions/v1/tv-portal";
+
+      function isTvRoomCode(code) {
+        return /^tv-[a-z0-9]{4,10}$/.test(String(code || "").trim().toLowerCase());
+      }
+
+      function getPortalUrlForCode(code) {
+        return isTvRoomCode(code) ? KANTORA_TV_PORTAL_URL : KANTORA_CLOUD_PORTAL_URL;
+      }
 
       (function () {
         var params = new URLSearchParams(window.location.search);
@@ -532,13 +541,13 @@
 
           viewBox.innerHTML =
             '<div class="bar-card">' +
-            '  <span class="bar-label mono">Kantora Home · Control Remoto</span>' +
+            '  <span class="bar-label mono">Kantora · Control Remoto</span>' +
             '  <div class="bar-now-song">Conecta tu celular a Kantora</div>' +
             '  <p class="bar-now-meta">' +
-            "    Abre el botón <strong>Remoto</strong> en Kantora e ingresa el <strong>código de sala</strong> y el <strong>PIN de 4 dígitos</strong> (funciona con Wi-Fi, 4G y 5G)." +
+            "    Ingresa el <strong>código de sala</strong> y el <strong>PIN de 4 dígitos</strong> que aparecen en Kantora TV o Kantora Home (funciona con Wi-Fi, 4G y 5G)." +
             "  </p>" +
             '  <form id="home-connect-form" style="display:flex;flex-direction:column;gap:10px;margin-top:6px;">' +
-            '    <input class="bar-input" id="home-host" required autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Código de sala (ej. h-k7m3p9)" value="' + esc(savedTarget) + '" />' +
+            '    <input class="bar-input" id="home-host" required autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Código de sala (ej. tv-k7m3p9 o h-k7m3p9)" value="' + esc(savedTarget) + '" />' +
             '    <input class="bar-input" id="home-pin" required maxlength="6" inputmode="numeric" autocomplete="off" placeholder="PIN de 4 dígitos" value="' + esc(savedPin) + '" />' +
             '    <button type="submit" id="home-connect-btn" class="btn btn-primary btn-md" style="width:100%;">Conectar y pedir canciones</button>' +
             '    <p id="home-connect-err" class="bar-now-meta" style="color:#fb7185;display:none;"></p>' +
@@ -609,8 +618,9 @@
                 submitBtn.textContent = "Conectando a " + codeToTry + "...";
                 statusPillEl.textContent = "Verificando...";
 
-                function tryCloudCode(candidateCode, allowPrefixRetry) {
-                  fetch(KANTORA_CLOUD_PORTAL_URL, {
+                function tryCloudCode(candidates, idx) {
+                  var candidateCode = candidates[idx];
+                  fetch(getPortalUrlForCode(candidateCode), {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({
@@ -623,8 +633,8 @@
                       return r.json().then(function (data) { return { status: r.status, data: data }; });
                     })
                     .then(function (res) {
-                      if (!res.data.ok && res.status === 404 && allowPrefixRetry && candidateCode.indexOf("-") === -1 && /^[a-z0-9]{4,10}$/.test(candidateCode)) {
-                        tryCloudCode("h-" + candidateCode, false);
+                      if (!res.data.ok && res.status === 404 && idx + 1 < candidates.length) {
+                        tryCloudCode(candidates, idx + 1);
                         return;
                       }
                       if (!res.data.ok) {
@@ -653,7 +663,12 @@
                     });
                 }
 
-                tryCloudCode(codeToTry, true);
+                var candidateList = [codeToTry];
+                if (codeToTry.indexOf("-") === -1 && /^[a-z0-9]{4,10}$/.test(codeToTry)) {
+                  candidateList.push("tv-" + codeToTry);
+                  candidateList.push("h-" + codeToTry);
+                }
+                tryCloudCode(candidateList, 0);
                 return;
               }
 
@@ -701,12 +716,19 @@
           return;
         }
 
-        // ─── Kantora Cloud Live Portal (Home & Venue · Wi-Fi / 4G / 5G) ─────
+        // ─── Kantora Cloud Live Portal (TV, Home & Venue · Wi-Fi / 4G / 5G) ─────
+        var ACTIVE_PORTAL_URL = getPortalUrlForCode(rawCode);
         var state = {
           session: null,
           verified: false,
           verifyingPin: false,
           pinError: "",
+          role: "guest", // "guest" | "host" (Kantora TV Host Control)
+          hostPin: "",
+          hostBusy: false,
+          showHostUnlock: false,
+          hostUnlockError: "",
+          searchMode: "karaoke", // "karaoke" | "all" (Kantora TV)
           tab: "pedir",
           query: "",
           searching: false,
@@ -722,6 +744,13 @@
           notice: null, // { text, isError }
         };
 
+        function isTvSession() {
+          return Boolean(
+            (state.session && state.session.edition === "tv") ||
+            isTvRoomCode(rawCode)
+          );
+        }
+
         function isHomeSession() {
           return Boolean(
             (state.session && state.session.edition === "home") ||
@@ -731,9 +760,61 @@
 
         try {
           if (!state.pin) state.pin = localStorage.getItem("kantora_bar_pin_" + rawCode) || "";
+          state.hostPin = localStorage.getItem("kantora_tv_host_pin_" + rawCode) || "";
           state.singer = localStorage.getItem("kantora_remote_singer") || "";
           state.table = localStorage.getItem("kantora_remote_table") || "";
         } catch (e) {}
+
+        function runTvHostAction(op, extra) {
+          if (!isTvSession() || !state.hostPin || state.hostBusy) return;
+          state.hostBusy = true;
+          renderMainView();
+          fetch(ACTIVE_PORTAL_URL, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(
+              Object.assign(
+                {
+                  action: "host_action",
+                  code: rawCode,
+                  hostPin: state.hostPin,
+                  op: op,
+                },
+                extra || {}
+              )
+            ),
+          })
+            .then(function (r) { return r.json(); })
+            .then(function (res) {
+              state.hostBusy = false;
+              if (res.ok) {
+                state.session = Object.assign({}, state.session || {}, res);
+                var opLabels = {
+                  toggle: "Play / Pausa enviado a la TV",
+                  restart: "Canción reiniciada en la TV",
+                  next: "Pasando a la siguiente canción",
+                  toggle_qr: "Visibilidad de QR alternada en la TV",
+                  stop_stage: "TV devuelta a la pantalla de sala",
+                  approve: "Pedido aprobado",
+                  reject: "Pedido rechazado",
+                  remove_item: "Canción quitada de la cola",
+                  play_item: "Reproduciendo ahora en la TV",
+                  set_config: "Configuración de sala actualizada",
+                };
+                state.notice = { text: opLabels[op] || "Acción enviada a la TV.", isError: false };
+              } else {
+                state.notice = { text: res.error || "No se pudo ejecutar la acción en la TV.", isError: true };
+              }
+              renderLiveHeader();
+              renderMainView();
+            })
+            .catch(function () {
+              state.hostBusy = false;
+              state.notice = { text: "Error de conexión con la TV.", isError: true };
+              renderLiveHeader();
+              renderMainView();
+            });
+        }
 
         function renderLiveHeader() {
           var s = state.session;
@@ -742,23 +823,34 @@
             return;
           }
           var queue = Array.isArray(s.queue_snapshot) ? s.queue_snapshot : [];
+          var pendingCount = Array.isArray(s.pending_snapshot) ? s.pending_snapshot.length : Number(s.pending_count || 0);
+          var tvMode = isTvSession();
           var html = "";
           if (s.now_playing && s.now_playing.title) {
             html +=
               '<div class="bar-card">' +
               '  <span class="bar-label mono">En escenario</span>' +
-              '  <div class="bar-now-song">' + esc(s.now_playing.title) + "</div>" +
+              '  <div class="bar-now-song">' + esc(s.now_playing.parsed_title || s.now_playing.title) + "</div>" +
               '  <div class="bar-now-meta">' + esc(s.now_playing.singer || "Cantando ahora") + (s.now_playing.table ? " · Mesa " + esc(s.now_playing.table) : "") + "</div>" +
               "</div>";
           }
           if (state.notice) {
             html += '<div class="bar-notice ' + (state.notice.isError ? "err" : "") + '">' + esc(state.notice.text) + "</div>";
           }
-          html +=
-            '<div class="bar-tabs">' +
-            '  <button type="button" class="bar-tab ' + (state.tab === "pedir" ? "active" : "") + '" data-tab="pedir">Pedir canción</button>' +
-            '  <button type="button" class="bar-tab ' + (state.tab === "cola" ? "active" : "") + '" data-tab="cola">Cola (' + queue.length + ")</button>" +
-            "</div>";
+          if (tvMode) {
+            html +=
+              '<div class="bar-tabs" style="grid-template-columns:1fr 1fr 1fr;">' +
+              '  <button type="button" class="bar-tab ' + (state.tab === "pedir" ? "active" : "") + '" data-tab="pedir">Pedir</button>' +
+              '  <button type="button" class="bar-tab ' + (state.tab === "cola" ? "active" : "") + '" data-tab="cola">Cola (' + queue.length + ")</button>" +
+              '  <button type="button" class="bar-tab ' + (state.tab === "control" ? "active" : "") + '" data-tab="control">Control TV' + (state.role === "host" && pendingCount > 0 ? " (" + pendingCount + ")" : "") + "</button>" +
+              "</div>";
+          } else {
+            html +=
+              '<div class="bar-tabs">' +
+              '  <button type="button" class="bar-tab ' + (state.tab === "pedir" ? "active" : "") + '" data-tab="pedir">Pedir canción</button>' +
+              '  <button type="button" class="bar-tab ' + (state.tab === "cola" ? "active" : "") + '" data-tab="cola">Cola (' + queue.length + ")</button>" +
+              "</div>";
+          }
 
           liveBox.innerHTML = html;
           liveBox.querySelectorAll("[data-tab]").forEach(function (btn) {
@@ -774,13 +866,18 @@
 
         function renderPinGate() {
           var s = state.session;
+          var tvMode = isTvSession();
           var homeMode = isHomeSession();
           viewBox.innerHTML =
             '<div class="bar-card">' +
-            '  <span class="bar-label mono">' + (homeMode ? "Kantora Home · Control Remoto" : "Acceso de Mesas") + "</span>" +
-            '  <div class="bar-now-song">' + esc((s && s.venue_name) || (homeMode ? "Kantora" : rawCode)) + "</div>" +
+            '  <span class="bar-label mono">' +
+            (tvMode ? "Kantora TV · Control Remoto" : homeMode ? "Kantora Home · Control Remoto" : "Acceso de Mesas") +
+            "</span>" +
+            '  <div class="bar-now-song">' + esc((s && s.venue_name) || (tvMode ? "Kantora TV" : homeMode ? "Kantora" : rawCode)) + "</div>" +
             '  <p class="bar-now-meta">' +
-            (homeMode
+            (tvMode
+              ? "Ingresa el PIN de 4 dígitos que aparece en la TV (o el PIN de Anfitrión para controlar la TV desde tu celular)."
+              : homeMode
               ? "Ingresa el PIN de 4 dígitos que aparece en Kantora para pedir canciones."
               : "Ingresa el PIN de 4 dígitos que aparece en la pantalla TV del local para pedir canciones.") +
             "</p>" +
@@ -801,6 +898,135 @@
           }
         }
 
+        function renderTvControlView() {
+          var s = state.session || {};
+          if (state.role !== "host") {
+            viewBox.innerHTML =
+              '<div class="bar-card">' +
+              '  <span class="bar-label mono">Control de Anfitrión</span>' +
+              '  <div class="bar-now-song">Controla la TV desde tu celular</div>' +
+              '  <p class="bar-now-meta">Ingresa el <strong>PIN de Anfitrión</strong> (4 dígitos) que aparece en la pantalla principal de Kantora TV para pausar, saltar canciones y moderar la cola.</p>' +
+              '  <form id="tv-host-unlock-form" style="display:flex;flex-direction:column;gap:10px;margin-top:6px;">' +
+              '    <input class="bar-input" id="tv-host-pin-input" required maxlength="6" inputmode="numeric" placeholder="PIN de Anfitrión (4 dígitos)" value="' + esc(state.hostPin) + '" />' +
+              '    <button type="submit" class="btn btn-primary btn-md" style="width:100%;">Desbloquear Control TV</button>' +
+              (state.hostUnlockError ? '    <p class="bar-now-meta" style="color:#fb7185;">' + esc(state.hostUnlockError) + "</p>" : "") +
+              "  </form>" +
+              "</div>";
+
+            var unlockForm = document.getElementById("tv-host-unlock-form");
+            if (unlockForm) {
+              unlockForm.addEventListener("submit", function (e) {
+                e.preventDefault();
+                var hp = document.getElementById("tv-host-pin-input").value.trim();
+                if (!hp) return;
+                state.hostUnlockError = "";
+                fetch(ACTIVE_PORTAL_URL, {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ action: "verify_pin", code: rawCode, pin: hp }),
+                })
+                  .then(function (r) { return r.json(); })
+                  .then(function (data) {
+                    if (!data.ok || data.role !== "host") {
+                      state.hostUnlockError = data.ok ? "Ese es el PIN de invitados. Ingresa el PIN de Anfitrión que aparece en la TV." : (data.error || "PIN de anfitrión incorrecto.");
+                      renderTvControlView();
+                      return;
+                    }
+                    state.role = "host";
+                    state.hostPin = hp;
+                    state.session = Object.assign({}, state.session || {}, data);
+                    try { localStorage.setItem("kantora_tv_host_pin_" + rawCode, hp); } catch (err) {}
+                    renderLiveHeader();
+                    renderTvControlView();
+                  })
+                  .catch(function () {
+                    state.hostUnlockError = "Error de conexión.";
+                    renderTvControlView();
+                  });
+              });
+            }
+            return;
+          }
+
+          var queue = Array.isArray(s.queue_snapshot) ? s.queue_snapshot : [];
+          var pending = Array.isArray(s.pending_snapshot) ? s.pending_snapshot : [];
+          var dis = state.hostBusy ? "disabled" : "";
+          var html =
+            '<div class="bar-card">' +
+            '  <span class="bar-label mono">Reproducción en TV</span>' +
+            '  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px;">' +
+            '    <button type="button" class="btn btn-primary btn-md" data-host-op="toggle" ' + dis + '>' + (s.playback_state === "paused" ? "Reproducir" : "Pausar / Play") + "</button>" +
+            '    <button type="button" class="btn btn-ghost btn-md" data-host-op="next" ' + dis + '>Siguiente</button>' +
+            '    <button type="button" class="btn btn-ghost btn-md" data-host-op="restart" ' + dis + '>Reiniciar tema</button>' +
+            '    <button type="button" class="btn btn-ghost btn-md" data-host-op="toggle_qr" ' + dis + '>Mostrar/Ocultar QR</button>' +
+            "  </div>" +
+            '  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px;">' +
+            '    <button type="button" class="btn btn-ghost btn-sm" data-host-cfg="fair" ' + dis + '>Cola Justa: ' + (s.fair_queue ? "ON" : "OFF") + "</button>" +
+            '    <button type="button" class="btn btn-ghost btn-sm" data-host-cfg="approval" ' + dis + '>Aprobación: ' + (s.require_approval ? "ON" : "OFF") + "</button>" +
+            "  </div>" +
+            (s.now_playing ? '  <button type="button" class="btn btn-ghost btn-sm" style="margin-top:4px;width:100%;" data-host-op="stop_stage" ' + dis + '>Volver TV a pantalla de sala</button>' : "") +
+            "</div>";
+
+          if (pending.length > 0) {
+            html += '<span class="bar-label mono">Pendientes de aprobación (' + pending.length + ')</span><div class="bar-list" style="margin-top:0;">';
+            for (var p = 0; p < pending.length; p++) {
+              var pi = pending[p];
+              html +=
+                '<div class="bar-row" style="cursor:default;">' +
+                '  <div class="bar-row-meta">' +
+                '    <div class="bar-row-title">' + esc(pi.parsed_title || pi.title) + "</div>" +
+                '    <div class="bar-row-sub">' + esc(pi.singer || "Invitado") + "</div>" +
+                "  </div>" +
+                '  <div style="display:flex;gap:6px;flex-shrink:0;">' +
+                '    <button type="button" class="btn btn-primary btn-sm" data-host-item="approve" data-id="' + esc(pi.id) + '" ' + dis + '>OK</button>' +
+                '    <button type="button" class="btn btn-ghost btn-sm" data-host-item="reject" data-id="' + esc(pi.id) + '" ' + dis + '>No</button>' +
+                "  </div>" +
+                "</div>";
+            }
+            html += "</div>";
+          }
+
+          if (queue.length > 0) {
+            html += '<span class="bar-label mono">Administrar cola (' + queue.length + ')</span><div class="bar-list" style="margin-top:0;">';
+            for (var q = 0; q < queue.length; q++) {
+              var qi = queue[q];
+              html +=
+                '<div class="bar-row" style="cursor:default;">' +
+                '  <span class="mono" style="color:var(--ink-dim);min-width:22px;">#' + (q + 1) + "</span>" +
+                '  <div class="bar-row-meta">' +
+                '    <div class="bar-row-title">' + esc(qi.parsed_title || qi.title) + "</div>" +
+                '    <div class="bar-row-sub">' + esc(qi.singer || "Invitado") + "</div>" +
+                "  </div>" +
+                '  <div style="display:flex;gap:6px;flex-shrink:0;">' +
+                '    <button type="button" class="btn btn-primary btn-sm" data-host-item="play_item" data-id="' + esc(qi.id) + '" ' + dis + '>Ya</button>' +
+                '    <button type="button" class="btn btn-ghost btn-sm" data-host-item="remove_item" data-id="' + esc(qi.id) + '" ' + dis + '>Quitar</button>' +
+                "  </div>" +
+                "</div>";
+            }
+            html += "</div>";
+          }
+
+          viewBox.innerHTML = html;
+
+          viewBox.querySelectorAll("[data-host-op]").forEach(function (b) {
+            b.addEventListener("click", function () {
+              runTvHostAction(b.getAttribute("data-host-op"));
+            });
+          });
+          viewBox.querySelectorAll("[data-host-cfg]").forEach(function (b) {
+            b.addEventListener("click", function () {
+              var which = b.getAttribute("data-host-cfg");
+              if (which === "fair") runTvHostAction("set_config", { fairQueue: !s.fair_queue });
+              if (which === "approval") runTvHostAction("set_config", { requireApproval: !s.require_approval });
+            });
+          });
+          viewBox.querySelectorAll("[data-host-item]").forEach(function (b) {
+            b.addEventListener("click", function () {
+              runTvHostAction(b.getAttribute("data-host-item"), { itemId: b.getAttribute("data-id") });
+            });
+          });
+        }
+
         function renderMainView() {
           if (!state.session) return;
           if (!state.verified) {
@@ -811,6 +1037,12 @@
           var s = state.session;
           var queue = Array.isArray(s.queue_snapshot) ? s.queue_snapshot : [];
           var recent = Array.isArray(s.catalog_snapshot) ? s.catalog_snapshot : [];
+          var tvMode = isTvSession();
+
+          if (tvMode && state.tab === "control") {
+            renderTvControlView();
+            return;
+          }
 
           if (state.tab === "cola") {
             if (queue.length === 0) {
@@ -824,7 +1056,7 @@
                 '<div class="bar-row" style="cursor:default;">' +
                 '  <span class="mono" style="color:var(--ink-dim);min-width:24px;">#' + (j + 1) + "</span>" +
                 '  <div class="bar-row-meta">' +
-                '    <div class="bar-row-title">' + esc(qi.title) + "</div>" +
+                '    <div class="bar-row-title">' + esc(qi.parsed_title || qi.title) + "</div>" +
                 '    <div class="bar-row-sub">' + esc(qi.singer || "Anónimo") + (qi.table ? " · Mesa " + esc(qi.table) : "") + (qi.withKaraoke ? " · Karaoke Full" : "") + "</div>" +
                 "  </div>" +
                 "</div>";
@@ -837,9 +1069,19 @@
           // Tab "pedir": real live search bar + results with thumbnails
           var html =
             '<form id="bar-search-form" class="bar-search-form">' +
-            '  <input id="bar-search-input" class="bar-input" type="search" enterkeyhint="search" placeholder="Busca artista o canción..." value="' + esc(state.query) + '" />' +
+            '  <input id="bar-search-input" class="bar-input" type="search" enterkeyhint="search" placeholder="' +
+            (tvMode ? "Busca canción karaoke o pega link de YouTube..." : "Busca artista o canción...") +
+            '" value="' + esc(state.query) + '" />' +
             '  <button type="submit" class="bar-search-btn" ' + (state.searching ? "disabled" : "") + '>' + (state.searching ? "..." : "Buscar") + "</button>" +
             "</form>";
+
+          if (tvMode) {
+            html +=
+              '<div style="display:flex;gap:8px;">' +
+              '  <button type="button" class="bar-tab ' + (state.searchMode === "karaoke" ? "active" : "") + '" style="flex:1;height:34px;font-size:0.78rem;" data-smode="karaoke">Pistas Karaoke</button>' +
+              '  <button type="button" class="bar-tab ' + (state.searchMode === "all" ? "active" : "") + '" style="flex:1;height:34px;font-size:0.78rem;" data-smode="all">Video / Letra</button>' +
+              "</div>";
+          }
 
           if (state.searching) {
             html += '<p class="bar-empty">Buscando canciones en vivo...</p>';
@@ -897,6 +1139,19 @@
             });
           }
 
+          viewBox.querySelectorAll("[data-smode]").forEach(function (btn) {
+            btn.addEventListener("click", function () {
+              var m = btn.getAttribute("data-smode");
+              if (m === state.searchMode) return;
+              state.searchMode = m;
+              if (state.query.trim().length >= 2) {
+                runCloudSearch(state.query);
+              } else {
+                renderMainView();
+              }
+            });
+          });
+
           viewBox.querySelectorAll("[data-ridx]").forEach(function (row) {
             row.addEventListener("click", function () {
               state.selectedSong = state.searchResults[Number(row.getAttribute("data-ridx"))];
@@ -919,14 +1174,15 @@
           }
           var song = state.selectedSong;
           var homeMode = isHomeSession();
+          var tvMode = isTvSession();
           modalBox.innerHTML =
             '<div class="bar-modal-bg" id="bar-modal-bg">' +
             '  <form class="bar-modal" id="bar-req-form">' +
             '    <div class="bar-now-song">' + esc(song.parsed_title || song.title) + "</div>" +
             '    <p class="bar-now-meta">' + esc(song.parsed_artist || song.channel || "") + (song.duration_str ? " · " + esc(song.duration_str) : "") + "</p>" +
             '    <input class="bar-input" id="f-singer" required maxlength="30" placeholder="Tu nombre" value="' + esc(state.singer) + '" />' +
-            (homeMode ? "" : '    <input class="bar-input" id="f-table" maxlength="16" placeholder="Número de mesa (ej. 7)" value="' + esc(state.table) + '" />') +
-            '    <label class="bar-check"><input type="checkbox" id="f-karaoke" ' + (state.withKaraoke ? "checked" : "") + " /><span>Preparar modo Karaoke Full</span></label>" +
+            (homeMode || tvMode ? "" : '    <input class="bar-input" id="f-table" maxlength="16" placeholder="Número de mesa (ej. 7)" value="' + esc(state.table) + '" />') +
+            (tvMode ? "" : '    <label class="bar-check"><input type="checkbox" id="f-karaoke" ' + (state.withKaraoke ? "checked" : "") + " /><span>Preparar modo Karaoke Full</span></label>") +
             '    <div style="display:flex;gap:8px;margin-top:4px;">' +
             '      <button type="button" class="btn btn-ghost btn-md" id="f-cancel" style="flex:1;" ' + (state.submitting ? "disabled" : "") + '>Cancelar</button>' +
             '      <button type="submit" class="btn btn-primary btn-md" style="flex:1;" ' + (state.submitting ? "disabled" : "") + '>' + (state.submitting ? "Enviando..." : "Enviar pedido") + "</button>" +
@@ -962,7 +1218,8 @@
               state.singer = document.getElementById("f-singer").value.trim();
               var tableEl = document.getElementById("f-table");
               state.table = tableEl ? tableEl.value.trim() : "";
-              state.withKaraoke = document.getElementById("f-karaoke").checked;
+              var karaokeEl = document.getElementById("f-karaoke");
+              state.withKaraoke = karaokeEl ? karaokeEl.checked : false;
               renderModal();
 
               try {
@@ -970,13 +1227,13 @@
                 localStorage.setItem("kantora_remote_table", state.table);
               } catch (err) {}
 
-              fetch(KANTORA_CLOUD_PORTAL_URL, {
+              fetch(ACTIVE_PORTAL_URL, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
                   action: "request",
                   code: rawCode,
-                  pin: state.pin,
+                  pin: state.role === "host" && state.hostPin ? state.hostPin : state.pin,
                   singer: state.singer,
                   table: state.table,
                   withKaraoke: state.withKaraoke,
@@ -1028,14 +1285,15 @@
           state.hasSearched = true;
           renderMainView();
 
-          fetch(KANTORA_CLOUD_PORTAL_URL, {
+          fetch(ACTIVE_PORTAL_URL, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
               action: "search",
               code: rawCode,
-              pin: state.pin,
+              pin: state.role === "host" && state.hostPin ? state.hostPin : state.pin,
               query: clean,
+              mode: state.searchMode,
             }),
           })
             .then(function (r) { return r.json(); })
@@ -1070,7 +1328,7 @@
           state.pinError = "";
           renderPinGate();
 
-          fetch(KANTORA_CLOUD_PORTAL_URL, {
+          fetch(ACTIVE_PORTAL_URL, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
@@ -1091,6 +1349,11 @@
               state.pin = clean;
               state.verified = true;
               state.pinError = "";
+              if (data.role === "host") {
+                state.role = "host";
+                state.hostPin = clean;
+                try { localStorage.setItem("kantora_tv_host_pin_" + rawCode, clean); } catch (e) {}
+              }
               state.session = Object.assign({}, state.session || {}, data);
               try { localStorage.setItem("kantora_bar_pin_" + rawCode, clean); } catch (e) {}
               venueNameEl.textContent = state.session.venue_name || rawCode;
@@ -1100,23 +1363,31 @@
             })
             .catch(function () {
               state.verifyingPin = false;
-              state.pinError = "Error de conexión con el servidor del local.";
+              state.pinError = "Error de conexión con el servidor.";
               renderPinGate();
             });
         }
 
         function fetchSession(isInitial) {
-          return fetch(KANTORA_CLOUD_PORTAL_URL + "?code=" + encodeURIComponent(rawCode))
-            .then(function (r) { return r.json(); })
+          var reqPromise =
+            !isInitial && isTvSession() && state.role === "host" && state.hostPin
+              ? fetch(ACTIVE_PORTAL_URL, {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ action: "verify_pin", code: rawCode, pin: state.hostPin }),
+                }).then(function (r) { return r.json(); })
+              : fetch(ACTIVE_PORTAL_URL + "?code=" + encodeURIComponent(rawCode)).then(function (r) { return r.json(); });
+
+          return reqPromise
             .then(function (data) {
               if (!data.ok) {
                 statusPillEl.textContent = "Sin conexión";
                 if (isInitial) {
                   viewBox.innerHTML =
                     '<div class="bar-card">' +
-                    '  <div class="bar-now-song">' + esc(data.error || (isHomeSession() ? "Sala no disponible" : "Local no disponible")) + "</div>" +
-                    (isHomeSession()
-                      ? '  <p class="bar-now-meta">Verifica que <strong>Remoto</strong> esté activado en Kantora o ingresa otro código de sala.</p>' +
+                    '  <div class="bar-now-song">' + esc(data.error || (isHomeSession() || isTvSession() ? "Sala no disponible" : "Local no disponible")) + "</div>" +
+                    (isHomeSession() || isTvSession()
+                      ? '  <p class="bar-now-meta">Verifica el código de sala en pantalla o ingresa otro código.</p>' +
                         '  <a href="/bar/remote" class="btn btn-primary btn-md" style="width:100%;margin-top:4px;">Ingresar código de sala</a>'
                       : "") +
                     "</div>";
@@ -1136,9 +1407,9 @@
                 return;
               }
 
-              // Background poll ONLY updates header/now-playing/queue tab cleanly — NEVER touches search or modal!
+              // Background poll ONLY updates header/queue/control tabs cleanly — NEVER touches search or modal!
               renderLiveHeader();
-              if (state.verified && state.tab === "cola") {
+              if (state.verified && (state.tab === "cola" || state.tab === "control")) {
                 renderMainView();
               }
             })
