@@ -451,10 +451,10 @@ async function hydrateLatestRelease() {
 
     // 1. Windows card (strictly v*)
     let winDownloadUrl = DOWNLOADS_FALLBACK
-    let winTag = 'v1.0.9'
-    let winSizeText = '~75 MB'
+    let winTag = 'v2.0.0'
+    let winSizeText = '~78 MB'
     if (winRelease) {
-      winTag = winRelease.tag_name || winRelease.name || 'v1.0.9'
+      winTag = winRelease.tag_name || winRelease.name || 'v2.0.0'
       const asset = pickWinAsset(winRelease)
       winDownloadUrl = asset?.browser_download_url || DOWNLOADS_FALLBACK
       winSizeText = asset ? formatBytes(asset.size) : '~75 MB'
