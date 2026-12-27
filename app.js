@@ -555,7 +555,7 @@ async function hydrateLatestRelease() {
       if (heroVersion) heroVersion.textContent = macTag
       if (heroPlatformMeta) heroPlatformMeta.textContent = 'macOS (M1–M4 & Intel) · Releases'
       if (heroSizePill) heroSizePill.textContent = `${macPrimarySize} · Setup automático`
-      if (heroLabel) heroLabel.textContent = `Descargar ${macTag.replace(/^mac-/i, '')} para macOS`
+      if (heroLabel) heroLabel.textContent = 'Descargar última versión'
       heroBtn.href = '#descargas'
       if (navBtn) navBtn.href = '#descargas'
     } else if (visitorOs === 'linux' && linuxRelease) {
@@ -563,7 +563,7 @@ async function hydrateLatestRelease() {
       if (heroVersion) heroVersion.textContent = linuxTag
       if (heroPlatformMeta) heroPlatformMeta.textContent = 'Linux (.deb & AppImage) · Releases'
       if (heroSizePill) heroSizePill.textContent = `${linuxPrimarySize} · Setup automático`
-      if (heroLabel) heroLabel.textContent = `Descargar ${linuxTag.replace(/^linux-/i, '')} para Linux`
+      if (heroLabel) heroLabel.textContent = 'Descargar última versión'
       heroBtn.href = '#descargas'
       if (navBtn) navBtn.href = '#descargas'
     } else {
@@ -577,7 +577,7 @@ async function hydrateLatestRelease() {
           platforms.length > 1 ? `${platforms.join(' · ')} · Releases` : 'Windows 10/11 · Releases'
       }
       if (heroSizePill) heroSizePill.textContent = `${winSizeText} · Setup automático`
-      if (heroLabel) heroLabel.textContent = `Descargar ${winTag} para Windows`
+      if (heroLabel) heroLabel.textContent = 'Descargar última versión'
       heroBtn.href = winDownloadUrl
       if (navBtn) navBtn.href = winDownloadUrl
     }
