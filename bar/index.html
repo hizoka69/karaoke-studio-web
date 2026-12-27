@@ -491,23 +491,54 @@
         // Dedicated interactive connector screen for Kantora Home (/bar/remote)
         if (isHomeRemote) {
           venueNameEl.textContent = "Kantora Remoto";
-          statusPillEl.textContent = "Wi-Fi Casa";
-          var savedHost = "";
+          statusPillEl.textContent = "Wi-Fi / 4G / 5G";
+          var savedTarget = "";
           var savedPin = pinFromUrl;
           try {
-            savedHost = localStorage.getItem("kantora_home_host") || "";
+            savedTarget = localStorage.getItem("kantora_home_room_code") || "";
             if (!savedPin) savedPin = localStorage.getItem("kantora_home_pin") || "";
           } catch (e) {}
+
+          function parseRoomOrLanInput(rawValue, rawPin) {
+            var text = String(rawValue || "").replace(/[\u200B-\u200D\uFEFF]/g, "").trim();
+            var pin = String(rawPin || "").replace(/\s+/g, "").trim();
+
+            // Full Kantora cloud link: https://kantora.hizoka.cl/bar/h-xxxxxx?pin=1234
+            if (/\/bar\/([a-z0-9-]+)/i.test(text) && text.indexOf("host=") === -1) {
+              try {
+                var u = new URL(/^https?:\/\//i.test(text) ? text : "https://" + text);
+                var mPath = u.pathname.match(/\/bar\/([a-z0-9-]+)/i);
+                var qPin = (u.searchParams.get("pin") || "").trim();
+                if (qPin && !pin) pin = qPin;
+                if (mPath && mPath[1] && mPath[1].toLowerCase() !== "remote") {
+                  return { kind: "cloud", code: mPath[1].toLowerCase(), pin: pin };
+                }
+              } catch (err) {}
+            }
+
+            // Legacy LAN IPv4 fallback (for older v2.0.0 installs or offline Wi-Fi mode)
+            var lanParsed = parseHomeConnectInput(text, pin, "3000");
+            if (lanParsed) {
+              return { kind: "lan", parsed: lanParsed };
+            }
+
+            // Cloud room code (e.g. h-k7m3p9, k7m3p9, or venue slug)
+            var cleanCode = text.toLowerCase().replace(/[^a-z0-9-]/g, "");
+            if (cleanCode.length >= 3 && cleanCode.length <= 32 && cleanCode !== "remote") {
+              return { kind: "cloud", code: cleanCode, pin: pin };
+            }
+            return null;
+          }
 
           viewBox.innerHTML =
             '<div class="bar-card">' +
             '  <span class="bar-label mono">Kantora Home · Control Remoto</span>' +
-            '  <div class="bar-now-song">Conecta tu celular a la cola de tu PC</div>' +
+            '  <div class="bar-now-song">Conecta tu celular a Kantora</div>' +
             '  <p class="bar-now-meta">' +
-            "    Asegúrate de estar en el mismo Wi-Fi, abre el botón <strong>Remoto</strong> en Kantora Home e ingresa la IP y el PIN de 4 dígitos (o escanea el QR)." +
+            "    Abre el botón <strong>Remoto</strong> en Kantora e ingresa el <strong>código de sala</strong> y el <strong>PIN de 4 dígitos</strong> (funciona con Wi-Fi, 4G y 5G)." +
             "  </p>" +
             '  <form id="home-connect-form" style="display:flex;flex-direction:column;gap:10px;margin-top:6px;">' +
-            '    <input class="bar-input" id="home-host" required autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="IP de tu PC (ej. 192.168.1.10)" value="' + esc(savedHost) + '" />' +
+            '    <input class="bar-input" id="home-host" required autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Código de sala (ej. h-k7m3p9)" value="' + esc(savedTarget) + '" />' +
             '    <input class="bar-input" id="home-pin" required maxlength="6" inputmode="numeric" autocomplete="off" placeholder="PIN de 4 dígitos" value="' + esc(savedPin) + '" />' +
             '    <button type="submit" id="home-connect-btn" class="btn btn-primary btn-md" style="width:100%;">Conectar y pedir canciones</button>' +
             '    <p id="home-connect-err" class="bar-now-meta" style="color:#fb7185;display:none;"></p>' +
@@ -526,13 +557,14 @@
           if (hostFieldEl && pinFieldEl) {
             hostFieldEl.addEventListener("input", function () {
               var val = hostFieldEl.value || "";
-              if (val.indexOf("http") !== -1 || val.indexOf("host=") !== -1 || val.indexOf("pin=") !== -1) {
-                var quick = parseHomeConnectInput(val, pinFieldEl.value, "3000");
-                if (quick) {
-                  hostFieldEl.value = quick.hostInput;
-                  if (quick.pin && !pinFieldEl.value.trim()) {
-                    pinFieldEl.value = quick.pin;
-                  }
+              if (val.indexOf("http") !== -1 || val.indexOf("/bar/") !== -1 || val.indexOf("host=") !== -1 || val.indexOf("pin=") !== -1) {
+                var quick = parseRoomOrLanInput(val, pinFieldEl.value);
+                if (quick && quick.kind === "cloud") {
+                  hostFieldEl.value = quick.code;
+                  if (quick.pin && !pinFieldEl.value.trim()) pinFieldEl.value = quick.pin;
+                } else if (quick && quick.kind === "lan") {
+                  hostFieldEl.value = quick.parsed.hostInput;
+                  if (quick.parsed.pin && !pinFieldEl.value.trim()) pinFieldEl.value = quick.parsed.pin;
                 }
               }
             });
@@ -552,13 +584,81 @@
                 connectWatchdog = null;
               }
 
-              var parsed = parseHomeConnectInput(hostInputEl.value, pinInputEl.value, "3000");
-              if (!parsed) {
-                errEl.textContent = "Ingresa una IP local válida (ej. 192.168.1.10) o pega el enlace de Kantora Home.";
+              var resolved = parseRoomOrLanInput(hostInputEl.value, pinInputEl.value);
+              if (!resolved) {
+                errEl.textContent = "Ingresa el código de sala que aparece en Kantora (ej. h-k7m3p9).";
                 errEl.style.display = "block";
                 statusBox.innerHTML = "";
                 return;
               }
+
+              // Cloud room connection (stays 100% on https://kantora.hizoka.cl/bar/<code>, works on Wi-Fi, 4G & 5G)
+              if (resolved.kind === "cloud") {
+                var codeToTry = resolved.code;
+                var pinToTry = resolved.pin;
+                if (!pinToTry) {
+                  errEl.textContent = "Ingresa el PIN de 4 dígitos que aparece en Kantora.";
+                  errEl.style.display = "block";
+                  statusBox.innerHTML = "";
+                  return;
+                }
+
+                errEl.style.display = "none";
+                statusBox.innerHTML = "";
+                submitBtn.disabled = true;
+                submitBtn.textContent = "Conectando a " + codeToTry + "...";
+                statusPillEl.textContent = "Verificando...";
+
+                function tryCloudCode(candidateCode, allowPrefixRetry) {
+                  fetch(KANTORA_CLOUD_PORTAL_URL, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                      action: "verify_pin",
+                      code: candidateCode,
+                      pin: pinToTry,
+                    }),
+                  })
+                    .then(function (r) {
+                      return r.json().then(function (data) { return { status: r.status, data: data }; });
+                    })
+                    .then(function (res) {
+                      if (!res.data.ok && res.status === 404 && allowPrefixRetry && candidateCode.indexOf("-") === -1 && /^[a-z0-9]{4,10}$/.test(candidateCode)) {
+                        tryCloudCode("h-" + candidateCode, false);
+                        return;
+                      }
+                      if (!res.data.ok) {
+                        submitBtn.disabled = false;
+                        submitBtn.textContent = "Conectar y pedir canciones";
+                        statusPillEl.textContent = "Wi-Fi / 4G / 5G";
+                        errEl.textContent = res.data.error || "No se pudo conectar. Revisa el código de sala y el PIN.";
+                        errEl.style.display = "block";
+                        return;
+                      }
+
+                      var finalCode = res.data.venue_code || candidateCode;
+                      try {
+                        localStorage.setItem("kantora_home_room_code", finalCode);
+                        localStorage.setItem("kantora_home_pin", pinToTry);
+                        localStorage.setItem("kantora_bar_pin_" + finalCode, pinToTry);
+                      } catch (err) {}
+                      window.location.href = "/bar/" + encodeURIComponent(finalCode) + "?pin=" + encodeURIComponent(pinToTry);
+                    })
+                    .catch(function () {
+                      submitBtn.disabled = false;
+                      submitBtn.textContent = "Conectar y pedir canciones";
+                      statusPillEl.textContent = "Sin conexión";
+                      errEl.textContent = "Error de conexión con el servidor. Intenta nuevamente.";
+                      errEl.style.display = "block";
+                    });
+                }
+
+                tryCloudCode(codeToTry, true);
+                return;
+              }
+
+              // Legacy LAN IP fallback
+              var parsed = resolved.parsed;
               if (!parsed.pin) {
                 errEl.textContent = "Ingresa el PIN de 4 dígitos que aparece en Kantora Home.";
                 errEl.style.display = "block";
@@ -601,7 +701,7 @@
           return;
         }
 
-        // ─── Kantora Venue 4G/5G Live Cloud Portal ─────────────────────
+        // ─── Kantora Cloud Live Portal (Home & Venue · Wi-Fi / 4G / 5G) ─────
         var state = {
           session: null,
           verified: false,
@@ -621,6 +721,13 @@
           withKaraoke: true,
           notice: null, // { text, isError }
         };
+
+        function isHomeSession() {
+          return Boolean(
+            (state.session && state.session.edition === "home") ||
+            /^h-[a-z0-9]{4,10}$/.test(rawCode)
+          );
+        }
 
         try {
           if (!state.pin) state.pin = localStorage.getItem("kantora_bar_pin_" + rawCode) || "";
@@ -667,11 +774,16 @@
 
         function renderPinGate() {
           var s = state.session;
+          var homeMode = isHomeSession();
           viewBox.innerHTML =
             '<div class="bar-card">' +
-            '  <span class="bar-label mono">Acceso de Mesas</span>' +
-            '  <div class="bar-now-song">' + esc((s && s.venue_name) || rawCode) + "</div>" +
-            '  <p class="bar-now-meta">Ingresa el PIN de 4 dígitos que aparece en la pantalla TV del local para pedir canciones.</p>' +
+            '  <span class="bar-label mono">' + (homeMode ? "Kantora Home · Control Remoto" : "Acceso de Mesas") + "</span>" +
+            '  <div class="bar-now-song">' + esc((s && s.venue_name) || (homeMode ? "Kantora" : rawCode)) + "</div>" +
+            '  <p class="bar-now-meta">' +
+            (homeMode
+              ? "Ingresa el PIN de 4 dígitos que aparece en Kantora para pedir canciones."
+              : "Ingresa el PIN de 4 dígitos que aparece en la pantalla TV del local para pedir canciones.") +
+            "</p>" +
             '  <form id="bar-pin-form" style="display:flex;flex-direction:column;gap:10px;margin-top:6px;">' +
             '    <input class="bar-input" id="gate-pin" required maxlength="6" inputmode="numeric" placeholder="PIN (4 dígitos)" value="' + esc(state.pin) + '" />' +
             '    <button type="submit" class="btn btn-primary btn-md" style="width:100%;" ' + (state.verifyingPin ? "disabled" : "") + '>' + (state.verifyingPin ? "Verificando..." : "Entrar") + "</button>" +
@@ -751,7 +863,7 @@
           } else if (state.hasSearched) {
             html += '<p class="bar-empty">No se encontraron canciones para &ldquo;' + esc(state.query) + '&rdquo;. Prueba con otro término.</p>';
           } else if (recent.length > 0) {
-            html += '<span class="bar-label mono" style="margin-top:4px;">Recientes en este local</span><div class="bar-list" style="margin-top:0;">';
+            html += '<span class="bar-label mono" style="margin-top:4px;">' + (isHomeSession() ? "Recientes en esta sesión" : "Recientes en este local") + '</span><div class="bar-list" style="margin-top:0;">';
             for (var k = 0; k < Math.min(recent.length, 8); k++) {
               var rc = recent[k];
               html +=
@@ -806,13 +918,14 @@
             return;
           }
           var song = state.selectedSong;
+          var homeMode = isHomeSession();
           modalBox.innerHTML =
             '<div class="bar-modal-bg" id="bar-modal-bg">' +
             '  <form class="bar-modal" id="bar-req-form">' +
             '    <div class="bar-now-song">' + esc(song.parsed_title || song.title) + "</div>" +
             '    <p class="bar-now-meta">' + esc(song.parsed_artist || song.channel || "") + (song.duration_str ? " · " + esc(song.duration_str) : "") + "</p>" +
             '    <input class="bar-input" id="f-singer" required maxlength="30" placeholder="Tu nombre" value="' + esc(state.singer) + '" />' +
-            '    <input class="bar-input" id="f-table" maxlength="16" placeholder="Número de mesa (ej. 7)" value="' + esc(state.table) + '" />' +
+            (homeMode ? "" : '    <input class="bar-input" id="f-table" maxlength="16" placeholder="Número de mesa (ej. 7)" value="' + esc(state.table) + '" />') +
             '    <label class="bar-check"><input type="checkbox" id="f-karaoke" ' + (state.withKaraoke ? "checked" : "") + " /><span>Preparar modo Karaoke Full</span></label>" +
             '    <div style="display:flex;gap:8px;margin-top:4px;">' +
             '      <button type="button" class="btn btn-ghost btn-md" id="f-cancel" style="flex:1;" ' + (state.submitting ? "disabled" : "") + '>Cancelar</button>' +
@@ -847,7 +960,8 @@
               if (state.submitting) return;
               state.submitting = true;
               state.singer = document.getElementById("f-singer").value.trim();
-              state.table = document.getElementById("f-table").value.trim();
+              var tableEl = document.getElementById("f-table");
+              state.table = tableEl ? tableEl.value.trim() : "";
               state.withKaraoke = document.getElementById("f-karaoke").checked;
               renderModal();
 
@@ -998,7 +1112,14 @@
               if (!data.ok) {
                 statusPillEl.textContent = "Sin conexión";
                 if (isInitial) {
-                  viewBox.innerHTML = '<div class="bar-card"><div class="bar-now-song">' + esc(data.error || "Local no disponible") + "</div></div>";
+                  viewBox.innerHTML =
+                    '<div class="bar-card">' +
+                    '  <div class="bar-now-song">' + esc(data.error || (isHomeSession() ? "Sala no disponible" : "Local no disponible")) + "</div>" +
+                    (isHomeSession()
+                      ? '  <p class="bar-now-meta">Verifica que <strong>Remoto</strong> esté activado en Kantora o ingresa otro código de sala.</p>' +
+                        '  <a href="/bar/remote" class="btn btn-primary btn-md" style="width:100%;margin-top:4px;">Ingresar código de sala</a>'
+                      : "") +
+                    "</div>";
                 }
                 return;
               }
