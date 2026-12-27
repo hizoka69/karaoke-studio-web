@@ -794,6 +794,10 @@
                   restart: "Canción reiniciada en la TV",
                   next: "Pasando a la siguiente canción",
                   toggle_qr: "Visibilidad de QR alternada en la TV",
+                  toggle_lyrics: "Modo Letras Kantora / Video alternado en la TV",
+                  sync_minus: "Letra adelantada -0.5s en la TV",
+                  sync_plus: "Letra retrasada +0.5s en la TV",
+                  sync_reset: "Sincronización de letra restablecida (0.0s)",
                   stop_stage: "TV devuelta a la pantalla de sala",
                   approve: "Pedido aprobado",
                   reject: "Pedido rechazado",
@@ -958,13 +962,21 @@
             '    <button type="button" class="btn btn-primary btn-md" data-host-op="toggle" ' + dis + '>' + (s.playback_state === "paused" ? "Reproducir" : "Pausar / Play") + "</button>" +
             '    <button type="button" class="btn btn-ghost btn-md" data-host-op="next" ' + dis + '>Siguiente</button>' +
             '    <button type="button" class="btn btn-ghost btn-md" data-host-op="restart" ' + dis + '>Reiniciar tema</button>' +
-            '    <button type="button" class="btn btn-ghost btn-md" data-host-op="toggle_qr" ' + dis + '>Mostrar/Ocultar QR</button>' +
+            '    <button type="button" class="btn btn-ghost btn-md" data-host-op="toggle_lyrics" ' + dis + '>Letras / Video</button>' +
+            "  </div>" +
+            '  <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:6px;">' +
+            '    <button type="button" class="btn btn-ghost btn-sm mono" data-host-op="sync_minus" ' + dis + '>Sync -0.5s</button>' +
+            '    <button type="button" class="btn btn-ghost btn-sm mono" data-host-op="sync_reset" ' + dis + '>Sync 0s</button>' +
+            '    <button type="button" class="btn btn-ghost btn-sm mono" data-host-op="sync_plus" ' + dis + '>Sync +0.5s</button>' +
             "  </div>" +
             '  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px;">' +
             '    <button type="button" class="btn btn-ghost btn-sm" data-host-cfg="fair" ' + dis + '>Cola Justa: ' + (s.fair_queue ? "ON" : "OFF") + "</button>" +
             '    <button type="button" class="btn btn-ghost btn-sm" data-host-cfg="approval" ' + dis + '>Aprobación: ' + (s.require_approval ? "ON" : "OFF") + "</button>" +
             "  </div>" +
-            (s.now_playing ? '  <button type="button" class="btn btn-ghost btn-sm" style="margin-top:4px;width:100%;" data-host-op="stop_stage" ' + dis + '>Volver TV a pantalla de sala</button>' : "") +
+            '  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px;">' +
+            '    <button type="button" class="btn btn-ghost btn-sm" data-host-op="toggle_qr" ' + dis + '>Mostrar/Ocultar QR</button>' +
+            (s.now_playing ? '    <button type="button" class="btn btn-ghost btn-sm" data-host-op="stop_stage" ' + dis + '>Volver a Sala</button>' : '    <div></div>') +
+            "  </div>" +
             "</div>";
 
           if (pending.length > 0) {

@@ -153,8 +153,37 @@
       <section id="tv-stage" class="tv-screen tv-stage hidden">
         <div class="tv-video-wrap">
           <div id="yt-player"></div>
+          <!-- Soft cinema scrim when Kantora Synced Lyrics mode is active -->
+          <div class="tv-lyrics-scrim" id="tv-lyrics-scrim"></div>
           <!-- Transparent input shield so remote OK toggles HUD instead of getting lost in iframe -->
           <div class="tv-video-shield" id="tv-video-shield"></div>
+        </div>
+
+        <!-- 60 FPS Kantora Synchronized Karaoke Lyrics Stage -->
+        <div class="tv-lyrics-stage hidden" id="tv-lyrics-stage" aria-live="polite">
+          <div class="tv-lyrics-glow" aria-hidden="true"></div>
+          <div class="tv-lyrics-stack" id="tv-lyrics-stack">
+            <div class="tv-lyric-line tv-lyric-prev" id="lyr-prev"></div>
+            <div class="tv-lyric-line tv-lyric-curr" id="lyr-curr">
+              <span class="tv-lyric-sweep" id="lyr-curr-text"></span>
+            </div>
+            <div class="tv-lyric-line tv-lyric-next1" id="lyr-next1"></div>
+            <div class="tv-lyric-line tv-lyric-next2" id="lyr-next2"></div>
+          </div>
+          <div class="tv-lyrics-cue hidden" id="tv-lyrics-cue">
+            <span class="tv-cue-dot"></span>
+            <span class="tv-cue-dot"></span>
+            <span class="tv-cue-dot"></span>
+            <span class="mono" id="tv-lyrics-cue-text">INTRODUCCIÓN MUSICAL</span>
+          </div>
+        </div>
+
+        <!-- Live Time Progress Bar -->
+        <div class="tv-stage-progress hidden" id="tv-stage-progress">
+          <span class="mono tv-prog-time" id="tv-prog-cur">0:00</span>
+          <div class="tv-prog-track"><div class="tv-prog-fill" id="tv-prog-fill"></div></div>
+          <span class="mono tv-prog-time" id="tv-prog-dur">0:00</span>
+          <span class="mono tv-prog-sync hidden" id="tv-prog-sync">Sync 0.0s</span>
         </div>
 
         <!-- Top-left singer HUD -->
@@ -208,6 +237,19 @@
           <button type="button" class="tv-btn" data-focusable="true" data-action="stage-next">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="5 4 15 12 5 20 5 4"></polygon><line x1="19" x2="19" y1="5" y2="19"></line></svg>
             <span>Siguiente</span>
+          </button>
+
+          <button type="button" class="tv-btn" id="btn-stage-lyrics" data-focusable="true" data-action="stage-toggle-lyrics">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><line x1="12" x2="12" y1="19" y2="22"></line></svg>
+            <span id="lbl-stage-lyrics">Letras: ON</span>
+          </button>
+
+          <button type="button" class="tv-btn tv-btn-sm" id="btn-sync-minus" data-focusable="true" data-action="stage-sync-minus">
+            <span class="mono">-0.5s</span>
+          </button>
+
+          <button type="button" class="tv-btn tv-btn-sm" id="btn-sync-plus" data-focusable="true" data-action="stage-sync-plus">
+            <span class="mono">+0.5s</span>
           </button>
 
           <button type="button" class="tv-btn" id="btn-stage-queue" data-focusable="true" data-action="open-drawer">
