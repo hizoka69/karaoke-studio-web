@@ -356,17 +356,135 @@
           return "http://" + hostPart + "/?remote=1" + qPin;
         }
 
-        // Seamless redirect for Kantora Home QR (?host=<IP>&pin=<PIN> or ?lan=...)
-        if (lanTarget && /^http:\/\/\d+\.\d+\.\d+\.\d+:\d+/.test(lanTarget)) {
-          venueNameEl.textContent = "Kantora Remoto";
-          statusPillEl.textContent = "Conectando...";
-          window.location.replace(lanTarget);
-          return;
+        function parseHomeConnectInput(rawHost, rawPin, fallbackPort) {
+          var text = String(rawHost || "").replace(/[\u200B-\u200D\uFEFF]/g, "").trim();
+          var pin = String(rawPin || "").replace(/\s+/g, "").trim();
+          var port = String(fallbackPort || "3000").replace(/[^0-9]/g, "") || "3000";
+
+          // Allow pasting a full /bar/remote?host=...&pin=... or http://IP:3000/?remote=1&pin=... link
+          if (/^https?:\/\//i.test(text) || text.indexOf("host=") !== -1 || text.indexOf("/") !== -1) {
+            try {
+              var parsedUrl = new URL(/^https?:\/\//i.test(text) ? text : "http://" + text);
+              var qHost = (parsedUrl.searchParams.get("host") || "").trim();
+              var qPin = (parsedUrl.searchParams.get("pin") || "").trim();
+              var qPort = (parsedUrl.searchParams.get("port") || "").replace(/[^0-9]/g, "");
+              if (qPin && !pin) pin = qPin;
+              if (qPort) port = qPort;
+              if (qHost) {
+                text = qHost;
+              } else {
+                text = parsedUrl.port ? parsedUrl.hostname + ":" + parsedUrl.port : parsedUrl.hostname;
+              }
+            } catch (err) {
+              text = text.replace(/^https?:\/\//i, "").split("/")[0].split("?")[0];
+            }
+          }
+
+          text = text.replace(/,/g, ".").replace(/\s+/g, "");
+          var match = text.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})(?::(\d{2,5}))?$/);
+          if (!match) return null;
+          for (var i = 1; i <= 4; i++) {
+            if (Number(match[i]) > 255) return null;
+          }
+          var cleanIp = match[1] + "." + match[2] + "." + match[3] + "." + match[4];
+          var finalPort = match[5] || port;
+          var hostWithPort = match[5] ? cleanIp + ":" + match[5] : cleanIp;
+          return {
+            ip: cleanIp,
+            hostInput: hostWithPort,
+            port: finalPort,
+            pin: pin,
+            url: buildLanTarget(cleanIp, pin, finalPort),
+          };
         }
-        if (hostFromUrl && /^\d+\.\d+\.\d+\.\d+(?::\d+)?$/.test(hostFromUrl)) {
+
+        function renderLanHelpHtml(targetUrl, ipLabel) {
+          return (
+            '<div class="bar-notice err" style="display:flex;flex-direction:column;gap:8px;margin-top:4px;">' +
+            '  <strong>No se recibió respuesta desde ' + esc(ipLabel) + "</strong>" +
+            '  <span style="color:var(--ink-mid);font-size:0.8rem;">' +
+            "    Tu celular no pudo llegar al PC en la red local o el navegador bloqueó el salto a http://." +
+            "  </span>" +
+            '  <ul style="margin:0;padding-left:18px;color:var(--ink-mid);font-size:0.8rem;line-height:1.5;">' +
+            "    <li>Verifica que el celular esté en el <strong>mismo Wi-Fi</strong> que el PC (desactiva 4G/5G si cambia solo).</li>" +
+            "    <li>En <strong>iPhone</strong>: Ajustes &rarr; Safari/Chrome &rarr; activar <strong>Red local</strong>.</li>" +
+            "    <li>En el <strong>PC</strong>: confirma que <strong>Remoto</strong> esté <strong>Activado</strong> y permite <strong>Kantora</strong> en el Firewall de Windows.</li>" +
+            "  </ul>" +
+            '  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:2px;">' +
+            '    <a class="btn btn-primary btn-sm" style="flex:1;" href="' + esc(targetUrl) + '">Abrir directo</a>' +
+            '    <button type="button" class="btn btn-ghost btn-sm" id="home-copy-direct" style="flex:1;">Copiar enlace</button>' +
+            "  </div>" +
+            '  <code class="mono" style="font-size:0.74rem;color:var(--ink-dim);word-break:break-all;">' + esc(targetUrl) + "</code>" +
+            "</div>"
+          );
+        }
+
+        function bindCopyDirectButton(targetUrl) {
+          var copyBtn = document.getElementById("home-copy-direct");
+          if (!copyBtn) return;
+          copyBtn.addEventListener("click", function () {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              navigator.clipboard.writeText(targetUrl).then(function () {
+                copyBtn.textContent = "Enlace copiado";
+                setTimeout(function () { copyBtn.textContent = "Copiar enlace"; }, 2000);
+              }).catch(function () {
+                window.prompt("Copia este enlace y ábrelo en Chrome o Safari:", targetUrl);
+              });
+            } else {
+              window.prompt("Copia este enlace y ábrelo en Chrome o Safari:", targetUrl);
+            }
+          });
+        }
+
+        // Seamless redirect with live status & fallback for Kantora Home QR (?host=<IP>&pin=<PIN> or ?lan=...)
+        var directTarget = "";
+        var directIpLabel = "";
+        if (lanTarget && /^http:\/\/\d+\.\d+\.\d+\.\d+:\d+/.test(lanTarget)) {
+          directTarget = lanTarget;
+          directIpLabel = lanTarget.replace(/^http:\/\//i, "").split("/")[0];
+        } else if (hostFromUrl) {
+          var parsedFromUrl = parseHomeConnectInput(hostFromUrl, pinFromUrl, portFromUrl);
+          if (parsedFromUrl) {
+            directTarget = parsedFromUrl.url;
+            directIpLabel = parsedFromUrl.ip + ":" + parsedFromUrl.port;
+            try {
+              localStorage.setItem("kantora_home_host", parsedFromUrl.hostInput);
+              if (parsedFromUrl.pin) localStorage.setItem("kantora_home_pin", parsedFromUrl.pin);
+            } catch (err) {}
+          }
+        }
+
+        if (directTarget) {
           venueNameEl.textContent = "Kantora Remoto";
           statusPillEl.textContent = "Conectando...";
-          window.location.replace(buildLanTarget(hostFromUrl, pinFromUrl, portFromUrl));
+          viewBox.innerHTML =
+            '<div class="bar-card">' +
+            '  <span class="bar-label mono">Kantora Home · Wi-Fi Local</span>' +
+            '  <div class="bar-now-song">Conectando con tu PC (' + esc(directIpLabel) + ")...</div>" +
+            '  <p class="bar-now-meta">Redirigiendo a la cola local de Kantora en tu red Wi-Fi.</p>' +
+            '  <a class="btn btn-primary btn-md" style="width:100%;margin-top:4px;" href="' + esc(directTarget) + '">Abrir portal de pedidos</a>' +
+            '  <div id="home-redirect-help"></div>' +
+            "</div>";
+
+          var redirectCleared = false;
+          var redirectTimer = setTimeout(function () {
+            if (redirectCleared) return;
+            statusPillEl.textContent = "Sin respuesta";
+            var helpSlot = document.getElementById("home-redirect-help");
+            if (helpSlot) {
+              helpSlot.innerHTML = renderLanHelpHtml(directTarget, directIpLabel);
+              bindCopyDirectButton(directTarget);
+            }
+          }, 4200);
+
+          window.addEventListener("pagehide", function () {
+            redirectCleared = true;
+            clearTimeout(redirectTimer);
+          }, { once: true });
+
+          setTimeout(function () {
+            window.location.assign(directTarget);
+          }, 120);
           return;
         }
 
@@ -386,33 +504,98 @@
             '  <span class="bar-label mono">Kantora Home · Control Remoto</span>' +
             '  <div class="bar-now-song">Conecta tu celular a la cola de tu PC</div>' +
             '  <p class="bar-now-meta">' +
-            "    Asegúrate de estar en el mismo Wi-Fi, abre el botón <strong>Remoto</strong> en Kantora Home e ingresa el código de red y PIN (o escanea el QR directo)." +
+            "    Asegúrate de estar en el mismo Wi-Fi, abre el botón <strong>Remoto</strong> en Kantora Home e ingresa la IP y el PIN de 4 dígitos (o escanea el QR)." +
             "  </p>" +
             '  <form id="home-connect-form" style="display:flex;flex-direction:column;gap:10px;margin-top:6px;">' +
-            '    <input class="bar-input" id="home-host" required placeholder="IP de tu PC (ej. 192.168.1.101)" value="' + esc(savedHost) + '" />' +
-            '    <input class="bar-input" id="home-pin" required maxlength="6" inputmode="numeric" placeholder="PIN de 4 dígitos" value="' + esc(savedPin) + '" />' +
-            '    <button type="submit" class="btn btn-primary btn-md" style="width:100%;">Conectar y pedir canciones</button>' +
+            '    <input class="bar-input" id="home-host" required autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="IP de tu PC (ej. 192.168.1.10)" value="' + esc(savedHost) + '" />' +
+            '    <input class="bar-input" id="home-pin" required maxlength="6" inputmode="numeric" autocomplete="off" placeholder="PIN de 4 dígitos" value="' + esc(savedPin) + '" />' +
+            '    <button type="submit" id="home-connect-btn" class="btn btn-primary btn-md" style="width:100%;">Conectar y pedir canciones</button>' +
             '    <p id="home-connect-err" class="bar-now-meta" style="color:#fb7185;display:none;"></p>' +
+            '    <div id="home-connect-status"></div>' +
             "  </form>" +
             "</div>";
 
           var homeForm = document.getElementById("home-connect-form");
+          var hostFieldEl = document.getElementById("home-host");
+          var pinFieldEl = document.getElementById("home-pin");
+          var connectWatchdog = null;
+          window.addEventListener("pagehide", function () {
+            if (connectWatchdog) clearTimeout(connectWatchdog);
+          });
+
+          if (hostFieldEl && pinFieldEl) {
+            hostFieldEl.addEventListener("input", function () {
+              var val = hostFieldEl.value || "";
+              if (val.indexOf("http") !== -1 || val.indexOf("host=") !== -1 || val.indexOf("pin=") !== -1) {
+                var quick = parseHomeConnectInput(val, pinFieldEl.value, "3000");
+                if (quick) {
+                  hostFieldEl.value = quick.hostInput;
+                  if (quick.pin && !pinFieldEl.value.trim()) {
+                    pinFieldEl.value = quick.pin;
+                  }
+                }
+              }
+            });
+          }
+
           if (homeForm) {
             homeForm.addEventListener("submit", function (e) {
               e.preventDefault();
-              var h = document.getElementById("home-host").value.trim().replace(/^https?:\/\//i, "").split("/")[0];
-              var p = document.getElementById("home-pin").value.trim();
+              var hostInputEl = document.getElementById("home-host");
+              var pinInputEl = document.getElementById("home-pin");
+              var submitBtn = document.getElementById("home-connect-btn");
               var errEl = document.getElementById("home-connect-err");
-              if (!/^\d+\.\d+\.\d+\.\d+(?::\d+)?$/.test(h)) {
-                errEl.textContent = "Ingresa una IP local válida (ej. 192.168.1.101).";
+              var statusBox = document.getElementById("home-connect-status");
+
+              if (connectWatchdog) {
+                clearTimeout(connectWatchdog);
+                connectWatchdog = null;
+              }
+
+              var parsed = parseHomeConnectInput(hostInputEl.value, pinInputEl.value, "3000");
+              if (!parsed) {
+                errEl.textContent = "Ingresa una IP local válida (ej. 192.168.1.10) o pega el enlace de Kantora Home.";
                 errEl.style.display = "block";
+                statusBox.innerHTML = "";
                 return;
               }
+              if (!parsed.pin) {
+                errEl.textContent = "Ingresa el PIN de 4 dígitos que aparece en Kantora Home.";
+                errEl.style.display = "block";
+                statusBox.innerHTML = "";
+                return;
+              }
+
+              errEl.style.display = "none";
+              hostInputEl.value = parsed.hostInput;
+              pinInputEl.value = parsed.pin;
+
               try {
-                localStorage.setItem("kantora_home_host", h);
-                localStorage.setItem("kantora_home_pin", p);
+                localStorage.setItem("kantora_home_host", parsed.hostInput);
+                localStorage.setItem("kantora_home_pin", parsed.pin);
               } catch (err) {}
-              window.location.href = buildLanTarget(h, p, "3000");
+
+              var ipLabel = parsed.ip + ":" + parsed.port;
+              submitBtn.disabled = true;
+              submitBtn.textContent = "Conectando con " + parsed.ip + "...";
+              statusPillEl.textContent = "Conectando...";
+              statusBox.innerHTML =
+                '<div class="bar-notice" style="display:flex;flex-direction:column;gap:6px;">' +
+                '  <span>Abriendo <strong>http://' + esc(ipLabel) + "</strong> en tu red Wi-Fi...</span>" +
+                '  <a href="' + esc(parsed.url) + '" style="color:var(--signal);font-size:0.82rem;text-decoration:underline;">Tocar aquí si no redirige automáticamente</a>' +
+                "</div>";
+
+              connectWatchdog = setTimeout(function () {
+                submitBtn.disabled = false;
+                submitBtn.textContent = "Reintentar conexión";
+                statusPillEl.textContent = "Sin respuesta";
+                statusBox.innerHTML = renderLanHelpHtml(parsed.url, ipLabel);
+                bindCopyDirectButton(parsed.url);
+              }, 4200);
+
+              setTimeout(function () {
+                window.location.assign(parsed.url);
+              }, 80);
             });
           }
           return;
