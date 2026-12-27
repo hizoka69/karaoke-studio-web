@@ -333,7 +333,9 @@
 
     countdownNumEl.textContent = String(state.countdownSec);
     countdownSingerEl.textContent = song.singer || "Invitado";
-    countdownSongEl.textContent = song.parsed_title || song.title;
+    countdownSongEl.textContent =
+      (song.parsed_title || song.title || "") +
+      (song.parsed_artist ? " · " + song.parsed_artist : "");
     countdownEl.classList.remove("hidden");
     focusDefaultInCurrentLayer();
 
