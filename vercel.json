@@ -12,6 +12,17 @@
   ],
   "redirects": [
     {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "kantora.hizoka.cl"
+        }
+      ],
+      "destination": "https://kantorasing.com/:path*",
+      "permanent": true
+    },
+    {
       "source": "/downloads/latest.exe",
       "destination": "https://github.com/hizoka69/karaoke-studio/releases/latest",
       "permanent": false

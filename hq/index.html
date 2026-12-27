@@ -1053,7 +1053,7 @@
             "      </button>" +
             (state.loginError ? '      <p class="hq-kpi-sub" style="color:#fb7185;margin:2px 0 0;">' + esc(state.loginError) + "</p>" : "") +
             "    </form>" +
-            '    <a href="../" class="hq-kpi-sub" style="margin-top:6px;">← Volver a kantora.hizoka.cl</a>' +
+            '    <a href="../" class="hq-kpi-sub" style="margin-top:6px;">← Volver a kantorasing.com</a>' +
             "  </div>" +
             "</div>";
 
@@ -1341,7 +1341,7 @@
                 "  </div>" +
                 '  <div class="hq-sug-actions">' +
                 (vn.license_key ? '    <button type="button" class="hq-icon-btn" data-vn-copy="' + esc(vn.license_key) + '">Copiar llave</button>' : "") +
-                '    <a href="https://kantora.hizoka.cl/bar/' + esc(vn.code) + '" target="_blank" rel="noopener" class="hq-icon-btn">Portal /bar/' + esc(vn.code) + " ↗</a>" +
+                '    <a href="https://kantorasing.com/bar/' + esc(vn.code) + '" target="_blank" rel="noopener" class="hq-icon-btn">Portal /bar/' + esc(vn.code) + " ↗</a>" +
                 '    <button type="button" class="hq-icon-btn" data-vn-renew="' + esc(vn.id) + '">+30 días</button>' +
                 '    <button type="button" class="hq-icon-btn" data-vn-toggle="' + esc(vn.id) + '" data-vn-st="' + esc(vn.status) + '">' + (vn.status === "paused" ? "Reactivar" : "Pausar") + "</button>" +
                 '    <button type="button" class="hq-icon-btn" data-vn-reset="' + esc(vn.id) + '">Liberar PC</button>' +
@@ -1431,7 +1431,7 @@
             '    <div class="hq-ig-field"><label>Meta de seguidores</label><input id="ig-goal" type="number" min="1" class="hq-input" value="' + esc(goal) + '" /></div>' +
             '    <div class="hq-ig-field"><label>Alcance / Vistas (7 días)</label><input id="ig-reach" type="number" min="0" class="hq-input" value="' + esc(ig.weeklyReach || 0) + '" /></div>' +
             '    <div class="hq-ig-field"><label>Reels / Posts publicados</label><input id="ig-reels" type="number" min="0" class="hq-input" value="' + esc(ig.reelsThisMonth || ig.posts || 0) + '" /></div>' +
-            '    <div class="hq-ig-field"><label>Clics al link (kantora.hizoka.cl)</label><input id="ig-clicks" type="number" min="0" class="hq-input" value="' + esc(ig.linkClicks || 0) + '" /></div>' +
+            '    <div class="hq-ig-field"><label>Clics al link (kantorasing.com)</label><input id="ig-clicks" type="number" min="0" class="hq-input" value="' + esc(ig.linkClicks || 0) + '" /></div>' +
             '    <div class="hq-ig-field" style="display:flex;align-items:flex-end;"><button type="submit" class="btn btn-primary btn-md" style="width:100%;">Guardar registro IG</button></div>' +
             "  </form>";
 
@@ -2566,7 +2566,7 @@
               "— Cola Justa automática por mesa\n" +
               "— Tu logo y promociones rotando en pantalla TV\n" +
               "— Separación de voces y letras sincronizadas 100% local con IA\n\n" +
-              "Cupos abiertos para Piloto Fundadores en kantora.hizoka.cl/venue\n\n" +
+              "Cupos abiertos para Piloto Fundadores en kantorasing.com/venue\n\n" +
               "#karaoke #bareschile #pubs #kantora #kantoravenue #emprendimientochile"
             );
           }
@@ -2574,7 +2574,7 @@
             return (
               "Ya somos " + (flw || 34) + " en @kantorasing y " + dl + "+ descargas reales de Kantora.\n\n" +
               "Gracias a cada persona que la descargó, cantó con amigos y mandó feedback. Se viene Kantora v2.0 con control remoto desde el celular.\n\n" +
-              "Pruébala en kantora.hizoka.cl\n\n" +
+              "Pruébala en kantorasing.com\n\n" +
               "#kantora #karaoke #buildinpublic #chiletech #indiedev"
             );
           }
@@ -2584,14 +2584,14 @@
               "• " + dl + "+ descargas en Windows, macOS y Linux\n" +
               "• " + (apps || "Nuevas") + " instalaciones activas registradas\n" +
               "• " + (flw || 34) + " seguidores en @kantorasing\n\n" +
-              "Construyendo el karaoke con IA 100% local desde la U. Pruébala en kantora.hizoka.cl\n\n" +
+              "Construyendo el karaoke con IA 100% local desde la U. Pruébala en kantorasing.com\n\n" +
               "#buildinpublic #kantora #karaoke #ia #startupschile"
             );
           }
           return (
             "Ya superamos las " + dl + " descargas reales de Kantora — 100% orgánico y sin pagar un peso en anuncios.\n\n" +
             "Demucs quita la voz en tu propio PC, Whisper sincroniza la letra palabra por palabra y proyectas limpio en tu TV.\n\n" +
-            "Descárgala en kantora.hizoka.cl\n\n" +
+            "Descárgala en kantorasing.com\n\n" +
             "#kantora #karaoke #buildinpublic #chile #software"
           );
         }
@@ -2954,7 +2954,7 @@
           ctx.fillStyle = inkMid;
           ctx.font = "500 24px 'JetBrains Mono', monospace";
           ctx.fillText("@kantorasing", pad, botY);
-          var rightUrl = state.studio.template === "venue" ? "kantora.hizoka.cl/venue" : "kantora.hizoka.cl";
+          var rightUrl = state.studio.template === "venue" ? "kantorasing.com/venue" : "kantorasing.com";
           var uw = ctx.measureText(rightUrl).width;
           ctx.fillStyle = ink;
           ctx.fillText(rightUrl, W - pad - uw, botY);

@@ -339,7 +339,7 @@
         var viewBox = document.getElementById("bar-view-box");
         var modalBox = document.getElementById("bar-modal-box");
 
-        codeLabelEl.textContent = isHomeRemote ? "kantora.hizoka.cl/bar/remote" : "kantora.hizoka.cl/bar/" + rawCode;
+        codeLabelEl.textContent = isHomeRemote ? "kantorasing.com/bar/remote" : "kantorasing.com/bar/" + rawCode;
 
         function esc(s) {
           return String(s || "")
@@ -503,7 +503,7 @@
             var text = String(rawValue || "").replace(/[\u200B-\u200D\uFEFF]/g, "").trim();
             var pin = String(rawPin || "").replace(/\s+/g, "").trim();
 
-            // Full Kantora cloud link: https://kantora.hizoka.cl/bar/h-xxxxxx?pin=1234
+            // Full Kantora cloud link: https://kantorasing.com/bar/h-xxxxxx?pin=1234
             if (/\/bar\/([a-z0-9-]+)/i.test(text) && text.indexOf("host=") === -1) {
               try {
                 var u = new URL(/^https?:\/\//i.test(text) ? text : "https://" + text);
@@ -592,7 +592,7 @@
                 return;
               }
 
-              // Cloud room connection (stays 100% on https://kantora.hizoka.cl/bar/<code>, works on Wi-Fi, 4G & 5G)
+              // Cloud room connection (stays 100% on https://kantorasing.com/bar/<code>, works on Wi-Fi, 4G & 5G)
               if (resolved.kind === "cloud") {
                 var codeToTry = resolved.code;
                 var pinToTry = resolved.pin;
