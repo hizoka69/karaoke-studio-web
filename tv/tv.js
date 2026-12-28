@@ -1330,6 +1330,8 @@
         addCls(stageDockEl, "dock-hidden");
       } else if (!hasCls(stageEl, "hidden")) {
         exitStageToLobby(true);
+      } else if (window.webOSSystem && typeof window.webOSSystem.platformBack === "function") {
+        window.webOSSystem.platformBack();
       }
     }
   }
