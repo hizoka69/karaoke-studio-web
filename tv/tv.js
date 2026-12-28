@@ -190,8 +190,13 @@
   var btnApprovalLabel = document.getElementById("btn-approval-label");
 
   var stageInfoEl = document.getElementById("tv-stage-info");
+  var stageThumbEl = document.getElementById("tv-stage-thumb");
+  var artBgImgEl = document.getElementById("tv-art-bg-img");
   var stageSingerEl = document.getElementById("tv-stage-singer");
   var stageSongEl = document.getElementById("tv-stage-song");
+  var gateTitleEl = document.getElementById("tv-gate-title");
+  var gateDescEl = document.getElementById("tv-gate-desc");
+  var gateBtnEl = document.getElementById("tv-gate-btn");
   var stageQrEl = document.getElementById("tv-stage-qr");
   var stageQrCodeEl = document.getElementById("tv-stage-qr-code");
   var stageQrPinEl = document.getElementById("tv-stage-qr-pin");
@@ -430,9 +435,9 @@
         state.lastLyricIdx = -1;
         state.lastWordIdx = -99;
         lyrPrevEl.textContent = "";
-        lyrCurrTextEl.innerHTML = "";
-        lyrNext1El.textContent = lines[0] ? lines[0].text : "";
-        lyrNext2El.textContent = lines[1] ? lines[1].text : "";
+        lyrCurrTextEl.innerHTML = lines[0] ? '<span class="lyr-w">' + esc(lines[0].text) + "</span>" : "";
+        lyrNext1El.textContent = lines[1] ? lines[1].text : "";
+        lyrNext2El.textContent = lines[2] ? lines[2].text : "";
       }
       var secUntilFirst = lines[0] && lines[0].time !== null ? Math.ceil((lines[0].time - timeMs) / 1000) : 0;
       lyricsCueTextEl.textContent =
@@ -543,6 +548,7 @@
     if (!song || !song.video_id) return;
     if (!state.ytReady || !window.YT || !window.YT.Player) {
       state.pendingVideoToLoad = song;
+      scheduleAutoplayCheck();
       return;
     }
 
@@ -643,18 +649,30 @@
         },
       },
     });
+    scheduleAutoplayCheck();
   }
 
   function scheduleAutoplayCheck() {
     if (state.autoplayCheckTimer) clearTimeout(state.autoplayCheckTimer);
     state.autoplayCheckTimer = setTimeout(function () {
-      if (!state.ytPlayer || typeof state.ytPlayer.getPlayerState !== "function") return;
-      var st = state.ytPlayer.getPlayerState();
-      if (st === -1 || st === 5) {
-        removeCls(autoplayGateEl, "hidden");
-        focusDefaultInCurrentLayer();
+      var st =
+        state.ytPlayer && typeof state.ytPlayer.getPlayerState === "function"
+          ? state.ytPlayer.getPlayerState()
+          : -99;
+      if (st === 1 || st === 3) return; // already playing or buffering
+      if (st === -99 || !state.ytReady) {
+        gateTitleEl.textContent = "El reproductor no inició en esta TV";
+        gateDescEl.innerHTML =
+          "El navegador de este televisor bloqueó o no soporta YouTube embebido. Presiona <strong>OK</strong> para reintentar (o prueba en LG webOS / Android TV).";
+        gateBtnEl.textContent = "Reintentar reproducción";
+      } else {
+        gateTitleEl.textContent = "Listo para cantar";
+        gateDescEl.innerHTML = "Presiona <strong>OK</strong> en tu control remoto para iniciar el video con sonido.";
+        gateBtnEl.textContent = "Comenzar con sonido";
       }
-    }, 2400);
+      removeCls(autoplayGateEl, "hidden");
+      focusDefaultInCurrentLayer();
+    }, 3500);
   }
 
   function stopVideoPlayer() {
@@ -747,6 +765,13 @@
     stageSongEl.textContent =
       (song.parsed_title || song.title || "") +
       (song.parsed_artist ? " · " + song.parsed_artist : "");
+    var thumbUrl = song.thumbnail || (song.video_id ? "https://i.ytimg.com/vi/" + song.video_id + "/hqdefault.jpg" : "");
+    if (artBgImgEl && thumbUrl && artBgImgEl.getAttribute("src") !== thumbUrl) {
+      artBgImgEl.setAttribute("src", thumbUrl);
+    }
+    if (stageThumbEl && thumbUrl && stageThumbEl.getAttribute("src") !== thumbUrl) {
+      stageThumbEl.setAttribute("src", thumbUrl);
+    }
     stageQrCodeEl.textContent = state.roomCode || "tv-......";
     stageQrPinEl.textContent = "PIN " + (state.pin || "----");
     setCls(stageQrEl, "hidden", !state.showStageQr);
@@ -1072,12 +1097,15 @@
       finishCountdownAndPlay();
     } else if (action === "unlock-audio") {
       addCls(autoplayGateEl, "hidden");
-      if (state.ytPlayer) {
+      if (state.ytPlayer && typeof state.ytPlayer.playVideo === "function") {
         try {
           state.ytPlayer.unMute();
           state.ytPlayer.setVolume(100);
           state.ytPlayer.playVideo();
         } catch (e) {}
+      } else if (state.currentSongObj) {
+        loadYouTubeApi();
+        mountOrLoadVideo(state.currentSongObj);
       }
       showStageDock();
       focusDefaultInCurrentLayer();
