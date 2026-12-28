@@ -146,10 +146,10 @@
     addCls(document.body, "tv-webos");
   }
 
-  // Dedicated Audio Stream Backend (e.g. Render Docker service: kantora-v2/services/tv-audio)
+  // Dedicated Audio Stream Backend (Render Docker: kantora-v2/services/tv-audio)
   // Enables 100% pure HTML5 <audio> playback + real Web Audio FFT MilkDrop reactivity
   // with ZERO YouTube iframe Error 5 / Error 150 / 44s BotGuard cutoffs on any Smart TV!
-  var DEFAULT_AUDIO_API_BASE = "";
+  var DEFAULT_AUDIO_API_BASE = "https://kantora-tv-audio.onrender.com";
   var AUDIO_STORAGE_KEY = "kantora_tv_audio_url_v1";
   var AUDIO_API_BASE = (function () {
     var qp = getQueryParam("audio").trim();
@@ -620,13 +620,23 @@
   }
 
   // ─── Pure HTML5 <audio> Engine (Zero Video / Zero 44s Cutoff / Live FFT) ─
+  function wakeAudioBackend() {
+    if (!AUDIO_API_BASE) return;
+    try {
+      var xhr = new XMLHttpRequest();
+      xhr.open("GET", AUDIO_API_BASE + "/health", true);
+      xhr.timeout = 35000;
+      xhr.send();
+    } catch (e) {}
+  }
+
   function prefetchAudioTrack(videoId) {
     if (!AUDIO_API_BASE || !videoId || state.prefetchedVid === videoId) return;
     state.prefetchedVid = videoId;
     try {
       var xhr = new XMLHttpRequest();
       xhr.open("GET", AUDIO_API_BASE + "/prefetch/" + encodeURIComponent(videoId), true);
-      xhr.timeout = 25000;
+      xhr.timeout = 75000;
       xhr.send();
     } catch (e) {}
   }
@@ -677,8 +687,18 @@
     audioEl.addEventListener("error", function () {
       if (state.playbackEngine !== "audio" || !state.currentSongObj || hasCls(stageEl, "hidden")) return;
       var curSong = state.currentSongObj;
-      showToast("Error cargando audio — intentando respaldo...", 2500);
-      // Graceful fallback to YouTube IFrame if audio backend fails or sleeps
+      // On LG webOS 6 (Chrome 79), YouTube iframe cuts off at 44s, so retry audio stream once cleanly before fallback
+      if (!curSong._audioRetried && curSong.video_id) {
+        curSong._audioRetried = true;
+        showToast("Reintentando pista de audio...", 2800);
+        setTimeout(function () {
+          if (state.activeSongId !== curSong.id || state.playbackEngine !== "audio") return;
+          audioEl.src = AUDIO_API_BASE + "/stream/" + encodeURIComponent(curSong.video_id) + "?r=1";
+          try { audioEl.play(); } catch (e) {}
+        }, 2500);
+        return;
+      }
+      showToast("Pista no disponible en audio — intentando respaldo...", 2600);
       state.playbackEngine = "youtube";
       stopNativeAudio();
       loadYouTubeApi();
@@ -1834,6 +1854,7 @@
   // Boot safely
   try {
     loadYouTubeApi();
+    wakeAudioBackend();
     tryRequestWakeLock();
     initRoom(false);
     scheduleNextSync();
