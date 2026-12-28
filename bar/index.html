@@ -795,6 +795,7 @@
                   next: "Pasando a la siguiente canción",
                   toggle_qr: "Visibilidad de QR alternada en la TV",
                   toggle_lyrics: "Modo Letras Kantora / Video alternado en la TV",
+                  cycle_visual: "Efecto MilkDrop cambiado en la TV",
                   sync_minus: "Letra adelantada -0.5s en la TV",
                   sync_plus: "Letra retrasada +0.5s en la TV",
                   sync_reset: "Sincronización de letra restablecida (0.0s)",
@@ -974,9 +975,10 @@
             '    <button type="button" class="btn btn-ghost btn-sm" data-host-cfg="approval" ' + dis + '>Aprobación: ' + (s.require_approval ? "ON" : "OFF") + "</button>" +
             "  </div>" +
             '  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px;">' +
+            '    <button type="button" class="btn btn-ghost btn-sm" data-host-op="cycle_visual" ' + dis + '>Cambiar MilkDrop</button>' +
             '    <button type="button" class="btn btn-ghost btn-sm" data-host-op="toggle_qr" ' + dis + '>Mostrar/Ocultar QR</button>' +
-            (s.now_playing ? '    <button type="button" class="btn btn-ghost btn-sm" data-host-op="stop_stage" ' + dis + '>Volver a Sala</button>' : '    <div></div>') +
             "  </div>" +
+            (s.now_playing ? '  <button type="button" class="btn btn-ghost btn-sm" style="width:100%;margin-top:4px;" data-host-op="stop_stage" ' + dis + '>Volver a Sala</button>' : "") +
             "</div>";
 
           if (pending.length > 0) {

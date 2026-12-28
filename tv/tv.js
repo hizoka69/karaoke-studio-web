@@ -146,6 +146,29 @@
     addCls(document.body, "tv-webos");
   }
 
+  // Dedicated Audio Stream Backend (e.g. Render Docker service: kantora-v2/services/tv-audio)
+  // Enables 100% pure HTML5 <audio> playback + real Web Audio FFT MilkDrop reactivity
+  // with ZERO YouTube iframe Error 5 / Error 150 / 44s BotGuard cutoffs on any Smart TV!
+  var DEFAULT_AUDIO_API_BASE = "";
+  var AUDIO_STORAGE_KEY = "kantora_tv_audio_url_v1";
+  var AUDIO_API_BASE = (function () {
+    var qp = getQueryParam("audio").trim();
+    if (qp === "off" || qp === "none") {
+      try { if (window.localStorage) window.localStorage.removeItem(AUDIO_STORAGE_KEY); } catch (e) {}
+      return "";
+    }
+    if (qp && /^https?:\/\//i.test(qp)) {
+      var clean = qp.replace(/\/+$/, "");
+      try { if (window.localStorage) window.localStorage.setItem(AUDIO_STORAGE_KEY, clean); } catch (e) {}
+      return clean;
+    }
+    try {
+      var stored = window.localStorage ? window.localStorage.getItem(AUDIO_STORAGE_KEY) : "";
+      if (stored && /^https?:\/\//i.test(stored)) return stored.replace(/\/+$/, "");
+    } catch (e) {}
+    return DEFAULT_AUDIO_API_BASE;
+  })();
+
   var state = {
     roomCode: "",
     hostSecret: "",
@@ -157,6 +180,8 @@
     activeSongId: null,
     currentSongObj: null,
     activeVideoId: "",
+    playbackEngine: AUDIO_API_BASE ? "audio" : "youtube",
+    prefetchedVid: "",
     triedVideoIds: [],
     fallbackQueue: [],
     fallbackFetched: false,
@@ -221,6 +246,12 @@
   var stageInfoEl = document.getElementById("tv-stage-info");
   var stageThumbEl = document.getElementById("tv-stage-thumb");
   var artBgImgEl = document.getElementById("tv-art-bg-img");
+  var milkdropCanvasEl = document.getElementById("tv-milkdrop-canvas");
+  var audioEl = document.getElementById("tv-audio");
+  var audioCenterEl = document.getElementById("tv-audio-center");
+  var audioCenterImgEl = document.getElementById("tv-audio-center-img");
+  var audioCenterTitleEl = document.getElementById("tv-audio-center-title");
+  var audioCenterSubEl = document.getElementById("tv-audio-center-sub");
   var stageSingerEl = document.getElementById("tv-stage-singer");
   var stageSongEl = document.getElementById("tv-stage-song");
   var gateTitleEl = document.getElementById("tv-gate-title");
@@ -237,6 +268,12 @@
   var lblStageQueue = document.getElementById("lbl-stage-queue");
   var lblStageQr = document.getElementById("lbl-stage-qr");
   var lblStageLyrics = document.getElementById("lbl-stage-lyrics");
+  var lblStageVisual = document.getElementById("lbl-stage-visual");
+
+  var milkdrop = window.KantoraMilkdrop && milkdropCanvasEl ? new window.KantoraMilkdrop(milkdropCanvasEl) : null;
+  if (lblStageVisual && milkdrop) {
+    lblStageVisual.textContent = "Fondo: " + milkdrop.getPresetName();
+  }
 
   var lyricsStageEl = document.getElementById("tv-lyrics-stage");
   var lyrPrevEl = document.getElementById("lyr-prev");
@@ -341,16 +378,33 @@
 
   function updateLyricsButtonLabel() {
     if (!lblStageLyrics) return;
+    var pureAudio = state.playbackEngine === "audio";
     if (state.lyricsLoading) {
       lblStageLyrics.textContent = "Cargando letra...";
     } else if (!state.lyrics || !state.lyrics.found) {
-      lblStageLyrics.textContent = "Sin letra";
+      lblStageLyrics.textContent = pureAudio ? "Sin letra" : "Solo Video";
     } else {
-      lblStageLyrics.textContent = state.lyricsEnabled ? "Letras: ON" : "Solo Video";
+      lblStageLyrics.textContent = state.lyricsEnabled ? "Letras: ON" : (pureAudio ? "Solo Visual" : "Solo Video");
     }
     var showOverlay = Boolean(state.lyricsEnabled && state.lyrics && state.lyrics.found);
+    var showMilkdrop = showOverlay || pureAudio;
     setCls(stageEl, "lyrics-active", showOverlay);
+    setCls(stageEl, "milkdrop-active", showMilkdrop);
     setCls(lyricsStageEl, "hidden", !showOverlay);
+    if (audioCenterEl) {
+      setCls(audioCenterEl, "hidden", !(pureAudio && !showOverlay));
+    }
+    if (milkdrop) {
+      if (showMilkdrop && !hasCls(stageEl, "hidden")) milkdrop.start();
+      else if (!showMilkdrop) milkdrop.stop();
+    }
+  }
+
+  function cycleMilkdropVisual() {
+    if (!milkdrop) return;
+    var name = milkdrop.nextPreset();
+    if (lblStageVisual) lblStageVisual.textContent = "Fondo: " + name;
+    showToast("Visual MilkDrop: " + name, 2000);
   }
 
   function updateSyncBadge() {
@@ -510,7 +564,16 @@
   function startLyricsLoop() {
     if (state.lyricsTimer) return;
     state.lyricsTimer = setInterval(function () {
-      if (!hasCls(stageEl, "hidden") && state.ytPlayer && typeof state.ytPlayer.getCurrentTime === "function") {
+      if (hasCls(stageEl, "hidden")) return;
+      if (state.playbackEngine === "audio" && audioEl) {
+        var acur = Number(audioEl.currentTime || 0);
+        var adur = Number(audioEl.duration || 0);
+        if (!isFinite(adur) || isNaN(adur)) adur = 0;
+        if (acur > 0) state.lastGoodTimeSec = acur;
+        renderLyricsAtTime(acur, adur);
+        return;
+      }
+      if (state.ytPlayer && typeof state.ytPlayer.getCurrentTime === "function") {
         try {
           if (typeof state.ytPlayer.getVideoData === "function" && state.activeVideoId) {
             var vd = state.ytPlayer.getVideoData();
@@ -556,7 +619,156 @@
     showToast(state.lyricsEnabled ? "Letras Kantora activadas" : "Modo Solo Video", 1800);
   }
 
-  // ─── YouTube IFrame API ──────────────────────────────────────────────────
+  // ─── Pure HTML5 <audio> Engine (Zero Video / Zero 44s Cutoff / Live FFT) ─
+  function prefetchAudioTrack(videoId) {
+    if (!AUDIO_API_BASE || !videoId || state.prefetchedVid === videoId) return;
+    state.prefetchedVid = videoId;
+    try {
+      var xhr = new XMLHttpRequest();
+      xhr.open("GET", AUDIO_API_BASE + "/prefetch/" + encodeURIComponent(videoId), true);
+      xhr.timeout = 25000;
+      xhr.send();
+    } catch (e) {}
+  }
+
+  function stopNativeAudio() {
+    if (!audioEl) return;
+    try {
+      audioEl.pause();
+      audioEl.removeAttribute("src");
+      audioEl.load();
+    } catch (e) {}
+  }
+
+  function bindNativeAudioEvents() {
+    if (!audioEl) return;
+    audioEl.addEventListener("playing", function () {
+      if (state.playbackEngine !== "audio") return;
+      state.fallbackInProgress = false;
+      state.isPlayingNow = true;
+      addCls(autoplayGateEl, "hidden");
+      updatePlayPauseButton(true);
+      syncPlaybackState("playing");
+      if (milkdrop) {
+        milkdrop.attachAudio(audioEl);
+        milkdrop.resumeAudioContext();
+        milkdrop.start();
+      }
+      startLyricsLoop();
+      armStageDimmer();
+    });
+
+    audioEl.addEventListener("pause", function () {
+      if (state.playbackEngine !== "audio") return;
+      if (audioEl.ended) return;
+      state.isPlayingNow = false;
+      updatePlayPauseButton(false);
+      syncPlaybackState("paused");
+    });
+
+    audioEl.addEventListener("ended", function () {
+      if (state.playbackEngine !== "audio") return;
+      state.isPlayingNow = false;
+      updatePlayPauseButton(false);
+      stopLyricsLoop();
+      advanceToNextSong();
+    });
+
+    audioEl.addEventListener("error", function () {
+      if (state.playbackEngine !== "audio" || !state.currentSongObj || hasCls(stageEl, "hidden")) return;
+      var curSong = state.currentSongObj;
+      showToast("Error cargando audio — intentando respaldo...", 2500);
+      // Graceful fallback to YouTube IFrame if audio backend fails or sleeps
+      state.playbackEngine = "youtube";
+      stopNativeAudio();
+      loadYouTubeApi();
+      mountOrLoadVideo(curSong, 0);
+    });
+  }
+  bindNativeAudioEvents();
+
+  function playViaNativeAudio(song) {
+    if (!audioEl || !AUDIO_API_BASE || !song || !song.video_id) return false;
+    destroyYtPlayer();
+    state.playbackEngine = "audio";
+    state.activeVideoId = song.video_id;
+    state.fallbackInProgress = false;
+    addCls(autoplayGateEl, "hidden");
+    updateLyricsButtonLabel();
+    if (milkdrop) milkdrop.start();
+    showToast("Preparando audio karaoke...", 2200);
+
+    audioEl.src = AUDIO_API_BASE + "/stream/" + encodeURIComponent(song.video_id);
+    audioEl.volume = 1.0;
+    audioEl.muted = false;
+    try {
+      var p = audioEl.play();
+      if (p && typeof p.then === "function") {
+        p.then(function () {
+          if (milkdrop) milkdrop.attachAudio(audioEl);
+        }).catch(function () {
+          // Autoplay blocked on browser -> show friendly OK prompt
+          gateTitleEl.textContent = "Listo para cantar";
+          gateDescEl.innerHTML = "Presiona <strong>OK</strong> en tu control remoto para iniciar el audio con MilkDrop.";
+          gateBtnEl.textContent = "Comenzar con sonido";
+          removeCls(autoplayGateEl, "hidden");
+          focusDefaultInCurrentLayer();
+        });
+      }
+    } catch (e) {}
+    return true;
+  }
+
+  function playerPlay() {
+    if (state.playbackEngine === "audio" && audioEl) {
+      if (milkdrop) {
+        milkdrop.attachAudio(audioEl);
+        milkdrop.resumeAudioContext();
+      }
+      try { audioEl.play(); } catch (e) {}
+    } else if (state.ytPlayer && typeof state.ytPlayer.playVideo === "function") {
+      try {
+        state.ytPlayer.unMute();
+        state.ytPlayer.setVolume(100);
+        state.ytPlayer.playVideo();
+      } catch (e) {}
+    }
+  }
+
+  function playerPause() {
+    if (state.playbackEngine === "audio" && audioEl) {
+      try { audioEl.pause(); } catch (e) {}
+    } else if (state.ytPlayer && typeof state.ytPlayer.pauseVideo === "function") {
+      try { state.ytPlayer.pauseVideo(); } catch (e) {}
+    }
+  }
+
+  function playerToggle() {
+    if (state.playbackEngine === "audio" && audioEl) {
+      if (audioEl.paused) playerPlay();
+      else playerPause();
+    } else if (state.ytPlayer && typeof state.ytPlayer.getPlayerState === "function") {
+      var st = state.ytPlayer.getPlayerState();
+      if (st === 1) playerPause();
+      else playerPlay();
+    }
+  }
+
+  function playerRestart() {
+    if (state.playbackEngine === "audio" && audioEl) {
+      try {
+        audioEl.currentTime = 0;
+        playerPlay();
+      } catch (e) {}
+    } else if (state.ytPlayer && typeof state.ytPlayer.seekTo === "function") {
+      try {
+        state.ytPlayer.seekTo(0, true);
+        state.ytPlayer.playVideo();
+      } catch (e) {}
+    }
+  }
+
+  // ─── YouTube IFrame API (Fallback when no Audio Backend URL is configured) ─
   function loadYouTubeApi() {
     if (window.YT && window.YT.Player) {
       state.ytReady = true;
@@ -704,6 +916,11 @@
 
   function mountOrLoadVideo(song, startSec) {
     if (!song || !song.video_id) return;
+    if (AUDIO_API_BASE && !startSec && state.playbackEngine === "audio") {
+      playViaNativeAudio(song);
+      return;
+    }
+    state.playbackEngine = "youtube";
     state.activeVideoId = song.video_id;
     state.fallbackInProgress = false;
     if (!state.ytReady || !window.YT || !window.YT.Player) {
@@ -880,6 +1097,10 @@
   function stopVideoPlayer() {
     stopLyricsLoop();
     resetLyricsState();
+    stopNativeAudio();
+    if (milkdrop) milkdrop.stop();
+    removeCls(stageEl, "milkdrop-active");
+    if (audioCenterEl) addCls(audioCenterEl, "hidden");
     state.isPlayingNow = false;
     state.fallbackInProgress = false;
     state.lastGoodTimeSec = 0;
@@ -910,6 +1131,7 @@
     state.activeSongId = song.id;
     state.currentSongObj = song;
     state.activeVideoId = song.video_id || "";
+    state.playbackEngine = AUDIO_API_BASE ? "audio" : "youtube";
     state.triedVideoIds = song.video_id ? [song.video_id] : [];
     state.fallbackQueue = [];
     state.fallbackFetched = false;
@@ -919,6 +1141,10 @@
     state.isPlayingNow = false;
     state.pendingSongForCountdown = song;
     state.countdownSec = 5;
+
+    if (AUDIO_API_BASE && song.video_id) {
+      prefetchAudioTrack(song.video_id);
+    }
 
     addCls(lobbyEl, "hidden");
     removeCls(stageEl, "hidden");
@@ -989,6 +1215,15 @@
     }
     if (stageThumbEl && thumbUrl && stageThumbEl.getAttribute("src") !== thumbUrl) {
       stageThumbEl.setAttribute("src", thumbUrl);
+    }
+    if (audioCenterImgEl && thumbUrl && audioCenterImgEl.getAttribute("src") !== thumbUrl) {
+      audioCenterImgEl.setAttribute("src", thumbUrl);
+    }
+    if (audioCenterTitleEl) {
+      audioCenterTitleEl.textContent = song.parsed_title || song.title || "Canción";
+    }
+    if (audioCenterSubEl) {
+      audioCenterSubEl.textContent = (song.parsed_artist ? song.parsed_artist.toUpperCase() + " · " : "") + "KANTORA MILKDROP";
     }
     stageQrCodeEl.textContent = state.roomCode || "tv-......";
     stageQrPinEl.textContent = "PIN " + (state.pin || "----");
@@ -1156,20 +1391,19 @@
   function executeRemoteHostCommand(cmd) {
     if (!cmd || !cmd.type) return;
     var t = cmd.type;
-    if (t === "play" && state.ytPlayer && state.ytPlayer.playVideo) {
-      state.ytPlayer.playVideo();
+    if (t === "play") {
+      playerPlay();
       showToast("Reproduciendo (control anfitrión)", 1800);
-    } else if (t === "pause" && state.ytPlayer && state.ytPlayer.pauseVideo) {
-      state.ytPlayer.pauseVideo();
+    } else if (t === "pause") {
+      playerPause();
       showToast("En pausa (control anfitrión)", 1800);
-    } else if (t === "toggle" && state.ytPlayer && state.ytPlayer.getPlayerState) {
-      var st = state.ytPlayer.getPlayerState();
-      if (st === 1) state.ytPlayer.pauseVideo();
-      else state.ytPlayer.playVideo();
-    } else if (t === "restart" && state.ytPlayer && state.ytPlayer.seekTo) {
-      state.ytPlayer.seekTo(0, true);
-      state.ytPlayer.playVideo();
+    } else if (t === "toggle") {
+      playerToggle();
+    } else if (t === "restart") {
+      playerRestart();
       showToast("Canción reiniciada", 1800);
+    } else if (t === "cycle_visual") {
+      cycleMilkdropVisual();
     } else if (t === "toggle_qr") {
       state.showStageQr = !state.showStageQr;
       if (state.room && state.room.now_playing) renderStageInfo(state.room.now_playing);
@@ -1244,6 +1478,9 @@
     if (nowPlaying && queue.length > 0) {
       stageNextTextEl.textContent = (queue[0].singer || "Invitado") + " — " + (queue[0].parsed_title || queue[0].title);
       removeCls(stageNextEl, "hidden");
+      if (AUDIO_API_BASE && queue[0].video_id) {
+        prefetchAudioTrack(queue[0].video_id);
+      }
     } else {
       addCls(stageNextEl, "hidden");
     }
@@ -1352,12 +1589,10 @@
       finishCountdownAndPlay();
     } else if (action === "unlock-audio") {
       addCls(autoplayGateEl, "hidden");
-      if (state.ytPlayer && typeof state.ytPlayer.playVideo === "function") {
-        try {
-          state.ytPlayer.unMute();
-          state.ytPlayer.setVolume(100);
-          state.ytPlayer.playVideo();
-        } catch (e) {}
+      if (state.playbackEngine === "audio" && audioEl) {
+        playerPlay();
+      } else if (state.ytPlayer && typeof state.ytPlayer.playVideo === "function") {
+        playerPlay();
       } else if (state.currentSongObj) {
         loadYouTubeApi();
         mountOrLoadVideo(state.currentSongObj);
@@ -1366,17 +1601,13 @@
       focusDefaultInCurrentLayer();
     } else if (action === "stage-toggle") {
       showStageDock();
-      if (state.ytPlayer && typeof state.ytPlayer.getPlayerState === "function") {
-        var st = state.ytPlayer.getPlayerState();
-        if (st === 1) state.ytPlayer.pauseVideo();
-        else state.ytPlayer.playVideo();
-      }
+      playerToggle();
     } else if (action === "stage-restart") {
       showStageDock();
-      if (state.ytPlayer && typeof state.ytPlayer.seekTo === "function") {
-        state.ytPlayer.seekTo(0, true);
-        state.ytPlayer.playVideo();
-      }
+      playerRestart();
+    } else if (action === "stage-cycle-visual") {
+      cycleMilkdropVisual();
+      showStageDock();
     } else if (action === "stage-toggle-qr") {
       state.showStageQr = !state.showStageQr;
       if (state.room && state.room.now_playing) renderStageInfo(state.room.now_playing);

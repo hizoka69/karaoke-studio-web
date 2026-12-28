@@ -8,7 +8,7 @@
     <meta name="theme-color" content="#07080b" />
     <meta name="referrer" content="strict-origin-when-cross-origin" />
     <link rel="icon" type="image/svg+xml" href="/assets/logo.svg" />
-    <link rel="stylesheet" href="/tv/tv.css?v=4" />
+    <link rel="stylesheet" href="/tv/tv.css?v=5" />
   </head>
   <body bgcolor="#07080b" text="#f4f4f5">
     <div id="tv-root" class="tv-root">
@@ -145,12 +145,23 @@
       <section id="tv-stage" class="tv-screen tv-stage hidden">
         <div class="tv-video-wrap">
           <div id="yt-player"></div>
-          <!-- Ambient blurred album artwork backdrop (Kantora PC TVDisplay signature look) -->
+          <audio id="tv-audio" crossorigin="anonymous" preload="auto"></audio>
+          <!-- Retro MilkDrop Beat-Reactive Canvas Backdrop -->
           <div class="tv-art-backdrop" id="tv-art-backdrop">
             <img id="tv-art-bg-img" src="" alt="" />
+            <canvas id="tv-milkdrop-canvas" class="tv-milkdrop-canvas"></canvas>
             <div class="tv-art-vignette"></div>
           </div>
           <div class="tv-video-shield" id="tv-video-shield"></div>
+        </div>
+
+        <!-- Centered Audio-Mode Vinyl/Cover Fallback (when song has no external lyrics) -->
+        <div class="tv-audio-center hidden" id="tv-audio-center">
+          <div class="tv-audio-center-inner">
+            <img id="tv-audio-center-img" class="tv-audio-center-img" src="" alt="" />
+            <div class="tv-audio-center-title" id="tv-audio-center-title">Canción</div>
+            <div class="tv-audio-center-sub mono" id="tv-audio-center-sub">AUDIO KARAOKE · MILKDROP</div>
+          </div>
         </div>
 
         <!-- 60 FPS Kantora Synchronized Karaoke Lyrics Stage -->
@@ -237,6 +248,10 @@
             <span id="lbl-stage-lyrics">Letras: ON</span>
           </button>
 
+          <button type="button" class="tv-btn" id="btn-stage-visual" data-focusable="true" data-action="stage-cycle-visual">
+            <span id="lbl-stage-visual">Fondo: Neon Tunnel</span>
+          </button>
+
           <button type="button" class="tv-btn" id="btn-sync-minus" data-focusable="true" data-action="stage-sync-minus">
             <span class="mono">-0.5s</span>
           </button>
@@ -292,6 +307,7 @@
       <div id="tv-toast" class="tv-toast hidden" role="status" aria-live="polite"></div>
     </div>
 
-    <script src="/tv/tv.js?v=7"></script>
+    <script src="/tv/milkdrop.js?v=1"></script>
+    <script src="/tv/tv.js?v=8"></script>
   </body>
 </html>
