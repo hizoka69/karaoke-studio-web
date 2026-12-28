@@ -172,12 +172,12 @@
     fbCtx.globalCompositeOperation = "copy";
     fbCtx.drawImage(this.canvas, 0, 0);
 
-    // Subtle dark wash for silky trail decay
+    // Clear canvas to deep obsidian night before warping so colors NEVER wash to gray!
     ctx.globalCompositeOperation = "source-over";
-    ctx.fillStyle = "rgba(6, 7, 13, " + (1 - decay).toFixed(3) + ")";
+    ctx.fillStyle = "#05060e";
     ctx.fillRect(0, 0, w, h);
 
-    // Redraw previous frame zoomed & slightly rotated (authentic MilkDrop liquid tunnel!)
+    // Redraw previous frame zoomed & slightly rotated (authentic MilkDrop liquid trails)
     ctx.save();
     ctx.globalAlpha = decay;
     ctx.translate(w * 0.5 + dx, h * 0.5 + dy);
@@ -186,6 +186,10 @@
     ctx.drawImage(this.fb, -w * 0.5, -h * 0.5);
     ctx.restore();
     ctx.globalAlpha = 1.0;
+
+    // Gentle deep indigo fade keeps trails electric & velvet-dark behind lyrics
+    ctx.fillStyle = "rgba(6, 7, 18, 0.11)";
+    ctx.fillRect(0, 0, w, h);
   };
 
   KantoraMilkdrop.prototype.drawPresetNeonTunnel = function (a) {
@@ -195,21 +199,19 @@
     var cx = w * 0.5;
     var cy = h * 0.5;
 
-    var zoom = 1.018 + a.bass * 0.042 + a.beat * 0.025;
-    var rot = Math.sin(this.t * 0.37) * 0.018 + (a.mid - 0.25) * 0.012;
-    this.applyFeedbackWarp(zoom, rot, Math.cos(this.t * 0.6) * 1.4, Math.sin(this.t * 0.5) * 1.1, 0.91);
+    var zoom = 1.024 + a.bass * 0.042 + a.beat * 0.024;
+    var rot = Math.sin(this.t * 0.37) * 0.022 + (a.mid - 0.25) * 0.012;
+    this.applyFeedbackWarp(zoom, rot, Math.cos(this.t * 0.6) * 1.4, Math.sin(this.t * 0.5) * 1.1, 0.87);
 
     ctx.save();
-    ctx.globalCompositeOperation = "lighter";
+    ctx.globalCompositeOperation = "source-over";
 
-    var hue1 = (this.hueBase + Math.sin(this.t * 0.22) * 35) % 360;
-    var hue2 = (hue1 + 125) % 360;
+    var hue1 = (this.hueBase + Math.sin(this.t * 0.22) * 38) % 360;
+    var hue2 = (hue1 + 135) % 360;
 
-    // Classic MilkDrop glowing oscilloscope ribbon across stage
-    ctx.lineWidth = 2.4 + a.bass * 2.5;
-    ctx.strokeStyle = "hsla(" + Math.round(hue1) + ", 96%, 62%, 0.85)";
-    ctx.beginPath();
+    // Classic MilkDrop glowing oscilloscope ribbon (soft bloom + crisp neon core)
     var steps = 64;
+    ctx.beginPath();
     for (var i = 0; i <= steps; i++) {
       var u = i / steps;
       var x = u * w;
@@ -219,36 +221,42 @@
         sample = (this.waveData[idx] - 128) / 128;
       } else {
         sample =
-          Math.sin(u * 12 + this.t * 3.8) * 0.32 * a.mid +
-          Math.sin(u * 27 - this.t * 5.2) * 0.18 * a.high;
+          Math.sin(u * 12 + this.t * 3.8) * 0.34 * a.mid +
+          Math.sin(u * 27 - this.t * 5.2) * 0.2 * a.high;
       }
       var env = Math.sin(u * Math.PI);
-      var y = cy + sample * (92 + a.bass * 70) * env + Math.sin(u * 6 + this.t * 1.5) * 16 * env;
+      var y = cy + sample * (96 + a.bass * 76) * env + Math.sin(u * 6 + this.t * 1.5) * 18 * env;
       if (i === 0) ctx.moveTo(x, y);
       else ctx.lineTo(x, y);
     }
+    ctx.lineWidth = 8 + a.bass * 6;
+    ctx.strokeStyle = "hsla(" + Math.round(hue1) + ", 100%, 52%, 0.24)";
+    ctx.stroke();
+    ctx.lineWidth = 2.4 + a.bass * 1.8;
+    ctx.strokeStyle = "hsla(" + Math.round(hue1) + ", 100%, 60%, 0.92)";
     ctx.stroke();
 
-    // Secondary counter-phase magenta/violet ribbon
-    ctx.lineWidth = 1.8 + a.mid * 2.0;
-    ctx.strokeStyle = "hsla(" + Math.round(hue2) + ", 92%, 60%, 0.65)";
+    // Secondary counter-phase electric magenta/violet ribbon
     ctx.beginPath();
     for (var j = 0; j <= steps; j++) {
       var u2 = j / steps;
       var x2 = u2 * w;
       var env2 = Math.sin(u2 * Math.PI);
-      var wave2 = Math.cos(u2 * 10 - this.t * 2.9) * (24 + a.bass * 48) * env2;
+      var wave2 = Math.cos(u2 * 10 - this.t * 2.9) * (28 + a.bass * 52) * env2;
       var y2 = cy + wave2;
       if (j === 0) ctx.moveTo(x2, y2);
       else ctx.lineTo(x2, y2);
     }
+    ctx.lineWidth = 6 + a.mid * 5;
+    ctx.strokeStyle = "hsla(" + Math.round(hue2) + ", 96%, 54%, 0.22)";
+    ctx.stroke();
+    ctx.lineWidth = 2.0 + a.mid * 1.6;
+    ctx.strokeStyle = "hsla(" + Math.round(hue2) + ", 96%, 62%, 0.88)";
     ctx.stroke();
 
-    // Bass-reactive central geometric MilkDrop polygon ring
+    // Bass-reactive central geometric MilkDrop hexagon
     var sides = 6;
-    var rad = 36 + a.bass * 62 + a.beat * 26;
-    ctx.lineWidth = 2.0 + a.beat * 2.4;
-    ctx.strokeStyle = "hsla(" + Math.round((hue1 + 40) % 360) + ", 95%, 68%, " + (0.38 + a.beat * 0.45).toFixed(2) + ")";
+    var rad = 38 + a.bass * 64 + a.beat * 26;
     ctx.beginPath();
     for (var s = 0; s <= sides; s++) {
       var ang = (s / sides) * Math.PI * 2 + this.t * 0.7;
@@ -257,16 +265,21 @@
       if (s === 0) ctx.moveTo(px, py);
       else ctx.lineTo(px, py);
     }
+    ctx.lineWidth = 6;
+    ctx.strokeStyle = "hsla(" + Math.round((hue1 + 55) % 360) + ", 100%, 55%, 0.22)";
+    ctx.stroke();
+    ctx.lineWidth = 2.2 + a.beat * 1.8;
+    ctx.strokeStyle = "hsla(" + Math.round((hue1 + 55) % 360) + ", 100%, 64%, 0.85)";
     ctx.stroke();
 
     // High-frequency neon sparks
     for (var k = 0; k < this.sparks.length; k++) {
       var sp = this.sparks[k];
       sp.a += 0.012 * sp.s + a.high * 0.025;
-      var sr = sp.r + a.bass * 78 + Math.sin(this.t * 2 + k) * 14;
+      var sr = sp.r + a.bass * 82 + Math.sin(this.t * 2 + k) * 14;
       var sx = cx + Math.cos(sp.a) * sr * 1.45;
       var sy = cy + Math.sin(sp.a) * sr * 0.85;
-      ctx.fillStyle = "hsla(" + Math.round((hue1 + k * 9) % 360) + ", 95%, 72%, 0.72)";
+      ctx.fillStyle = "hsla(" + Math.round((hue1 + k * 11) % 360) + ", 100%, 65%, 0.88)";
       ctx.fillRect(sx, sy, sp.sz, sp.sz);
     }
 
@@ -280,40 +293,41 @@
     var cx = w * 0.5;
     var cy = h * 0.5;
 
-    var zoom = 1.022 + a.bass * 0.036;
-    var rot = 0.016 + a.mid * 0.022;
-    this.applyFeedbackWarp(zoom, rot, 0, 0, 0.9);
+    var zoom = 1.024 + a.bass * 0.036;
+    var rot = 0.018 + a.mid * 0.022;
+    this.applyFeedbackWarp(zoom, rot, 0, 0, 0.86);
 
     ctx.save();
-    ctx.globalCompositeOperation = "lighter";
+    ctx.globalCompositeOperation = "source-over";
     ctx.translate(cx, cy);
 
     var folds = 6;
-    var hue = (this.hueBase + this.t * 14) % 360;
+    var hue = (this.hueBase + this.t * 16) % 360;
     for (var f = 0; f < folds; f++) {
       ctx.save();
       ctx.rotate((f / folds) * Math.PI * 2 + this.t * 0.35);
 
-      ctx.lineWidth = 2.0 + a.bass * 2.2;
-      ctx.strokeStyle = "hsla(" + Math.round((hue + f * 24) % 360) + ", 95%, 64%, 0.72)";
       ctx.beginPath();
       var pts = 18;
       for (var p = 0; p < pts; p++) {
         var frac = p / (pts - 1);
         var binVal = a.live && this.freqData ? this.freqData[Math.min(60, p * 2 + 2)] / 255 : (0.3 + 0.3 * Math.sin(this.t * 3 + p * 0.6));
-        var r = 18 + frac * (115 + a.bass * 55);
-        var bend = Math.sin(frac * Math.PI * 2 + this.t * 2.1) * (16 + binVal * 42);
-        var x = r;
-        var y = bend;
-        if (p === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
+        var r = 20 + frac * (118 + a.bass * 55);
+        var bend = Math.sin(frac * Math.PI * 2 + this.t * 2.1) * (16 + binVal * 44);
+        if (p === 0) ctx.moveTo(r, bend);
+        else ctx.lineTo(r, bend);
       }
+      ctx.lineWidth = 6;
+      ctx.strokeStyle = "hsla(" + Math.round((hue + f * 32) % 360) + ", 100%, 52%, 0.2)";
+      ctx.stroke();
+      ctx.lineWidth = 2.0 + a.bass * 1.8;
+      ctx.strokeStyle = "hsla(" + Math.round((hue + f * 32) % 360) + ", 100%, 60%, 0.9)";
       ctx.stroke();
 
-      // Mirror petal
-      ctx.strokeStyle = "hsla(" + Math.round((hue + 150 + f * 18) % 360) + ", 90%, 62%, 0.45)";
+      ctx.lineWidth = 1.8;
+      ctx.strokeStyle = "hsla(" + Math.round((hue + 150 + f * 24) % 360) + ", 96%, 60%, 0.72)";
       ctx.beginPath();
-      ctx.arc(46 + a.bass * 44, 0, 8 + a.mid * 22 + a.beat * 14, 0, Math.PI * 2);
+      ctx.arc(52 + a.bass * 42, 0, 7 + a.mid * 20 + a.beat * 12, 0, Math.PI * 2);
       ctx.stroke();
 
       ctx.restore();
@@ -406,28 +420,31 @@
     var w = this.w;
     var h = this.h;
 
-    var zoom = 1.011 + a.bass * 0.022;
+    var zoom = 1.012 + a.bass * 0.02;
     var rot = Math.sin(this.t * 0.22) * 0.012;
-    this.applyFeedbackWarp(zoom, rot, 0, -0.7, 0.93);
+    this.applyFeedbackWarp(zoom, rot, 0, -0.8, 0.88);
 
     ctx.save();
-    ctx.globalCompositeOperation = "lighter";
+    ctx.globalCompositeOperation = "source-over";
 
     var baseHue = (this.hueBase + Math.sin(this.t * 0.16) * 55) % 360;
     for (var band = 0; band < 3; band++) {
-      var hue = Math.round((baseHue + band * 48) % 360);
-      ctx.strokeStyle = "hsla(" + hue + ", 90%, 60%, 0.42)";
-      ctx.lineWidth = 10 + a.bass * 18 - band * 2;
+      var hue = Math.round((baseHue + band * 58) % 360);
       ctx.beginPath();
       for (var x = 0; x <= w; x += 16) {
         var u = x / w;
         var y =
-          h * (0.34 + band * 0.16) +
+          h * (0.32 + band * 0.18) +
           Math.sin(u * 5.5 + this.t * (0.9 + band * 0.35) + band * 1.4) * (28 + a.mid * 46) +
           Math.cos(u * 11 - this.t * 1.6) * (12 + a.high * 24);
         if (x === 0) ctx.moveTo(x, y);
         else ctx.lineTo(x, y);
       }
+      ctx.strokeStyle = "hsla(" + hue + ", 96%, 50%, 0.24)";
+      ctx.lineWidth = 14 + a.bass * 18 - band * 2;
+      ctx.stroke();
+      ctx.strokeStyle = "hsla(" + hue + ", 100%, 62%, 0.78)";
+      ctx.lineWidth = 2.6 + a.mid * 2.2;
       ctx.stroke();
     }
 
