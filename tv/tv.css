@@ -538,6 +538,17 @@ body {
   opacity: 0.85;
 }
 
+/* LG webOS Starfish GPU safety: avoid heavy 4K blur pass over active hardware <video> */
+body.tv-webos .tv-art-backdrop img {
+  -webkit-filter: none;
+  filter: none;
+  opacity: 0.22;
+}
+
+body.tv-webos .tv-art-vignette {
+  background: radial-gradient(ellipse at 50% 42%, rgba(10, 22, 34, 0.72), rgba(7, 8, 11, 0.96) 82%);
+}
+
 .tv-art-vignette {
   position: absolute;
   top: 0;

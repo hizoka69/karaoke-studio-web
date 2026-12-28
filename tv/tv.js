@@ -141,6 +141,10 @@
   }
 
   var appPlatform = getQueryParam("app").toLowerCase() || "web-tv";
+  var isWebOs = appPlatform === "webos" || /Web0S|webOS/i.test(navigator.userAgent || "");
+  if (isWebOs && document.body) {
+    addCls(document.body, "tv-webos");
+  }
 
   var state = {
     roomCode: "",
@@ -158,6 +162,9 @@
     fallbackFetched: false,
     fallbackInProgress: false,
     overrideThumbBySongId: {},
+    error5RetriesByVid: {},
+    lastGoodTimeSec: 0,
+    recreateTimer: null,
     pendingSongForCountdown: null,
     countdownSec: 0,
     countdownTimer: null,
@@ -513,6 +520,7 @@
           }
           var cur = state.ytPlayer.getCurrentTime() || 0;
           var dur = typeof state.ytPlayer.getDuration === "function" ? state.ytPlayer.getDuration() || 0 : 0;
+          if (cur > 0) state.lastGoodTimeSec = cur;
           renderLyricsAtTime(cur, dur);
         } catch (e) {}
       }
@@ -572,47 +580,58 @@
     lblStagePlayPause.textContent = isPlaying ? "Pausar" : "Reproducir";
   }
 
-  function mountOrLoadVideo(song) {
-    if (!song || !song.video_id) return;
-    state.activeVideoId = song.video_id;
-    state.fallbackInProgress = false;
-    if (!state.ytReady || !window.YT || !window.YT.Player) {
-      state.pendingVideoToLoad = song;
-      scheduleAutoplayCheck();
-      return;
+  function destroyYtPlayer() {
+    if (state.recreateTimer) {
+      clearTimeout(state.recreateTimer);
+      state.recreateTimer = null;
     }
+    if (state.ytPlayer) {
+      try {
+        if (typeof state.ytPlayer.stopVideo === "function") state.ytPlayer.stopVideo();
+      } catch (e) {}
+      try {
+        if (typeof state.ytPlayer.destroy === "function") state.ytPlayer.destroy();
+      } catch (e) {}
+      state.ytPlayer = null;
+    }
+    var existing = document.getElementById("yt-player");
+    if (existing && existing.tagName && existing.tagName.toLowerCase() === "iframe" && existing.parentNode) {
+      var freshDiv = document.createElement("div");
+      freshDiv.id = "yt-player";
+      existing.parentNode.replaceChild(freshDiv, existing);
+    } else if (!existing) {
+      var wrap = document.querySelector(".tv-video-wrap");
+      if (wrap) {
+        var newDiv = document.createElement("div");
+        newDiv.id = "yt-player";
+        wrap.insertBefore(newDiv, wrap.firstChild);
+      }
+    }
+  }
 
-    if (state.errorSkipTimer) {
-      clearTimeout(state.errorSkipTimer);
-      state.errorSkipTimer = null;
-    }
-    if (state.autoplayCheckTimer) {
-      clearTimeout(state.autoplayCheckTimer);
-      state.autoplayCheckTimer = null;
-    }
-    addCls(autoplayGateEl, "hidden");
-
-    if (state.ytPlayer && typeof state.ytPlayer.loadVideoById === "function") {
-      state.ytPlayer.loadVideoById(song.video_id);
-      scheduleAutoplayCheck();
-      return;
+  function createFreshYtPlayer(videoId, startSec) {
+    destroyYtPlayer();
+    var pVars = {
+      autoplay: 1,
+      controls: 0,
+      disablekb: 1,
+      fs: 0,
+      iv_load_policy: 3,
+      modestbranding: 1,
+      playsinline: 1,
+      rel: 0,
+      html5: 1,
+      origin: window.location.protocol + "//" + window.location.host,
+    };
+    if (startSec && startSec > 2) {
+      pVars.start = Math.floor(startSec);
     }
 
     state.ytPlayer = new window.YT.Player("yt-player", {
       width: "100%",
       height: "100%",
-      videoId: song.video_id,
-      playerVars: {
-        autoplay: 1,
-        controls: 0,
-        disablekb: 1,
-        fs: 0,
-        iv_load_policy: 3,
-        modestbranding: 1,
-        playsinline: 1,
-        rel: 0,
-        origin: window.location.protocol + "//" + window.location.host,
-      },
+      videoId: videoId,
+      playerVars: pVars,
       events: {
         onReady: function (e) {
           try {
@@ -646,6 +665,29 @@
         onError: function (e) {
           var code = Number((e && e.data) || 0);
           var curSong = state.currentSongObj;
+          var curVid = state.activeVideoId || (curSong && curSong.video_id) || "";
+
+          // HTML5 Error 5 (common on LG webOS Starfish hardware decoder):
+          // Retry 1: cleanly destroy & recreate iframe after 450ms (resuming position if mid-song).
+          // Retry 2+: switch to next fallback candidate video in a fresh player!
+          if (curSong && code === 5) {
+            var retries = state.error5RetriesByVid[curVid] || 0;
+            if (retries < 1 && curVid) {
+              state.error5RetriesByVid[curVid] = retries + 1;
+              state.fallbackInProgress = true;
+              var resumeAt = state.lastGoodTimeSec > 3 ? state.lastGoodTimeSec : 0;
+              showToast("Reconectando reproductor de TV...", 2400);
+              destroyYtPlayer();
+              state.recreateTimer = setTimeout(function () {
+                if (state.activeSongId !== curSong.id) return;
+                createFreshYtPlayer(curVid, resumeAt);
+              }, 450);
+              return;
+            }
+            handleRestrictedVideoFallback(curSong, 5);
+            return;
+          }
+
           var isEmbedRestrict = code === 100 || code === 101 || code === 150 || code === 152 || code === 153;
           if (curSong && isEmbedRestrict) {
             handleRestrictedVideoFallback(curSong, code);
@@ -660,25 +702,76 @@
     scheduleAutoplayCheck();
   }
 
+  function mountOrLoadVideo(song, startSec) {
+    if (!song || !song.video_id) return;
+    state.activeVideoId = song.video_id;
+    state.fallbackInProgress = false;
+    if (!state.ytReady || !window.YT || !window.YT.Player) {
+      state.pendingVideoToLoad = song;
+      scheduleAutoplayCheck();
+      return;
+    }
+
+    if (state.errorSkipTimer) {
+      clearTimeout(state.errorSkipTimer);
+      state.errorSkipTimer = null;
+    }
+    if (state.autoplayCheckTimer) {
+      clearTimeout(state.autoplayCheckTimer);
+      state.autoplayCheckTimer = null;
+    }
+    addCls(autoplayGateEl, "hidden");
+
+    // On LG webOS, always destroy & recreate the YT iframe cleanly so the hardware
+    // video decoder pipeline is released between tracks (prevents HTML5 Error 5).
+    if (!isWebOs && !startSec && state.ytPlayer && typeof state.ytPlayer.loadVideoById === "function") {
+      state.ytPlayer.loadVideoById(song.video_id);
+      scheduleAutoplayCheck();
+      return;
+    }
+
+    if (isWebOs && state.ytPlayer) {
+      destroyYtPlayer();
+      var targetSongId = song.id;
+      var targetVid = song.video_id;
+      state.recreateTimer = setTimeout(function () {
+        if (state.activeSongId !== targetSongId) return;
+        createFreshYtPlayer(targetVid, startSec || 0);
+      }, 350);
+      return;
+    }
+
+    createFreshYtPlayer(song.video_id, startSec || 0);
+  }
+
   function loadFallbackCandidate(curSong, cand) {
     if (!curSong || !cand || !cand.video_id) return false;
     state.activeVideoId = cand.video_id;
+    state.lastGoodTimeSec = 0;
     state.triedVideoIds.push(cand.video_id);
     curSong.video_id = cand.video_id;
     var thumb = cand.thumbnail || "https://i.ytimg.com/vi/" + cand.video_id + "/hqdefault.jpg";
     curSong.thumbnail = thumb;
     state.overrideThumbBySongId[curSong.id] = thumb;
     renderStageInfo(curSong);
-    if (state.ytPlayer && typeof state.ytPlayer.loadVideoById === "function") {
-      state.ytPlayer.loadVideoById(cand.video_id);
-      scheduleAutoplayCheck();
+    if (isWebOs || !state.ytPlayer || typeof state.ytPlayer.loadVideoById !== "function") {
+      destroyYtPlayer();
+      var sid = curSong.id;
+      var vid = cand.video_id;
+      state.recreateTimer = setTimeout(function () {
+        if (state.activeSongId !== sid) return;
+        createFreshYtPlayer(vid, 0);
+      }, 380);
       return true;
     }
-    return false;
+    state.ytPlayer.loadVideoById(cand.video_id);
+    scheduleAutoplayCheck();
+    return true;
   }
 
   function handleRestrictedVideoFallback(curSong, errCode) {
     var failedVid = state.activeVideoId || curSong.video_id || "";
+    var shouldReportGlobalBlock = errCode !== 5;
     if (failedVid && state.triedVideoIds.indexOf(failedVid) === -1) {
       state.triedVideoIds.push(failedVid);
     }
@@ -686,7 +779,7 @@
     // Fast path: already fetched batch of 8 diverse candidates (0 ms network wait!)
     if (state.fallbackQueue && state.fallbackQueue.length > 0) {
       state.fallbackInProgress = true;
-      if (failedVid) {
+      if (failedVid && shouldReportGlobalBlock) {
         apiPost({
           action: "report_blocked",
           roomCode: state.roomCode,
@@ -713,7 +806,7 @@
           hostSecret: state.hostSecret,
           title: curSong.title || curSong.parsed_title || "",
           artist: curSong.parsed_artist || "",
-          failedVideoId: failedVid,
+          failedVideoId: shouldReportGlobalBlock ? failedVid : "",
           errorCode: errCode,
           excludeIds: state.triedVideoIds,
         },
@@ -746,7 +839,7 @@
 
     // Exhausted all 8 candidates — report last blocked ID and advance cleanly
     state.fallbackInProgress = false;
-    if (failedVid) {
+    if (failedVid && shouldReportGlobalBlock) {
       apiPost({
         action: "report_blocked",
         roomCode: state.roomCode,
@@ -787,10 +880,15 @@
   function stopVideoPlayer() {
     stopLyricsLoop();
     resetLyricsState();
+    state.isPlayingNow = false;
+    state.fallbackInProgress = false;
+    state.lastGoodTimeSec = 0;
     if (state.autoplayCheckTimer) clearTimeout(state.autoplayCheckTimer);
     if (state.errorSkipTimer) clearTimeout(state.errorSkipTimer);
     addCls(autoplayGateEl, "hidden");
-    if (state.ytPlayer && typeof state.ytPlayer.stopVideo === "function") {
+    if (isWebOs) {
+      destroyYtPlayer();
+    } else if (state.ytPlayer && typeof state.ytPlayer.stopVideo === "function") {
       try {
         state.ytPlayer.stopVideo();
       } catch (e) {}
@@ -816,6 +914,8 @@
     state.fallbackQueue = [];
     state.fallbackFetched = false;
     state.fallbackInProgress = false;
+    state.error5RetriesByVid = {};
+    state.lastGoodTimeSec = 0;
     state.isPlayingNow = false;
     state.pendingSongForCountdown = song;
     state.countdownSec = 5;
