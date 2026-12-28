@@ -1434,7 +1434,13 @@
         }
 
         fetchSession(true);
-        setInterval(function () { fetchSession(false); }, 4000);
+        setInterval(function () {
+          if (document.hidden) return;
+          fetchSession(false);
+        }, 8000);
+        document.addEventListener("visibilitychange", function () {
+          if (!document.hidden) fetchSession(false);
+        });
       })();
     </script>
   </body>

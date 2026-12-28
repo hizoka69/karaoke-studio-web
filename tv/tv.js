@@ -120,7 +120,7 @@
           done = true;
           try {
             var data = JSON.parse(xhr.responseText || "{}");
-            if (onOk) onOk(data);
+            if (onOk) onOk(data, xhr.status);
           } catch (parseErr) {
             if (onErr) onErr(parseErr);
           }
@@ -152,7 +152,12 @@
     room: null,
     activeSongId: null,
     currentSongObj: null,
+    activeVideoId: "",
     triedVideoIds: [],
+    fallbackQueue: [],
+    fallbackFetched: false,
+    fallbackInProgress: false,
+    overrideThumbBySongId: {},
     pendingSongForCountdown: null,
     countdownSec: 0,
     countdownTimer: null,
@@ -164,6 +169,8 @@
     lastAckCmdSeq: 0,
     advancing: false,
     syncInFlight: false,
+    syncTimer: null,
+    isPlayingNow: false,
     ytReady: false,
     ytPlayer: null,
     pendingVideoToLoad: null,
@@ -498,6 +505,12 @@
     state.lyricsTimer = setInterval(function () {
       if (!hasCls(stageEl, "hidden") && state.ytPlayer && typeof state.ytPlayer.getCurrentTime === "function") {
         try {
+          if (typeof state.ytPlayer.getVideoData === "function" && state.activeVideoId) {
+            var vd = state.ytPlayer.getVideoData();
+            if (vd && vd.video_id && vd.video_id !== state.activeVideoId) {
+              return;
+            }
+          }
           var cur = state.ytPlayer.getCurrentTime() || 0;
           var dur = typeof state.ytPlayer.getDuration === "function" ? state.ytPlayer.getDuration() || 0 : 0;
           renderLyricsAtTime(cur, dur);
@@ -561,6 +574,8 @@
 
   function mountOrLoadVideo(song) {
     if (!song || !song.video_id) return;
+    state.activeVideoId = song.video_id;
+    state.fallbackInProgress = false;
     if (!state.ytReady || !window.YT || !window.YT.Player) {
       state.pendingVideoToLoad = song;
       scheduleAutoplayCheck();
@@ -610,69 +625,145 @@
         onStateChange: function (e) {
           var YTS = window.YT.PlayerState;
           if (e.data === YTS.PLAYING) {
+            state.fallbackInProgress = false;
+            state.isPlayingNow = true;
             addCls(autoplayGateEl, "hidden");
             updatePlayPauseButton(true);
             syncPlaybackState("playing");
             startLyricsLoop();
             armStageDimmer();
           } else if (e.data === YTS.PAUSED) {
+            state.isPlayingNow = false;
             updatePlayPauseButton(false);
             syncPlaybackState("paused");
           } else if (e.data === YTS.ENDED) {
+            state.isPlayingNow = false;
             updatePlayPauseButton(false);
             stopLyricsLoop();
             advanceToNextSong();
           }
         },
         onError: function (e) {
-          var code = e && e.data;
+          var code = Number((e && e.data) || 0);
           var curSong = state.currentSongObj;
-          if (curSong && state.triedVideoIds.length < 3 && (code === 101 || code === 150 || code === 152 || code === 100)) {
-            showToast("Video restringido en TV — buscando pista alternativa...", 2500);
-            apiPost(
-              {
-                action: "fallback_video",
-                roomCode: state.roomCode,
-                hostSecret: state.hostSecret,
-                title: curSong.title || curSong.parsed_title || "",
-                artist: curSong.parsed_artist || "",
-                excludeIds: state.triedVideoIds,
-              },
-              function (fb) {
-                if (state.activeSongId !== curSong.id) return;
-                if (fb && fb.ok && fb.video_id) {
-                  state.triedVideoIds.push(fb.video_id);
-                  curSong.video_id = fb.video_id;
-                  curSong.thumbnail = fb.thumbnail || "https://i.ytimg.com/vi/" + fb.video_id + "/hqdefault.jpg";
-                  renderStageInfo(curSong);
-                  if (state.ytPlayer && typeof state.ytPlayer.loadVideoById === "function") {
-                    state.ytPlayer.loadVideoById(fb.video_id);
-                    return;
-                  }
-                }
-                showToast("Sin pista alternativa — pasando al siguiente...", 3000);
-                if (state.errorSkipTimer) clearTimeout(state.errorSkipTimer);
-                state.errorSkipTimer = setTimeout(advanceToNextSong, 2000);
-              },
-              function () {
-                if (state.errorSkipTimer) clearTimeout(state.errorSkipTimer);
-                state.errorSkipTimer = setTimeout(advanceToNextSong, 2000);
-              }
-            );
+          var isEmbedRestrict = code === 100 || code === 101 || code === 150 || code === 152 || code === 153;
+          if (curSong && isEmbedRestrict) {
+            handleRestrictedVideoFallback(curSong, code);
             return;
           }
-          showToast("Este video no permite reproducción en TV (" + code + ") — pasando al siguiente...", 3500);
+          showToast("No se pudo reproducir este video (" + code + ") — pasando al siguiente...", 3200);
           if (state.errorSkipTimer) clearTimeout(state.errorSkipTimer);
-          state.errorSkipTimer = setTimeout(advanceToNextSong, 2200);
+          state.errorSkipTimer = setTimeout(advanceToNextSong, 2000);
         },
       },
     });
     scheduleAutoplayCheck();
   }
 
+  function loadFallbackCandidate(curSong, cand) {
+    if (!curSong || !cand || !cand.video_id) return false;
+    state.activeVideoId = cand.video_id;
+    state.triedVideoIds.push(cand.video_id);
+    curSong.video_id = cand.video_id;
+    var thumb = cand.thumbnail || "https://i.ytimg.com/vi/" + cand.video_id + "/hqdefault.jpg";
+    curSong.thumbnail = thumb;
+    state.overrideThumbBySongId[curSong.id] = thumb;
+    renderStageInfo(curSong);
+    if (state.ytPlayer && typeof state.ytPlayer.loadVideoById === "function") {
+      state.ytPlayer.loadVideoById(cand.video_id);
+      scheduleAutoplayCheck();
+      return true;
+    }
+    return false;
+  }
+
+  function handleRestrictedVideoFallback(curSong, errCode) {
+    var failedVid = state.activeVideoId || curSong.video_id || "";
+    if (failedVid && state.triedVideoIds.indexOf(failedVid) === -1) {
+      state.triedVideoIds.push(failedVid);
+    }
+
+    // Fast path: already fetched batch of 8 diverse candidates (0 ms network wait!)
+    if (state.fallbackQueue && state.fallbackQueue.length > 0) {
+      state.fallbackInProgress = true;
+      if (failedVid) {
+        apiPost({
+          action: "report_blocked",
+          roomCode: state.roomCode,
+          hostSecret: state.hostSecret,
+          videoId: failedVid,
+          errorCode: errCode,
+        });
+      }
+      var nextCand = state.fallbackQueue.shift();
+      if (loadFallbackCandidate(curSong, nextCand)) {
+        return;
+      }
+    }
+
+    // Fetch batch of up to 8 candidates (3 karaoke + 5 video/letra) in 1 single API call
+    if (!state.fallbackFetched) {
+      state.fallbackFetched = true;
+      state.fallbackInProgress = true;
+      showToast("Buscando pista compatible con TV...", 2600);
+      apiPost(
+        {
+          action: "fallback_video",
+          roomCode: state.roomCode,
+          hostSecret: state.hostSecret,
+          title: curSong.title || curSong.parsed_title || "",
+          artist: curSong.parsed_artist || "",
+          failedVideoId: failedVid,
+          errorCode: errCode,
+          excludeIds: state.triedVideoIds,
+        },
+        function (fb) {
+          if (state.activeSongId !== curSong.id) return;
+          var list = fb && fb.ok && fb.candidates && fb.candidates.length
+            ? fb.candidates
+            : fb && fb.ok && fb.video_id
+            ? [{ video_id: fb.video_id, thumbnail: fb.thumbnail }]
+            : [];
+          if (list.length > 0) {
+            state.fallbackQueue = list.slice(1);
+            if (loadFallbackCandidate(curSong, list[0])) {
+              return;
+            }
+          }
+          state.fallbackInProgress = false;
+          showToast("Esta canción está bloqueada en Smart TV — pasando a la siguiente...", 3200);
+          if (state.errorSkipTimer) clearTimeout(state.errorSkipTimer);
+          state.errorSkipTimer = setTimeout(advanceToNextSong, 2000);
+        },
+        function () {
+          state.fallbackInProgress = false;
+          if (state.errorSkipTimer) clearTimeout(state.errorSkipTimer);
+          state.errorSkipTimer = setTimeout(advanceToNextSong, 2000);
+        }
+      );
+      return;
+    }
+
+    // Exhausted all 8 candidates — report last blocked ID and advance cleanly
+    state.fallbackInProgress = false;
+    if (failedVid) {
+      apiPost({
+        action: "report_blocked",
+        roomCode: state.roomCode,
+        hostSecret: state.hostSecret,
+        videoId: failedVid,
+        errorCode: errCode,
+      });
+    }
+    showToast("Esta canción está restringida en Smart TV — pasando a la siguiente...", 3400);
+    if (state.errorSkipTimer) clearTimeout(state.errorSkipTimer);
+    state.errorSkipTimer = setTimeout(advanceToNextSong, 2000);
+  }
+
   function scheduleAutoplayCheck() {
     if (state.autoplayCheckTimer) clearTimeout(state.autoplayCheckTimer);
     state.autoplayCheckTimer = setTimeout(function () {
+      if (state.fallbackInProgress) return;
       var st =
         state.ytPlayer && typeof state.ytPlayer.getPlayerState === "function"
           ? state.ytPlayer.getPlayerState()
@@ -720,7 +811,12 @@
     cancelCountdown();
     state.activeSongId = song.id;
     state.currentSongObj = song;
+    state.activeVideoId = song.video_id || "";
     state.triedVideoIds = song.video_id ? [song.video_id] : [];
+    state.fallbackQueue = [];
+    state.fallbackFetched = false;
+    state.fallbackInProgress = false;
+    state.isPlayingNow = false;
     state.pendingSongForCountdown = song;
     state.countdownSec = 5;
 
@@ -783,7 +879,11 @@
     stageSongEl.textContent =
       (song.parsed_title || song.title || "") +
       (song.parsed_artist ? " · " + song.parsed_artist : "");
-    var thumbUrl = song.thumbnail || (song.video_id ? "https://i.ytimg.com/vi/" + song.video_id + "/hqdefault.jpg" : "");
+    var overrideThumb = song.id && state.overrideThumbBySongId[song.id];
+    var thumbUrl =
+      overrideThumb ||
+      song.thumbnail ||
+      (song.video_id ? "https://i.ytimg.com/vi/" + song.video_id + "/hqdefault.jpg" : "");
     if (artBgImgEl && thumbUrl && artBgImgEl.getAttribute("src") !== thumbUrl) {
       artBgImgEl.setAttribute("src", thumbUrl);
     }
@@ -834,8 +934,17 @@
     );
   }
 
+  function scheduleNextSync() {
+    if (state.syncTimer) clearTimeout(state.syncTimer);
+    var delayMs = state.isPlayingNow && !hasCls(stageEl, "hidden") ? 5500 : 3500;
+    state.syncTimer = setTimeout(syncRoom, delayMs);
+  }
+
   function syncRoom() {
-    if (!state.roomCode || !state.hostSecret || state.syncInFlight) return;
+    if (!state.roomCode || !state.hostSecret || state.syncInFlight) {
+      scheduleNextSync();
+      return;
+    }
     state.syncInFlight = true;
     apiPost(
       {
@@ -844,23 +953,48 @@
         hostSecret: state.hostSecret,
         ackCommandSeq: state.lastAckCmdSeq,
       },
-      function (res) {
+      function (res, httpStatus) {
         state.syncInFlight = false;
+        if (httpStatus === 401) {
+          // Room expired (>24h standby): recreate fresh room automatically instead of looping forever
+          try {
+            if (window.localStorage) window.localStorage.removeItem(STORAGE_KEY);
+          } catch (e) {}
+          state.roomCode = "";
+          state.hostSecret = "";
+          exitStageToLobby(false);
+          initRoom(true);
+          scheduleNextSync();
+          return;
+        }
         if (!res || !res.ok) {
           setConnStatus("error", "Reconectando sala...");
+          scheduleNextSync();
           return;
         }
         setConnStatus("online", "En línea · Wi-Fi / 4G / 5G");
         applyRoomState(res);
 
-        if (res.pending_command && Number(res.pending_command.seq || 0) > state.lastAckCmdSeq) {
-          state.lastAckCmdSeq = Number(res.pending_command.seq);
-          executeRemoteHostCommand(res.pending_command);
+        if (res.pending_command) {
+          var cmdQueue =
+            res.pending_command.queue && res.pending_command.queue.length
+              ? res.pending_command.queue
+              : [res.pending_command];
+          for (var c = 0; c < cmdQueue.length; c++) {
+            var itemCmd = cmdQueue[c];
+            var seq = Number((itemCmd && itemCmd.seq) || 0);
+            if (seq > state.lastAckCmdSeq) {
+              state.lastAckCmdSeq = seq;
+              executeRemoteHostCommand(itemCmd);
+            }
+          }
         }
+        scheduleNextSync();
       },
       function () {
         state.syncInFlight = false;
         setConnStatus("error", "Reconectando...");
+        scheduleNextSync();
       }
     );
   }
@@ -1358,11 +1492,20 @@
     }
   });
 
+  function tryRequestWakeLock() {
+    try {
+      if (navigator.wakeLock && typeof navigator.wakeLock.request === "function") {
+        navigator.wakeLock.request("screen").catch(function () {});
+      }
+    } catch (e) {}
+  }
+
   // Boot safely
   try {
     loadYouTubeApi();
+    tryRequestWakeLock();
     initRoom(false);
-    setInterval(syncRoom, 3200);
+    scheduleNextSync();
     setTimeout(focusDefaultInCurrentLayer, 400);
   } catch (bootErr) {
     setConnStatus("error", "Error: " + (bootErr && bootErr.message ? bootErr.message : "TV"));
