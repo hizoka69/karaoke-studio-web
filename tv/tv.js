@@ -7,9 +7,11 @@
   var isKantorasing =
     window.location.hostname &&
     window.location.hostname.toLowerCase().indexOf("kantorasing.com") !== -1;
-  var TV_API_URL = isKantorasing
-    ? "/api/tv-portal"
-    : "https://pbixrjtyjzhgmgjsagdm.supabase.co/functions/v1/tv-portal";
+  var DIRECT_API_URL = "https://pbixrjtyjzhgmgjsagdm.supabase.co/functions/v1/tv-portal";
+  var PROXY_API_URL = "/api/tv-portal";
+  // Always talk directly to Supabase to avoid triggering Vercel Security Checkpoint on TV polling.
+  // Falls back to same-origin /api/tv-portal only if a legacy TV fails direct CORS/TLS (status 0).
+  var TV_API_URL = DIRECT_API_URL;
   var STORAGE_KEY = "kantora_tv_session_v1";
 
   function getQueryParam(name) {
@@ -95,15 +97,27 @@
   }
 
   // Classic XMLHttpRequest JSON POST (works on every Smart TV browser since 2013)
-  function apiPost(payload, onOk, onErr) {
+  function apiPost(payload, onOk, onErr, retriedProxy) {
     try {
       var xhr = new XMLHttpRequest();
+      var done = false;
       xhr.open("POST", TV_API_URL, true);
       xhr.setRequestHeader("Content-Type", "application/json");
       xhr.timeout = 12000;
+      function failOrFallback(err) {
+        if (done) return;
+        done = true;
+        if (!retriedProxy && isKantorasing && TV_API_URL === DIRECT_API_URL && xhr.status === 0) {
+          TV_API_URL = PROXY_API_URL;
+          apiPost(payload, onOk, onErr, true);
+          return;
+        }
+        if (onErr) onErr(err);
+      }
       xhr.onreadystatechange = function () {
-        if (xhr.readyState !== 4) return;
+        if (xhr.readyState !== 4 || done) return;
         if (xhr.status >= 200 && xhr.status < 500) {
+          done = true;
           try {
             var data = JSON.parse(xhr.responseText || "{}");
             if (onOk) onOk(data);
@@ -111,14 +125,14 @@
             if (onErr) onErr(parseErr);
           }
         } else {
-          if (onErr) onErr(new Error("HTTP " + xhr.status));
+          failOrFallback(new Error("HTTP " + xhr.status));
         }
       };
       xhr.onerror = function () {
-        if (onErr) onErr(new Error("Network error"));
+        failOrFallback(new Error("Network error"));
       };
       xhr.ontimeout = function () {
-        if (onErr) onErr(new Error("Timeout"));
+        failOrFallback(new Error("Timeout"));
       };
       xhr.send(JSON.stringify(payload));
     } catch (err) {
@@ -149,6 +163,7 @@
     drawerOpen: false,
     lastAckCmdSeq: 0,
     advancing: false,
+    syncInFlight: false,
     ytReady: false,
     ytPlayer: null,
     pendingVideoToLoad: null,
@@ -820,7 +835,8 @@
   }
 
   function syncRoom() {
-    if (!state.roomCode || !state.hostSecret) return;
+    if (!state.roomCode || !state.hostSecret || state.syncInFlight) return;
+    state.syncInFlight = true;
     apiPost(
       {
         action: "tv_sync",
@@ -829,6 +845,7 @@
         ackCommandSeq: state.lastAckCmdSeq,
       },
       function (res) {
+        state.syncInFlight = false;
         if (!res || !res.ok) {
           setConnStatus("error", "Reconectando sala...");
           return;
@@ -842,6 +859,7 @@
         }
       },
       function () {
+        state.syncInFlight = false;
         setConnStatus("error", "Reconectando...");
       }
     );
@@ -1342,7 +1360,7 @@
   try {
     loadYouTubeApi();
     initRoom(false);
-    setInterval(syncRoom, 2200);
+    setInterval(syncRoom, 3200);
     setTimeout(focusDefaultInCurrentLayer, 400);
   } catch (bootErr) {
     setConnStatus("error", "Error: " + (bootErr && bootErr.message ? bootErr.message : "TV"));
