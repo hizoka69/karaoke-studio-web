@@ -1,14 +1,132 @@
 /* ============================================================================
- * Kantora TV — Autonomous Smart TV Core (10-Foot UI + D-Pad + Host Remote)
- * Runs inside Kantora-TV.apk (Android TV / Google TV / Onn / Master-G),
- * LG webOS (.ipk), Samsung Tizen (.wgt), and any Smart TV browser.
+ * Kantora TV — Universal ES5 Smart TV Engine (Zero ES6 / Zero fetch-only)
+ * Works on Onn Linux TV, LG webOS 3+, Samsung Tizen, Android TV, Google TV,
+ * Master-G, Fire TV, and modern desktop browsers.
  * ============================================================================ */
 (function () {
-  var TV_API_URL = "https://pbixrjtyjzhgmgjsagdm.supabase.co/functions/v1/tv-portal";
+  var isKantorasing =
+    window.location.hostname &&
+    window.location.hostname.toLowerCase().indexOf("kantorasing.com") !== -1;
+  var TV_API_URL = isKantorasing
+    ? "/api/tv-portal"
+    : "https://pbixrjtyjzhgmgjsagdm.supabase.co/functions/v1/tv-portal";
   var STORAGE_KEY = "kantora_tv_session_v1";
 
-  var params = new URLSearchParams(window.location.search);
-  var appPlatform = (params.get("app") || "web-tv").toLowerCase();
+  function getQueryParam(name) {
+    var search = String(window.location.search || "").replace(/^\?/, "");
+    if (!search) return "";
+    var parts = search.split("&");
+    for (var i = 0; i < parts.length; i++) {
+      var kv = parts[i].split("=");
+      if (decodeURIComponent(kv[0] || "") === name) {
+        return decodeURIComponent((kv[1] || "").replace(/\+/g, " "));
+      }
+    }
+    return "";
+  }
+
+  function pad2(n) {
+    return (n < 10 ? "0" : "") + n;
+  }
+
+  function extend(target, src) {
+    var out = {};
+    var k;
+    if (target) {
+      for (k in target) {
+        if (Object.prototype.hasOwnProperty.call(target, k)) out[k] = target[k];
+      }
+    }
+    if (src) {
+      for (k in src) {
+        if (Object.prototype.hasOwnProperty.call(src, k)) out[k] = src[k];
+      }
+    }
+    return out;
+  }
+
+  function hasCls(el, cls) {
+    if (!el) return false;
+    return (" " + (el.className || "") + " ").indexOf(" " + cls + " ") !== -1;
+  }
+
+  function addCls(el, cls) {
+    if (!el || hasCls(el, cls)) return;
+    el.className = (el.className ? el.className + " " : "") + cls;
+  }
+
+  function removeCls(el, cls) {
+    if (!el) return;
+    var parts = String(el.className || "").split(/\s+/);
+    var keep = [];
+    for (var i = 0; i < parts.length; i++) {
+      if (parts[i] && parts[i] !== cls) keep.push(parts[i]);
+    }
+    el.className = keep.join(" ");
+  }
+
+  function setCls(el, cls, on) {
+    if (on) addCls(el, cls);
+    else removeCls(el, cls);
+  }
+
+  function findAncestorAction(el) {
+    var cur = el;
+    while (cur && cur !== document) {
+      if (cur.getAttribute && cur.getAttribute("data-action")) return cur;
+      cur = cur.parentNode;
+    }
+    return null;
+  }
+
+  function esc(s) {
+    return String(s || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function formatSec(sec) {
+    if (!sec || isNaN(sec) || sec < 0) return "0:00";
+    var m = Math.floor(sec / 60);
+    var s = Math.floor(sec % 60);
+    return m + ":" + pad2(s);
+  }
+
+  // Classic XMLHttpRequest JSON POST (works on every Smart TV browser since 2013)
+  function apiPost(payload, onOk, onErr) {
+    try {
+      var xhr = new XMLHttpRequest();
+      xhr.open("POST", TV_API_URL, true);
+      xhr.setRequestHeader("Content-Type", "application/json");
+      xhr.timeout = 12000;
+      xhr.onreadystatechange = function () {
+        if (xhr.readyState !== 4) return;
+        if (xhr.status >= 200 && xhr.status < 500) {
+          try {
+            var data = JSON.parse(xhr.responseText || "{}");
+            if (onOk) onOk(data);
+          } catch (parseErr) {
+            if (onErr) onErr(parseErr);
+          }
+        } else {
+          if (onErr) onErr(new Error("HTTP " + xhr.status));
+        }
+      };
+      xhr.onerror = function () {
+        if (onErr) onErr(new Error("Network error"));
+      };
+      xhr.ontimeout = function () {
+        if (onErr) onErr(new Error("Timeout"));
+      };
+      xhr.send(JSON.stringify(payload));
+    } catch (err) {
+      if (onErr) onErr(err);
+    }
+  }
+
+  var appPlatform = getQueryParam("app").toLowerCase() || "web-tv";
 
   var state = {
     roomCode: "",
@@ -16,9 +134,11 @@
     pin: "",
     hostPin: "",
     qrUrl: "",
-    online: false,
-    room: null, // latest server room state
-    activeSongId: null, // currently loaded/playing song id on YT player
+    qrSvg: "",
+    room: null,
+    activeSongId: null,
+    currentSongObj: null,
+    triedVideoIds: [],
     pendingSongForCountdown: null,
     countdownSec: 0,
     countdownTimer: null,
@@ -35,18 +155,15 @@
     autoplayCheckTimer: null,
     errorSkipTimer: null,
     toastTimer: null,
-    // 60 FPS Synchronized Karaoke Lyrics engine
-    lyrics: null, // { found, synced, lines: [{time, text}], trackName, artistName }
+    lyrics: null,
     lyricsLoading: false,
-    lyricsEnabled: true, // Auto-show Kantora Lyrics whenever lyrics exist
+    lyricsEnabled: true,
     lyricsOffsetSec: 0,
     lastLyricIdx: -99,
-    rafId: null,
-    triedVideoIds: [],
-    currentSongObj: null,
+    lastWordIdx: -99,
+    lyricsTimer: null,
   };
 
-  // DOM refs
   var lobbyEl = document.getElementById("tv-lobby");
   var stageEl = document.getElementById("tv-stage");
   var countdownEl = document.getElementById("tv-countdown");
@@ -61,8 +178,8 @@
   var roomCodeEl = document.getElementById("tv-room-code");
   var guestPinEl = document.getElementById("tv-guest-pin");
   var hostPinEl = document.getElementById("tv-host-pin");
-  var qrCanvas = document.getElementById("tv-qr-canvas");
-  var stageQrCanvas = document.getElementById("tv-stage-qr-canvas");
+  var qrBoxEl = document.getElementById("tv-qr-box");
+  var stageQrBoxEl = document.getElementById("tv-stage-qr-box");
   var qrShortUrlEl = document.getElementById("tv-qr-short-url");
   var lobbyQueueListEl = document.getElementById("tv-lobby-queue-list");
   var lobbyPendingBadgeEl = document.getElementById("tv-lobby-pending-badge");
@@ -83,7 +200,6 @@
   var stageDockEl = document.getElementById("tv-stage-dock");
   var autoplayGateEl = document.getElementById("tv-autoplay-gate");
   var lblStagePlayPause = document.getElementById("lbl-stage-playpause");
-  var iconPlayPause = document.getElementById("icon-playpause");
   var lblStageQueue = document.getElementById("lbl-stage-queue");
   var lblStageQr = document.getElementById("lbl-stage-qr");
   var lblStageLyrics = document.getElementById("lbl-stage-lyrics");
@@ -113,48 +229,27 @@
     platformLabelEl.textContent = "SAMSUNG TIZEN · MODO AUTÓNOMO";
   }
 
-  function esc(s) {
-    return String(s || "")
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;");
-  }
-
   function showToast(msg, ms) {
     if (!toastEl) return;
     toastEl.textContent = msg;
-    toastEl.classList.remove("hidden");
+    removeCls(toastEl, "hidden");
     if (state.toastTimer) clearTimeout(state.toastTimer);
     state.toastTimer = setTimeout(function () {
-      toastEl.classList.add("hidden");
+      addCls(toastEl, "hidden");
     }, ms || 3200);
   }
 
   function updateClock() {
     if (!clockEl) return;
     var now = new Date();
-    var hh = String(now.getHours()).padStart(2, "0");
-    var mm = String(now.getMinutes()).padStart(2, "0");
-    clockEl.textContent = hh + ":" + mm;
+    clockEl.textContent = pad2(now.getHours()) + ":" + pad2(now.getMinutes());
   }
   updateClock();
   setInterval(updateClock, 15000);
 
-  // Keep TV screen awake in browsers that support Wake Lock API
-  function requestWakeLock() {
-    if (navigator.wakeLock && navigator.wakeLock.request) {
-      navigator.wakeLock.request("screen").catch(function () {});
-    }
-  }
-  requestWakeLock();
-  document.addEventListener("visibilitychange", function () {
-    if (document.visibilityState === "visible") requestWakeLock();
-  });
-
   function loadSavedSession() {
     try {
-      var raw = localStorage.getItem(STORAGE_KEY);
+      var raw = window.localStorage ? window.localStorage.getItem(STORAGE_KEY) : null;
       return raw ? JSON.parse(raw) : null;
     } catch (e) {
       return null;
@@ -163,73 +258,50 @@
 
   function saveSession() {
     try {
-      localStorage.setItem(
-        STORAGE_KEY,
-        JSON.stringify({
-          roomCode: state.roomCode,
-          hostSecret: state.hostSecret,
-          pin: state.pin,
-          hostPin: state.hostPin,
-        })
-      );
+      if (window.localStorage) {
+        window.localStorage.setItem(
+          STORAGE_KEY,
+          JSON.stringify({
+            roomCode: state.roomCode,
+            hostSecret: state.hostSecret,
+            pin: state.pin,
+            hostPin: state.hostPin,
+          })
+        );
+      }
     } catch (e) {}
   }
 
-  function apiPost(payload) {
-    return fetch(TV_API_URL, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    }).then(function (r) {
-      return r.json();
-    });
-  }
-
-  function drawQrCodes() {
-    if (!state.qrUrl || typeof window.QRCode === "undefined") return;
-    try {
-      window.QRCode.toCanvas(qrCanvas, state.qrUrl, {
-        width: 260,
-        margin: 1,
-        color: { dark: "#07080b", light: "#ffffff" },
-      });
-      window.QRCode.toCanvas(stageQrCanvas, state.qrUrl, {
-        width: 112,
-        margin: 1,
-        color: { dark: "#07080b", light: "#ffffff" },
-      });
-    } catch (e) {}
+  function renderQrBoxes() {
+    if (!state.qrSvg) return;
+    if (qrBoxEl) qrBoxEl.innerHTML = state.qrSvg;
+    if (stageQrBoxEl) stageQrBoxEl.innerHTML = state.qrSvg;
   }
 
   function setConnStatus(kind, label) {
-    connPillEl.classList.remove("online", "error");
-    if (kind === "online") connPillEl.classList.add("online");
-    if (kind === "error") connPillEl.classList.add("error");
+    removeCls(connPillEl, "online");
+    removeCls(connPillEl, "error");
+    if (kind === "online") addCls(connPillEl, "online");
+    if (kind === "error") addCls(connPillEl, "error");
     connTextEl.textContent = label;
   }
 
-  function formatSec(sec) {
-    if (!sec || isNaN(sec) || sec < 0) return "0:00";
-    var m = Math.floor(sec / 60);
-    var s = Math.floor(sec % 60);
-    return m + ":" + (s < 10 ? "0" + s : s);
-  }
-
-  // ─── 60 FPS Kantora Synchronized Lyrics Engine ───────────────────────────
+  // ─── Universal Synchronized Lyrics Engine (Word-by-Word Highlight) ───────
   function resetLyricsState() {
     state.lyrics = null;
     state.lyricsLoading = false;
     state.lyricsOffsetSec = 0;
     state.lastLyricIdx = -99;
-    stageEl.classList.remove("lyrics-active");
-    lyricsStageEl.classList.add("hidden");
-    stageProgressEl.classList.add("hidden");
-    progSyncEl.classList.add("hidden");
+    state.lastWordIdx = -99;
+    removeCls(stageEl, "lyrics-active");
+    addCls(lyricsStageEl, "hidden");
+    addCls(stageProgressEl, "hidden");
+    addCls(progSyncEl, "hidden");
     lyrPrevEl.textContent = "";
-    lyrCurrTextEl.textContent = "";
+    lyrCurrTextEl.innerHTML = "";
     lyrNext1El.textContent = "";
     lyrNext2El.textContent = "";
-    lyricsCueEl.classList.add("hidden");
+    addCls(lyricsCueEl, "hidden");
     updateLyricsButtonLabel();
   }
 
@@ -243,18 +315,18 @@
       lblStageLyrics.textContent = state.lyricsEnabled ? "Letras: ON" : "Solo Video";
     }
     var showOverlay = Boolean(state.lyricsEnabled && state.lyrics && state.lyrics.found);
-    stageEl.classList.toggle("lyrics-active", showOverlay);
-    lyricsStageEl.classList.toggle("hidden", !showOverlay);
+    setCls(stageEl, "lyrics-active", showOverlay);
+    setCls(lyricsStageEl, "hidden", !showOverlay);
   }
 
   function updateSyncBadge() {
     if (!progSyncEl) return;
     if (Math.abs(state.lyricsOffsetSec) < 0.05) {
-      progSyncEl.classList.add("hidden");
+      addCls(progSyncEl, "hidden");
     } else {
       var sign = state.lyricsOffsetSec > 0 ? "+" : "";
       progSyncEl.textContent = "Sync " + sign + state.lyricsOffsetSec.toFixed(1) + "s";
-      progSyncEl.classList.remove("hidden");
+      removeCls(progSyncEl, "hidden");
     }
   }
 
@@ -265,45 +337,66 @@
     state.lyricsLoading = true;
     updateLyricsButtonLabel();
 
-    apiPost({
-      action: "lyrics",
-      roomCode: state.roomCode,
-      hostSecret: state.hostSecret,
-      videoId: song.video_id || "",
-      title: song.title || song.parsed_title || "",
-      artist: song.parsed_artist || "",
-      channel: song.channel || "",
-      durationStr: song.duration_str || "",
-    })
-      .then(function (res) {
+    apiPost(
+      {
+        action: "lyrics",
+        roomCode: state.roomCode,
+        hostSecret: state.hostSecret,
+        videoId: song.video_id || "",
+        title: song.title || song.parsed_title || "",
+        artist: song.parsed_artist || "",
+        channel: song.channel || "",
+        durationStr: song.duration_str || "",
+      },
+      function (res) {
         if (state.activeSongId !== targetSongId) return;
         state.lyricsLoading = false;
-        if (res && res.ok && res.found && Array.isArray(res.lines) && res.lines.length > 0) {
+        if (res && res.ok && res.found && res.lines && res.lines.length > 0) {
           state.lyrics = res;
           state.lyricsEnabled = true;
           state.lastLyricIdx = -99;
+          state.lastWordIdx = -99;
           updateLyricsButtonLabel();
           renderLyricsAtTime(0, 0);
         } else {
           state.lyrics = { found: false, synced: false, lines: [] };
           updateLyricsButtonLabel();
         }
-      })
-      .catch(function () {
+      },
+      function () {
         if (state.activeSongId !== targetSongId) return;
         state.lyricsLoading = false;
         state.lyrics = { found: false, synced: false, lines: [] };
         updateLyricsButtonLabel();
-      });
+      }
+    );
+  }
+
+  function renderWordProgress(lineText, progressRatio) {
+    var words = String(lineText || "").split(/\s+/);
+    if (words.length === 0) {
+      lyrCurrTextEl.innerHTML = "";
+      return;
+    }
+    var activeCount = Math.max(1, Math.min(words.length, Math.ceil(progressRatio * words.length)));
+    if (activeCount === state.lastWordIdx) return;
+    state.lastWordIdx = activeCount;
+
+    var out = "";
+    for (var w = 0; w < words.length; w++) {
+      var cls = w < activeCount - 1 ? "lyr-w-on" : w === activeCount - 1 ? "lyr-w-now" : "lyr-w";
+      out += '<span class="' + cls + '">' + esc(words[w]) + "</span>" + (w < words.length - 1 ? " " : "");
+    }
+    lyrCurrTextEl.innerHTML = out;
   }
 
   function renderLyricsAtTime(curSec, durSec) {
     if (durSec > 0) {
-      stageProgressEl.classList.remove("hidden");
+      removeCls(stageProgressEl, "hidden");
       progCurEl.textContent = formatSec(curSec);
       progDurEl.textContent = formatSec(durSec);
       var pct = Math.max(0, Math.min(100, (curSec / durSec) * 100));
-      progFillEl.style.width = pct.toFixed(2) + "%";
+      progFillEl.style.width = pct.toFixed(1) + "%";
     }
 
     if (!state.lyricsEnabled || !state.lyrics || !state.lyrics.found) return;
@@ -311,16 +404,14 @@
     if (!lines || lines.length === 0) return;
 
     if (!state.lyrics.synced) {
-      // Plain unsynced lyrics fallback: gentle proportional advance across song duration
       var estIdx = durSec > 0 ? Math.min(lines.length - 1, Math.floor((curSec / durSec) * lines.length)) : 0;
       if (estIdx !== state.lastLyricIdx) {
         state.lastLyricIdx = estIdx;
         lyrPrevEl.textContent = estIdx > 0 ? lines[estIdx - 1].text : "";
-        lyrCurrTextEl.textContent = lines[estIdx] ? lines[estIdx].text : "";
-        lyrCurrTextEl.style.setProperty("--sweep", "100%");
+        lyrCurrTextEl.innerHTML = '<span class="lyr-w-now">' + esc(lines[estIdx] ? lines[estIdx].text : "") + "</span>";
         lyrNext1El.textContent = lines[estIdx + 1] ? lines[estIdx + 1].text : "";
         lyrNext2El.textContent = lines[estIdx + 2] ? lines[estIdx + 2].text : "";
-        lyricsCueEl.classList.add("hidden");
+        addCls(lyricsCueEl, "hidden");
       }
       return;
     }
@@ -335,18 +426,18 @@
     }
 
     if (activeIdx === -1) {
-      // Musical intro before first vocal line
       if (state.lastLyricIdx !== -1) {
         state.lastLyricIdx = -1;
+        state.lastWordIdx = -99;
         lyrPrevEl.textContent = "";
-        lyrCurrTextEl.textContent = "";
-        lyrCurrTextEl.style.setProperty("--sweep", "0%");
+        lyrCurrTextEl.innerHTML = "";
         lyrNext1El.textContent = lines[0] ? lines[0].text : "";
         lyrNext2El.textContent = lines[1] ? lines[1].text : "";
       }
       var secUntilFirst = lines[0] && lines[0].time !== null ? Math.ceil((lines[0].time - timeMs) / 1000) : 0;
-      lyricsCueTextEl.textContent = secUntilFirst > 0 && secUntilFirst <= 5 ? "EMPIEZAS EN " + secUntilFirst + "..." : "INTRODUCCIÓN MUSICAL";
-      lyricsCueEl.classList.remove("hidden");
+      lyricsCueTextEl.textContent =
+        secUntilFirst > 0 && secUntilFirst <= 5 ? "EMPIEZAS EN " + secUntilFirst + "..." : "INTRODUCCIÓN MUSICAL";
+      removeCls(lyricsCueEl, "hidden");
       return;
     }
 
@@ -357,58 +448,56 @@
 
     if (activeIdx !== state.lastLyricIdx) {
       state.lastLyricIdx = activeIdx;
+      state.lastWordIdx = -99;
       lyrPrevEl.textContent = prevLine ? prevLine.text : "";
-      lyrCurrTextEl.textContent = currLine.text;
       lyrNext1El.textContent = nextLine ? nextLine.text : "";
       lyrNext2El.textContent = nextLine2 ? nextLine2.text : "";
     }
 
-    // Smooth 60 FPS left-to-right karaoke fill sweep across current line
     var lineStart = currLine.time || 0;
     var lineEnd = nextLine && nextLine.time !== null ? nextLine.time : lineStart + 4500;
     var span = Math.max(800, Math.min(lineEnd - lineStart, 7500));
-    var sweepPct = Math.max(0, Math.min(100, ((timeMs - lineStart) / span) * 100));
-    lyrCurrTextEl.style.setProperty("--sweep", sweepPct.toFixed(1) + "%");
+    var ratio = Math.max(0, Math.min(1, (timeMs - lineStart) / span));
+    renderWordProgress(currLine.text, ratio);
 
-    // Show subtle instrumental cue during long pauses (>7s gap) after current line finished sweeping
     if (nextLine && nextLine.time !== null && nextLine.time - lineStart > 7500 && timeMs > lineStart + 5200) {
       var waitSec = Math.ceil((nextLine.time - timeMs) / 1000);
       if (waitSec > 0) {
         lyricsCueTextEl.textContent = waitSec <= 5 ? "SIGUIENTE VERSO EN " + waitSec + "..." : "PAUSA INSTRUMENTAL";
-        lyricsCueEl.classList.remove("hidden");
+        removeCls(lyricsCueEl, "hidden");
       } else {
-        lyricsCueEl.classList.add("hidden");
+        addCls(lyricsCueEl, "hidden");
       }
     } else {
-      lyricsCueEl.classList.add("hidden");
+      addCls(lyricsCueEl, "hidden");
     }
   }
 
   function startLyricsLoop() {
-    if (state.rafId) return;
-    function tick() {
-      if (!stageEl.classList.contains("hidden") && state.ytPlayer && typeof state.ytPlayer.getCurrentTime === "function") {
+    if (state.lyricsTimer) return;
+    state.lyricsTimer = setInterval(function () {
+      if (!hasCls(stageEl, "hidden") && state.ytPlayer && typeof state.ytPlayer.getCurrentTime === "function") {
         try {
           var cur = state.ytPlayer.getCurrentTime() || 0;
-          var dur = typeof state.ytPlayer.getDuration === "function" ? (state.ytPlayer.getDuration() || 0) : 0;
+          var dur = typeof state.ytPlayer.getDuration === "function" ? state.ytPlayer.getDuration() || 0 : 0;
           renderLyricsAtTime(cur, dur);
         } catch (e) {}
       }
-      state.rafId = requestAnimationFrame(tick);
-    }
-    state.rafId = requestAnimationFrame(tick);
+    }, 60);
   }
 
   function stopLyricsLoop() {
-    if (state.rafId) {
-      cancelAnimationFrame(state.rafId);
-      state.rafId = null;
+    if (state.lyricsTimer) {
+      clearInterval(state.lyricsTimer);
+      state.lyricsTimer = null;
     }
   }
 
   function adjustLyricsSync(delta) {
-    state.lyricsOffsetSec = delta === 0 ? 0 : Math.max(-15, Math.min(15, Math.round((state.lyricsOffsetSec + delta) * 10) / 10));
+    state.lyricsOffsetSec =
+      delta === 0 ? 0 : Math.max(-15, Math.min(15, Math.round((state.lyricsOffsetSec + delta) * 10) / 10));
     state.lastLyricIdx = -99;
+    state.lastWordIdx = -99;
     updateSyncBadge();
     var sign = state.lyricsOffsetSec > 0 ? "+" : "";
     showToast("Sincronización de letra: " + sign + state.lyricsOffsetSec.toFixed(1) + "s", 2000);
@@ -421,6 +510,7 @@
     }
     state.lyricsEnabled = !state.lyricsEnabled;
     state.lastLyricIdx = -99;
+    state.lastWordIdx = -99;
     updateLyricsButtonLabel();
     showToast(state.lyricsEnabled ? "Letras Kantora activadas" : "Modo Solo Video", 1800);
   }
@@ -447,9 +537,6 @@
 
   function updatePlayPauseButton(isPlaying) {
     lblStagePlayPause.textContent = isPlaying ? "Pausar" : "Reproducir";
-    iconPlayPause.innerHTML = isPlaying
-      ? '<rect x="6" y="4" width="4" height="16"></rect><rect x="14" y="4" width="4" height="16"></rect>'
-      : '<polygon points="6 3 20 12 6 21 6 3"></polygon>';
   }
 
   function mountOrLoadVideo(song) {
@@ -467,7 +554,7 @@
       clearTimeout(state.autoplayCheckTimer);
       state.autoplayCheckTimer = null;
     }
-    autoplayGateEl.classList.add("hidden");
+    addCls(autoplayGateEl, "hidden");
 
     if (state.ytPlayer && typeof state.ytPlayer.loadVideoById === "function") {
       state.ytPlayer.loadVideoById(song.video_id);
@@ -488,7 +575,7 @@
         modestbranding: 1,
         playsinline: 1,
         rel: 0,
-        origin: window.location.origin,
+        origin: window.location.protocol + "//" + window.location.host,
       },
       events: {
         onReady: function (e) {
@@ -502,7 +589,7 @@
         onStateChange: function (e) {
           var YTS = window.YT.PlayerState;
           if (e.data === YTS.PLAYING) {
-            autoplayGateEl.classList.add("hidden");
+            addCls(autoplayGateEl, "hidden");
             updatePlayPauseButton(true);
             syncPlaybackState("playing");
             startLyricsLoop();
@@ -521,15 +608,16 @@
           var curSong = state.currentSongObj;
           if (curSong && state.triedVideoIds.length < 3 && (code === 101 || code === 150 || code === 152 || code === 100)) {
             showToast("Video restringido en TV — buscando pista alternativa...", 2500);
-            apiPost({
-              action: "fallback_video",
-              roomCode: state.roomCode,
-              hostSecret: state.hostSecret,
-              title: curSong.title || curSong.parsed_title || "",
-              artist: curSong.parsed_artist || "",
-              excludeIds: state.triedVideoIds,
-            })
-              .then(function (fb) {
+            apiPost(
+              {
+                action: "fallback_video",
+                roomCode: state.roomCode,
+                hostSecret: state.hostSecret,
+                title: curSong.title || curSong.parsed_title || "",
+                artist: curSong.parsed_artist || "",
+                excludeIds: state.triedVideoIds,
+              },
+              function (fb) {
                 if (state.activeSongId !== curSong.id) return;
                 if (fb && fb.ok && fb.video_id) {
                   state.triedVideoIds.push(fb.video_id);
@@ -538,21 +626,20 @@
                     return;
                   }
                 }
-                showToast("No hubo pista alternativa reproducible — pasando al siguiente...", 3000);
+                showToast("Sin pista alternativa — pasando al siguiente...", 3000);
                 if (state.errorSkipTimer) clearTimeout(state.errorSkipTimer);
                 state.errorSkipTimer = setTimeout(advanceToNextSong, 2000);
-              })
-              .catch(function () {
+              },
+              function () {
                 if (state.errorSkipTimer) clearTimeout(state.errorSkipTimer);
                 state.errorSkipTimer = setTimeout(advanceToNextSong, 2000);
-              });
+              }
+            );
             return;
           }
-          showToast("Este video no permite reproducción en TV (código " + code + ") — pasando al siguiente...", 3500);
+          showToast("Este video no permite reproducción en TV (" + code + ") — pasando al siguiente...", 3500);
           if (state.errorSkipTimer) clearTimeout(state.errorSkipTimer);
-          state.errorSkipTimer = setTimeout(function () {
-            advanceToNextSong();
-          }, 2200);
+          state.errorSkipTimer = setTimeout(advanceToNextSong, 2200);
         },
       },
     });
@@ -563,9 +650,8 @@
     state.autoplayCheckTimer = setTimeout(function () {
       if (!state.ytPlayer || typeof state.ytPlayer.getPlayerState !== "function") return;
       var st = state.ytPlayer.getPlayerState();
-      // -1 (unstarted) or 5 (cued) usually means browser blocked unmuted autoplay
       if (st === -1 || st === 5) {
-        autoplayGateEl.classList.remove("hidden");
+        removeCls(autoplayGateEl, "hidden");
         focusDefaultInCurrentLayer();
       }
     }, 2400);
@@ -576,7 +662,7 @@
     resetLyricsState();
     if (state.autoplayCheckTimer) clearTimeout(state.autoplayCheckTimer);
     if (state.errorSkipTimer) clearTimeout(state.errorSkipTimer);
-    autoplayGateEl.classList.add("hidden");
+    addCls(autoplayGateEl, "hidden");
     if (state.ytPlayer && typeof state.ytPlayer.stopVideo === "function") {
       try {
         state.ytPlayer.stopVideo();
@@ -584,14 +670,14 @@
     }
   }
 
-  // ─── Countdown Between Songs ─────────────────────────────────────────────
+  // ─── Countdown ───────────────────────────────────────────────────────────
   function cancelCountdown() {
     if (state.countdownTimer) {
       clearInterval(state.countdownTimer);
       state.countdownTimer = null;
     }
     state.pendingSongForCountdown = null;
-    countdownEl.classList.add("hidden");
+    addCls(countdownEl, "hidden");
   }
 
   function startSongWithCountdown(song) {
@@ -602,9 +688,8 @@
     state.pendingSongForCountdown = song;
     state.countdownSec = 5;
 
-    // Switch to stage behind countdown, update stage HUD, and pre-fetch synced lyrics immediately!
-    lobbyEl.classList.add("hidden");
-    stageEl.classList.remove("hidden");
+    addCls(lobbyEl, "hidden");
+    removeCls(stageEl, "hidden");
     renderStageInfo(song);
     fetchLyricsForSong(song);
 
@@ -613,7 +698,7 @@
     countdownSongEl.textContent =
       (song.parsed_title || song.title || "") +
       (song.parsed_artist ? " · " + song.parsed_artist : "");
-    countdownEl.classList.remove("hidden");
+    removeCls(countdownEl, "hidden");
     focusDefaultInCurrentLayer();
 
     state.countdownTimer = setInterval(function () {
@@ -635,17 +720,17 @@
     focusDefaultInCurrentLayer();
   }
 
-  // ─── Stage HUD Visibility ────────────────────────────────────────────────
+  // ─── Stage HUD ───────────────────────────────────────────────────────────
   function showStageDock() {
     state.dockVisible = true;
-    stageDockEl.classList.remove("dock-hidden");
-    stageInfoEl.classList.remove("dimmed");
+    removeCls(stageDockEl, "dock-hidden");
+    removeCls(stageInfoEl, "dimmed");
     if (state.dockTimer) clearTimeout(state.dockTimer);
     state.dockTimer = setTimeout(function () {
-      if (!state.drawerOpen && !stageEl.classList.contains("hidden")) {
+      if (!state.drawerOpen && !hasCls(stageEl, "hidden")) {
         state.dockVisible = false;
-        stageDockEl.classList.add("dock-hidden");
-        stageInfoEl.classList.add("dimmed");
+        addCls(stageDockEl, "dock-hidden");
+        addCls(stageInfoEl, "dimmed");
       }
     }, 5500);
   }
@@ -653,7 +738,7 @@
   function armStageDimmer() {
     if (state.infoDimTimer) clearTimeout(state.infoDimTimer);
     state.infoDimTimer = setTimeout(function () {
-      if (!state.dockVisible) stageInfoEl.classList.add("dimmed");
+      if (!state.dockVisible) addCls(stageInfoEl, "dimmed");
     }, 6000);
   }
 
@@ -664,7 +749,7 @@
       (song.parsed_artist ? " · " + song.parsed_artist : "");
     stageQrCodeEl.textContent = state.roomCode || "tv-......";
     stageQrPinEl.textContent = "PIN " + (state.pin || "----");
-    stageQrEl.classList.toggle("hidden", !state.showStageQr);
+    setCls(stageQrEl, "hidden", !state.showStageQr);
     lblStageQr.textContent = state.showStageQr ? "Ocultar QR" : "Mostrar QR";
   }
 
@@ -672,16 +757,17 @@
   function initRoom(forceNew) {
     setConnStatus("connecting", forceNew ? "Creando nueva sala..." : "Conectando sala...");
     var saved = forceNew ? null : loadSavedSession();
-    apiPost({
-      action: "create_room",
-      forceNew: Boolean(forceNew),
-      roomCode: saved ? saved.roomCode : "",
-      hostSecret: saved ? saved.hostSecret : "",
-      pin: saved ? saved.pin : "",
-      hostPin: saved ? saved.hostPin : "",
-    })
-      .then(function (res) {
-        if (!res.ok) {
+    apiPost(
+      {
+        action: "create_room",
+        forceNew: Boolean(forceNew),
+        roomCode: saved ? saved.roomCode : "",
+        hostSecret: saved ? saved.hostSecret : "",
+        pin: saved ? saved.pin : "",
+        hostPin: saved ? saved.hostPin : "",
+      },
+      function (res) {
+        if (!res || !res.ok) {
           setConnStatus("error", "Sin conexión — reintentando...");
           setTimeout(function () { initRoom(false); }, 4000);
           return;
@@ -691,43 +777,46 @@
         state.pin = res.pin;
         state.hostPin = res.hostPin;
         state.qrUrl = res.qrUrl;
+        state.qrSvg = res.qrSvg || "";
         saveSession();
-        drawQrCodes();
+        renderQrBoxes();
         applyRoomState(res.room);
         setConnStatus("online", "En línea · Wi-Fi / 4G / 5G");
         if (forceNew) showToast("Nueva sala creada: " + res.roomCode);
-      })
-      .catch(function () {
+      },
+      function () {
         setConnStatus("error", "Sin conexión a internet");
         setTimeout(function () { initRoom(false); }, 4500);
-      });
+      }
+    );
   }
 
   function syncRoom() {
     if (!state.roomCode || !state.hostSecret) return;
-    apiPost({
-      action: "tv_sync",
-      roomCode: state.roomCode,
-      hostSecret: state.hostSecret,
-      ackCommandSeq: state.lastAckCmdSeq,
-    })
-      .then(function (res) {
-        if (!res.ok) {
+    apiPost(
+      {
+        action: "tv_sync",
+        roomCode: state.roomCode,
+        hostSecret: state.hostSecret,
+        ackCommandSeq: state.lastAckCmdSeq,
+      },
+      function (res) {
+        if (!res || !res.ok) {
           setConnStatus("error", "Reconectando sala...");
           return;
         }
         setConnStatus("online", "En línea · Wi-Fi / 4G / 5G");
         applyRoomState(res);
 
-        // Execute remote command sent from Host Smartphone
         if (res.pending_command && Number(res.pending_command.seq || 0) > state.lastAckCmdSeq) {
           state.lastAckCmdSeq = Number(res.pending_command.seq);
           executeRemoteHostCommand(res.pending_command);
         }
-      })
-      .catch(function () {
+      },
+      function () {
         setConnStatus("error", "Reconectando...");
-      });
+      }
+    );
   }
 
   function syncPlaybackState(pbState) {
@@ -737,43 +826,51 @@
       roomCode: state.roomCode,
       hostSecret: state.hostSecret,
       playbackState: pbState,
-    }).catch(function () {});
+    });
   }
 
-  function runTvAction(op, extra) {
-    if (!state.roomCode || !state.hostSecret) return Promise.resolve(null);
-    return apiPost(
-      Object.assign(
-        {
-          action: "tv_action",
-          roomCode: state.roomCode,
-          hostSecret: state.hostSecret,
-          op: op,
-        },
-        extra || {}
-      )
-    ).then(function (res) {
-      if (res && res.ok) {
-        if (res.newPin) {
-          state.pin = res.newPin;
-          state.qrUrl = res.qrUrl || ("https://kantorasing.com/bar/" + state.roomCode + "?pin=" + state.pin);
-          saveSession();
-          drawQrCodes();
-          showToast("Nuevo PIN de invitados: " + state.pin);
+  function runTvAction(op, extra, doneCb) {
+    if (!state.roomCode || !state.hostSecret) {
+      if (doneCb) doneCb();
+      return;
+    }
+    var payload = extend(
+      {
+        action: "tv_action",
+        roomCode: state.roomCode,
+        hostSecret: state.hostSecret,
+        op: op,
+      },
+      extra || {}
+    );
+    apiPost(
+      payload,
+      function (res) {
+        if (res && res.ok) {
+          if (res.newPin) {
+            state.pin = res.newPin;
+            state.qrUrl = res.qrUrl || ("https://kantorasing.com/bar/" + state.roomCode + "?pin=" + state.pin);
+            if (res.qrSvg) state.qrSvg = res.qrSvg;
+            saveSession();
+            renderQrBoxes();
+            showToast("Nuevo PIN de invitados: " + state.pin);
+          }
+          applyRoomState(res);
         }
-        applyRoomState(res);
+        if (doneCb) doneCb();
+      },
+      function () {
+        if (doneCb) doneCb();
       }
-      return res;
-    });
+    );
   }
 
   function advanceToNextSong() {
     if (state.advancing) return;
     state.advancing = true;
-    runTvAction("next")
-      .finally(function () {
-        state.advancing = false;
-      });
+    runTvAction("next", null, function () {
+      state.advancing = false;
+    });
   }
 
   function executeRemoteHostCommand(cmd) {
@@ -813,8 +910,8 @@
     cancelCountdown();
     stopVideoPlayer();
     state.activeSongId = null;
-    stageEl.classList.add("hidden");
-    lobbyEl.classList.remove("hidden");
+    addCls(stageEl, "hidden");
+    removeCls(lobbyEl, "hidden");
     focusDefaultInCurrentLayer();
     if (notifyServer) runTvAction("stop_stage");
   }
@@ -822,11 +919,10 @@
   function applyRoomState(room) {
     if (!room) return;
     state.room = room;
-    var queue = Array.isArray(room.queue_snapshot) ? room.queue_snapshot : [];
-    var pending = Array.isArray(room.pending_snapshot) ? room.pending_snapshot : [];
+    var queue = room.queue_snapshot && room.queue_snapshot.length ? room.queue_snapshot : [];
+    var pending = room.pending_snapshot && room.pending_snapshot.length ? room.pending_snapshot : [];
     var nowPlaying = room.now_playing || null;
 
-    // Header & codes
     roomCodeEl.textContent = state.roomCode || "tv-......";
     guestPinEl.textContent = state.pin || "----";
     hostPinEl.textContent = state.hostPin || "----";
@@ -836,9 +932,8 @@
     lblStageQueue.textContent = "Cola (" + queue.length + ")";
     btnFairLabel.textContent = "Cola Justa: " + (room.fair_queue ? "ON" : "OFF");
     btnApprovalLabel.textContent = "Aprobación: " + (room.require_approval ? "ON" : "OFF");
-    btnStartQueue.style.display = !nowPlaying && queue.length > 0 ? "inline-flex" : "none";
+    btnStartQueue.style.display = !nowPlaying && queue.length > 0 ? "inline-block" : "none";
 
-    // Lobby mini queue preview
     lobbyPendingBadgeEl.textContent =
       pending.length > 0
         ? pending.length + " POR APROBAR · " + queue.length + " EN COLA"
@@ -851,7 +946,8 @@
           : '<p class="tv-mini-queue-empty">Esperando el primer pedido desde un celular...</p>';
     } else {
       var previewHtml = "";
-      for (var i = 0; i < Math.min(queue.length, 4); i++) {
+      var limit = Math.min(queue.length, 3);
+      for (var i = 0; i < limit; i++) {
         var qi = queue[i];
         previewHtml +=
           '<div class="tv-mini-queue-row">' +
@@ -865,21 +961,18 @@
       lobbyQueueListEl.innerHTML = previewHtml;
     }
 
-    // Upcoming banner on stage
     if (nowPlaying && queue.length > 0) {
       stageNextTextEl.textContent = (queue[0].singer || "Invitado") + " — " + (queue[0].parsed_title || queue[0].title);
-      stageNextEl.classList.remove("hidden");
+      removeCls(stageNextEl, "hidden");
     } else {
-      stageNextEl.classList.add("hidden");
+      addCls(stageNextEl, "hidden");
     }
 
-    // Auto-start first song when TV is idle and a guest adds a song!
     if (!nowPlaying && queue.length > 0 && !state.advancing) {
       advanceToNextSong();
       return;
     }
 
-    // Sync active video with server now_playing
     if (nowPlaying && nowPlaying.id !== state.activeSongId) {
       startSongWithCountdown(nowPlaying);
     } else if (!nowPlaying && state.activeSongId) {
@@ -888,29 +981,27 @@
       renderStageInfo(nowPlaying);
     }
 
-    if (state.drawerOpen) {
-      renderDrawer();
-    }
+    if (state.drawerOpen) renderDrawer();
   }
 
   // ─── Queue & Moderation Drawer ───────────────────────────────────────────
   function openDrawer() {
     state.drawerOpen = true;
-    drawerBackdropEl.classList.remove("hidden");
+    removeCls(drawerBackdropEl, "hidden");
     renderDrawer();
     focusDefaultInCurrentLayer();
   }
 
   function closeDrawer() {
     state.drawerOpen = false;
-    drawerBackdropEl.classList.add("hidden");
+    addCls(drawerBackdropEl, "hidden");
     focusDefaultInCurrentLayer();
   }
 
   function renderDrawer() {
     var room = state.room || {};
-    var queue = Array.isArray(room.queue_snapshot) ? room.queue_snapshot : [];
-    var pending = Array.isArray(room.pending_snapshot) ? room.pending_snapshot : [];
+    var queue = room.queue_snapshot && room.queue_snapshot.length ? room.queue_snapshot : [];
+    var pending = room.pending_snapshot && room.pending_snapshot.length ? room.pending_snapshot : [];
     var html = "";
 
     if (pending.length > 0) {
@@ -976,11 +1067,11 @@
       exitStageToLobby(false);
       initRoom(true);
     } else if (action === "link-pc") {
-      showToast("Próximamente: vincula tu Kantora PC para recibir letras a 60 FPS y Voz Guía sin HDMI.", 4200);
+      showToast("Próximamente: vincula tu Kantora PC para letras 60 FPS y Voz Guía sin HDMI.", 4200);
     } else if (action === "skip-countdown") {
       finishCountdownAndPlay();
     } else if (action === "unlock-audio") {
-      autoplayGateEl.classList.add("hidden");
+      addCls(autoplayGateEl, "hidden");
       if (state.ytPlayer) {
         try {
           state.ytPlayer.unMute();
@@ -1031,46 +1122,46 @@
   }
 
   document.addEventListener("click", function (e) {
-    var btn = e.target && e.target.closest ? e.target.closest("[data-action]") : null;
+    var btn = findAncestorAction(e.target);
     if (btn) {
       handleAction(btn.getAttribute("data-action"), btn);
       return;
     }
-    if (!stageEl.classList.contains("hidden") && !state.drawerOpen) {
+    if (!hasCls(stageEl, "hidden") && !state.drawerOpen) {
       showStageDock();
     }
   });
 
-  // ─── 10-Foot Spatial D-Pad Navigation Engine ─────────────────────────────
+  // ─── 10-Foot Spatial D-Pad Navigation Engine (ES5) ───────────────────────
   function getActiveScope() {
     if (state.drawerOpen) return drawerBackdropEl;
-    if (!countdownEl.classList.contains("hidden")) return countdownEl;
-    if (!autoplayGateEl.classList.contains("hidden")) return autoplayGateEl;
-    if (!stageEl.classList.contains("hidden")) return stageDockEl;
+    if (!hasCls(countdownEl, "hidden")) return countdownEl;
+    if (!hasCls(autoplayGateEl, "hidden")) return autoplayGateEl;
+    if (!hasCls(stageEl, "hidden")) return stageDockEl;
     return lobbyEl;
   }
 
   function getVisibleFocusables() {
     var scope = getActiveScope();
-    var all = Array.prototype.slice.call(scope.querySelectorAll('[data-focusable="true"]'));
-    return all.filter(function (el) {
-      if (el.disabled) return false;
-      var style = window.getComputedStyle(el);
-      if (style.display === "none" || style.visibility === "hidden") return false;
+    var all = scope.querySelectorAll('[data-focusable="true"]');
+    var out = [];
+    for (var i = 0; i < all.length; i++) {
+      var el = all[i];
+      if (el.disabled) continue;
+      if (el.style && el.style.display === "none") continue;
       var rect = el.getBoundingClientRect();
-      return rect.width > 0 && rect.height > 0;
-    });
+      if (rect.width > 0 && rect.height > 0) out.push(el);
+    }
+    return out;
   }
 
   function setTvFocus(el) {
     if (!el) return;
-    document.querySelectorAll(".tv-focused").forEach(function (prev) {
-      prev.classList.remove("tv-focused");
-    });
-    el.classList.add("tv-focused");
+    var prevs = document.querySelectorAll(".tv-focused");
+    for (var i = 0; i < prevs.length; i++) removeCls(prevs[i], "tv-focused");
+    addCls(el, "tv-focused");
     try {
-      el.focus({ preventScroll: false });
-      el.scrollIntoView({ block: "nearest", inline: "nearest" });
+      el.focus();
     } catch (e) {}
   }
 
@@ -1084,7 +1175,14 @@
     if (list.length === 0) return;
 
     var current = document.querySelector(".tv-focused");
-    if (!current || list.indexOf(current) === -1) {
+    var curIdx = -1;
+    for (var j = 0; j < list.length; j++) {
+      if (list[j] === current) {
+        curIdx = j;
+        break;
+      }
+    }
+    if (curIdx === -1) {
       setTvFocus(list[0]);
       return;
     }
@@ -1093,7 +1191,7 @@
     var cx = cr.left + cr.width / 2;
     var cy = cr.top + cr.height / 2;
     var best = null;
-    var bestScore = Infinity;
+    var bestScore = 1e9;
 
     for (var i = 0; i < list.length; i++) {
       var cand = list[i];
@@ -1123,21 +1221,18 @@
     if (best) {
       setTvFocus(best);
     } else if (dir === "RIGHT" || dir === "DOWN") {
-      var idxNext = (list.indexOf(current) + 1) % list.length;
-      setTvFocus(list[idxNext]);
+      setTvFocus(list[(curIdx + 1) % list.length]);
     } else if (dir === "LEFT" || dir === "UP") {
-      var idxPrev = (list.indexOf(current) - 1 + list.length) % list.length;
-      setTvFocus(list[idxPrev]);
+      setTvFocus(list[(curIdx - 1 + list.length) % list.length]);
     }
   }
 
   function handleTvKey(keyName) {
-    // Wake stage control dock on first remote keypress when playing fullscreen video
     if (
-      !stageEl.classList.contains("hidden") &&
+      !hasCls(stageEl, "hidden") &&
       !state.drawerOpen &&
-      countdownEl.classList.contains("hidden") &&
-      autoplayGateEl.classList.contains("hidden")
+      hasCls(countdownEl, "hidden") &&
+      hasCls(autoplayGateEl, "hidden")
     ) {
       if (!state.dockVisible && (keyName === "UP" || keyName === "DOWN" || keyName === "LEFT" || keyName === "RIGHT" || keyName === "OK")) {
         showStageDock();
@@ -1163,7 +1258,7 @@
     }
 
     if (keyName === "PLAY_PAUSE") {
-      if (!stageEl.classList.contains("hidden")) {
+      if (!hasCls(stageEl, "hidden")) {
         handleAction("stage-toggle");
       } else if (state.room && state.room.queue_snapshot && state.room.queue_snapshot.length > 0) {
         advanceToNextSong();
@@ -1172,30 +1267,29 @@
     }
 
     if (keyName === "NEXT") {
-      if (!stageEl.classList.contains("hidden")) advanceToNextSong();
+      if (!hasCls(stageEl, "hidden")) advanceToNextSong();
       return;
     }
 
     if (keyName === "BACK") {
       if (state.drawerOpen) {
         closeDrawer();
-      } else if (!countdownEl.classList.contains("hidden")) {
+      } else if (!hasCls(countdownEl, "hidden")) {
         finishCountdownAndPlay();
-      } else if (!stageEl.classList.contains("hidden") && state.dockVisible) {
+      } else if (!hasCls(stageEl, "hidden") && state.dockVisible) {
         state.dockVisible = false;
-        stageDockEl.classList.add("dock-hidden");
-      } else if (!stageEl.classList.contains("hidden")) {
+        addCls(stageDockEl, "dock-hidden");
+      } else if (!hasCls(stageEl, "hidden")) {
         exitStageToLobby(true);
       }
     }
   }
 
-  // Native Android TV / LG webOS / Samsung Tizen bridge hook
   window.__kantoraTvKey = handleTvKey;
 
   document.addEventListener("keydown", function (e) {
-    var k = e.key;
-    var kc = e.keyCode || e.which;
+    var k = e.key || "";
+    var kc = e.keyCode || e.which || 0;
     var mapped = null;
 
     if (k === "ArrowUp" || kc === 38) mapped = "UP";
@@ -1208,14 +1302,18 @@
     else if (k === "MediaTrackNext" || kc === 176 || kc === 417) mapped = "NEXT";
 
     if (mapped) {
-      e.preventDefault();
+      if (e.preventDefault) e.preventDefault();
       handleTvKey(mapped);
     }
   });
 
-  // ─── Boot ────────────────────────────────────────────────────────────────
-  loadYouTubeApi();
-  initRoom(false);
-  setInterval(syncRoom, 2200);
-  setTimeout(focusDefaultInCurrentLayer, 350);
+  // Boot safely
+  try {
+    loadYouTubeApi();
+    initRoom(false);
+    setInterval(syncRoom, 2200);
+    setTimeout(focusDefaultInCurrentLayer, 400);
+  } catch (bootErr) {
+    setConnStatus("error", "Error: " + (bootErr && bootErr.message ? bootErr.message : "TV"));
+  }
 })();

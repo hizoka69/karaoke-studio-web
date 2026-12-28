@@ -2,6 +2,10 @@
   "cleanUrls": true,
   "rewrites": [
     {
+      "source": "/api/tv-portal",
+      "destination": "https://pbixrjtyjzhgmgjsagdm.supabase.co/functions/v1/tv-portal"
+    },
+    {
       "source": "/bar/:code",
       "destination": "/bar"
     },
