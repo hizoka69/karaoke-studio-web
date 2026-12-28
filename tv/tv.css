@@ -526,12 +526,12 @@ html, body {
   z-index: 3;
   background: linear-gradient(
     180deg,
-    rgba(7, 8, 11, 0.84) 0%,
-    rgba(7, 8, 11, 0.7) 42%,
-    rgba(7, 8, 11, 0.78) 72%,
-    rgba(7, 8, 11, 0.92) 100%
+    rgba(7, 8, 11, 0.88) 0%,
+    rgba(7, 8, 11, 0.8) 42%,
+    rgba(7, 8, 11, 0.84) 72%,
+    rgba(7, 8, 11, 0.94) 100%
   );
-  backdrop-filter: blur(5px);
+  backdrop-filter: blur(12px);
   opacity: 0;
   transition: opacity 0.45s ease;
   pointer-events: none;
@@ -665,7 +665,7 @@ html, body {
 
 .tv-stage-progress {
   position: absolute;
-  bottom: calc(var(--safe-y) - 6px);
+  bottom: 16px;
   left: var(--safe-x);
   right: var(--safe-x);
   z-index: 7;
@@ -673,7 +673,7 @@ html, body {
   align-items: center;
   gap: 12px;
   pointer-events: none;
-  opacity: 0.82;
+  opacity: 0.88;
 }
 
 .tv-prog-time {
@@ -812,19 +812,28 @@ html, body {
 
 .tv-stage-dock {
   position: absolute;
-  bottom: var(--safe-y);
+  bottom: calc(var(--safe-y) + 18px);
   left: 50%;
   transform: translateX(-50%);
   z-index: 12;
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 12px 16px;
+  flex-wrap: nowrap;
+  gap: 8px;
+  padding: 10px 14px;
   border-radius: 16px;
-  background: rgba(7, 8, 11, 0.9);
+  background: rgba(7, 8, 11, 0.92);
   backdrop-filter: blur(14px);
   border: 1px solid var(--line-strong);
   transition: opacity 0.3s ease, transform 0.3s ease;
+  max-width: calc(100vw - var(--safe-x) * 2);
+}
+
+.tv-stage-dock .tv-btn {
+  white-space: nowrap;
+  padding: 9px 13px;
+  font-size: clamp(0.78rem, 1.35vh, 0.9rem);
+  gap: 7px;
 }
 
 .tv-stage-dock.dock-hidden {

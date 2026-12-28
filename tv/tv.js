@@ -42,6 +42,8 @@
     lyricsOffsetSec: 0,
     lastLyricIdx: -99,
     rafId: null,
+    triedVideoIds: [],
+    currentSongObj: null,
   };
 
   // DOM refs
@@ -516,6 +518,36 @@
         },
         onError: function (e) {
           var code = e && e.data;
+          var curSong = state.currentSongObj;
+          if (curSong && state.triedVideoIds.length < 3 && (code === 101 || code === 150 || code === 152 || code === 100)) {
+            showToast("Video restringido en TV — buscando pista alternativa...", 2500);
+            apiPost({
+              action: "fallback_video",
+              roomCode: state.roomCode,
+              hostSecret: state.hostSecret,
+              title: curSong.title || curSong.parsed_title || "",
+              artist: curSong.parsed_artist || "",
+              excludeIds: state.triedVideoIds,
+            })
+              .then(function (fb) {
+                if (state.activeSongId !== curSong.id) return;
+                if (fb && fb.ok && fb.video_id) {
+                  state.triedVideoIds.push(fb.video_id);
+                  if (state.ytPlayer && typeof state.ytPlayer.loadVideoById === "function") {
+                    state.ytPlayer.loadVideoById(fb.video_id);
+                    return;
+                  }
+                }
+                showToast("No hubo pista alternativa reproducible — pasando al siguiente...", 3000);
+                if (state.errorSkipTimer) clearTimeout(state.errorSkipTimer);
+                state.errorSkipTimer = setTimeout(advanceToNextSong, 2000);
+              })
+              .catch(function () {
+                if (state.errorSkipTimer) clearTimeout(state.errorSkipTimer);
+                state.errorSkipTimer = setTimeout(advanceToNextSong, 2000);
+              });
+            return;
+          }
           showToast("Este video no permite reproducción en TV (código " + code + ") — pasando al siguiente...", 3500);
           if (state.errorSkipTimer) clearTimeout(state.errorSkipTimer);
           state.errorSkipTimer = setTimeout(function () {
@@ -565,6 +597,8 @@
   function startSongWithCountdown(song) {
     cancelCountdown();
     state.activeSongId = song.id;
+    state.currentSongObj = song;
+    state.triedVideoIds = song.video_id ? [song.video_id] : [];
     state.pendingSongForCountdown = song;
     state.countdownSec = 5;
 
