@@ -627,6 +627,9 @@
                 if (state.activeSongId !== curSong.id) return;
                 if (fb && fb.ok && fb.video_id) {
                   state.triedVideoIds.push(fb.video_id);
+                  curSong.video_id = fb.video_id;
+                  curSong.thumbnail = fb.thumbnail || "https://i.ytimg.com/vi/" + fb.video_id + "/hqdefault.jpg";
+                  renderStageInfo(curSong);
                   if (state.ytPlayer && typeof state.ytPlayer.loadVideoById === "function") {
                     state.ytPlayer.loadVideoById(fb.video_id);
                     return;
