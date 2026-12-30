@@ -1937,6 +1937,27 @@ img {
   line-height: 1.25;
 }
 
+.release-featured .release-assets {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.release-featured .release-assets .btn {
+  width: 100%;
+  max-width: 100%;
+  min-height: 36px;
+  height: auto;
+  padding: 8px 12px;
+  white-space: normal;
+  word-break: break-word;
+  justify-content: flex-start;
+  text-align: left;
+  line-height: 1.3;
+  font-size: 0.78rem;
+}
+
 .release-gh-link {
   font-size: 0.76rem;
   color: var(--ink-dim);
