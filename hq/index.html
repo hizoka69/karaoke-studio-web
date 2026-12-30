@@ -572,7 +572,8 @@
         border-color: var(--ink);
       }
 
-      .hq-dropzone img {
+      .hq-dropzone img,
+      .hq-dropzone video {
         width: 100%;
         max-height: 310px;
         object-fit: contain;
@@ -580,6 +581,43 @@
         border: 1px solid var(--line);
         background: #07090e;
         display: block;
+      }
+
+      .hq-reel-cover-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 9px 11px;
+        border-radius: var(--radius-sm);
+        border: 1px solid var(--line);
+        background: var(--bg);
+      }
+
+      .hq-reel-cover-thumb {
+        width: 42px;
+        height: 54px;
+        object-fit: cover;
+        border-radius: 6px;
+        border: 1px solid var(--line-strong);
+        background: #07090e;
+        flex-shrink: 0;
+        display: block;
+      }
+
+      .hq-reel-toggle {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 0.82rem;
+        color: var(--ink-mid);
+        cursor: pointer;
+        user-select: none;
+      }
+
+      .hq-reel-toggle input {
+        width: 16px;
+        height: 16px;
+        accent-color: var(--ink);
       }
 
       .hq-carousel-counter {
@@ -994,9 +1032,12 @@
           scheduler: {
             tab: "queue",         // queue | history
             editingId: "",
-            mediaType: "IMAGE",   // IMAGE (1 photo or 2-10 carousel) | STORIES (1 photo)
+            mediaType: "IMAGE",   // IMAGE (1 photo or 2-10 carousel) | REELS (1 video) | STORIES (1 photo)
             items: [],            // [{ id, previewDataUrl, imageUrl, storagePath, label }]
             activeSlide: 0,
+            reelVideo: null,      // { file, objectUrl, videoUrl, storagePath, label, sizeBytes, durationSec, width, height }
+            reelCover: null,      // { previewDataUrl, imageUrl, storagePath, label }
+            shareToFeed: true,
             caption: "",
             scheduledLocal: "",
             busy: false,
@@ -1720,6 +1761,9 @@
           var scItems = Array.isArray(sc.items) ? sc.items : [];
           if (sc.activeSlide >= scItems.length) sc.activeSlide = Math.max(0, scItems.length - 1);
           var curSlide = scItems[sc.activeSlide] || null;
+          var isReelMode = sc.mediaType === "REELS";
+          var reelVid = sc.reelVideo || null;
+          var reelPreviewSrc = reelVid ? (reelVid.objectUrl || reelVid.videoUrl || "") : "";
           var previewSrc = curSlide ? (curSlide.previewDataUrl || curSlide.imageUrl || "") : "";
           var isCarouselDraft = sc.mediaType === "IMAGE" && scItems.length > 1;
           var maxSlides = sc.mediaType === "STORIES" ? 1 : 10;
@@ -1746,20 +1790,39 @@
           html +=
             '  <div class="hq-sched-grid">' +
             '    <div style="display:flex;flex-direction:column;gap:8px;">' +
-            '      <input type="file" id="sched-file-input" accept="image/*" ' + (sc.mediaType === "IMAGE" ? "multiple" : "") + ' style="display:none;" />' +
-            '      <div class="hq-dropzone" id="sched-dropzone">' +
-            (previewSrc
-              ? (isCarouselDraft
-                  ? '        <span class="hq-carousel-counter mono">' + (sc.activeSlide + 1) + " / " + scItems.length + "</span>" +
-                    (sc.activeSlide > 0 ? '        <button type="button" class="hq-carousel-nav prev" id="sched-prev-slide" aria-label="Foto anterior">‹</button>' : "") +
-                    (sc.activeSlide < scItems.length - 1 ? '        <button type="button" class="hq-carousel-nav next" id="sched-next-slide" aria-label="Foto siguiente">›</button>' : "")
-                  : "") +
-                '        <img src="' + esc(previewSrc) + '" alt="Vista previa" />' +
-                '        <span class="hq-kpi-sub mono">' + esc((curSlide && curSlide.label) || "Imagen lista (JPEG)") + "</span>"
-              : '        <span class="hq-pill mono">' + (sc.mediaType === "IMAGE" ? "1 A 10 FOTOS · CARRUSEL" : "9:16 · HISTORIA") + "</span>" +
-                '        <strong style="font-size:0.88rem;color:var(--ink);">' + (sc.mediaType === "IMAGE" ? "Sube 1 o varias fotos (carrusel)" : "Sube una foto para Historia") + "</strong>" +
-                '        <span class="hq-kpi-sub">También puedes enviar gráficas desde el Estudio HD de arriba.</span>') +
-            "      </div>";
+            '      <input type="file" id="sched-file-input" accept="' + (isReelMode ? "video/mp4,video/quicktime,.mp4,.mov" : "image/*") + '" ' + (sc.mediaType === "IMAGE" ? "multiple" : "") + ' style="display:none;" />' +
+            '      <input type="file" id="sched-reel-cover-input" accept="image/*" style="display:none;" />' +
+            '      <div class="hq-dropzone" id="sched-dropzone">';
+
+          if (isReelMode) {
+            if (reelPreviewSrc) {
+              html +=
+                '        <span class="hq-carousel-counter mono">REEL · VIDEO</span>' +
+                '        <video id="sched-reel-video" src="' + esc(reelPreviewSrc) + '" controls playsinline muted preload="metadata"' + (sc.reelCover ? ' poster="' + esc(sc.reelCover.previewDataUrl || sc.reelCover.imageUrl || "") + '"' : "") + "></video>" +
+                '        <span class="hq-kpi-sub mono">' + esc((reelVid && reelVid.label) || "Video listo (MP4)") + "</span>";
+            } else {
+              html +=
+                '        <span class="hq-pill mono">MP4 / MOV · MÁX 50 MB</span>' +
+                '        <strong style="font-size:0.88rem;color:var(--ink);">Sube un video para Reel</strong>' +
+                '        <span class="hq-kpi-sub">Recomendado: vertical 9:16 (1080×1920), MP4 H.264 con audio AAC, 3 a 90 s.</span>';
+            }
+          } else if (previewSrc) {
+            html +=
+              (isCarouselDraft
+                ? '        <span class="hq-carousel-counter mono">' + (sc.activeSlide + 1) + " / " + scItems.length + "</span>" +
+                  (sc.activeSlide > 0 ? '        <button type="button" class="hq-carousel-nav prev" id="sched-prev-slide" aria-label="Foto anterior">‹</button>' : "") +
+                  (sc.activeSlide < scItems.length - 1 ? '        <button type="button" class="hq-carousel-nav next" id="sched-next-slide" aria-label="Foto siguiente">›</button>' : "")
+                : "") +
+              '        <img src="' + esc(previewSrc) + '" alt="Vista previa" />' +
+              '        <span class="hq-kpi-sub mono">' + esc((curSlide && curSlide.label) || "Imagen lista (JPEG)") + "</span>";
+          } else {
+            html +=
+              '        <span class="hq-pill mono">' + (sc.mediaType === "IMAGE" ? "1 A 10 FOTOS · CARRUSEL" : "9:16 · HISTORIA") + "</span>" +
+              '        <strong style="font-size:0.88rem;color:var(--ink);">' + (sc.mediaType === "IMAGE" ? "Sube 1 o varias fotos (carrusel)" : "Sube una foto para Historia") + "</strong>" +
+              '        <span class="hq-kpi-sub">También puedes enviar gráficas desde el Estudio HD de arriba.</span>';
+          }
+
+          html += "      </div>";
 
           if (sc.mediaType === "IMAGE" && scItems.length > 0) {
             html += '      <div class="hq-carousel-strip">';
@@ -1791,15 +1854,36 @@
           html +=
             '      <div style="display:flex;gap:6px;">' +
             '        <button type="button" class="hq-icon-btn" id="sched-pick-file" style="flex:1;" ' + (scItems.length >= maxSlides && sc.mediaType === "IMAGE" ? "disabled" : "") + '>' +
-            (sc.mediaType === "IMAGE"
+            (isReelMode
+              ? (reelVid ? "Cambiar video" : "Elegir video (MP4/MOV)")
+              : sc.mediaType === "IMAGE"
               ? (scItems.length === 0 ? "Elegir foto(s)" : scItems.length >= maxSlides ? "Máximo 10 fotos" : "+ Agregar foto (" + scItems.length + "/10)")
               : (scItems.length > 0 ? "Cambiar foto" : "Elegir foto")) +
             "        </button>" +
-            (scItems.length > 0 ? '        <button type="button" class="hq-icon-btn" id="sched-clear-file">' + (scItems.length > 1 ? "Vaciar" : "Quitar") + "</button>" : "") +
-            "      </div>" +
-            (sc.mediaType === "IMAGE"
-              ? '<span class="hq-kpi-sub" style="font-size:0.74rem;line-height:1.4;">2 o más fotos se publican como <strong>Carrusel</strong> en Instagram (usa la proporción de la 1ª foto).</span>'
+            ((isReelMode ? Boolean(reelVid) : scItems.length > 0)
+              ? '        <button type="button" class="hq-icon-btn" id="sched-clear-file">' + (!isReelMode && scItems.length > 1 ? "Vaciar" : "Quitar") + "</button>"
               : "") +
+            "      </div>";
+
+          if (isReelMode) {
+            var covSrc = sc.reelCover ? (sc.reelCover.previewDataUrl || sc.reelCover.imageUrl || "") : "";
+            html +=
+              '      <div class="hq-reel-cover-row">' +
+              (covSrc ? '        <img class="hq-reel-cover-thumb" src="' + esc(covSrc) + '" alt="Portada Reel" />' : "") +
+              '        <div style="flex:1;min-width:0;">' +
+              '          <div style="font-size:0.78rem;font-weight:600;color:var(--ink);">Portada del Reel (opcional)</div>' +
+              '          <div class="hq-kpi-sub" style="font-size:0.72rem;">' + (covSrc ? esc(sc.reelCover.label || "Portada lista") : "Si no eliges una, Instagram toma un frame automático.") + "</div>" +
+              "        </div>" +
+              '        <div style="display:flex;gap:5px;flex-shrink:0;">' +
+              '          <button type="button" class="hq-icon-btn" id="sched-pick-reel-cover">' + (covSrc ? "Cambiar" : "Subir") + "</button>" +
+              (covSrc ? '          <button type="button" class="hq-icon-btn" id="sched-clear-reel-cover">×</button>' : "") +
+              "        </div>" +
+              "      </div>";
+          } else if (sc.mediaType === "IMAGE") {
+            html += '<span class="hq-kpi-sub" style="font-size:0.74rem;line-height:1.4;">2 o más fotos se publican como <strong>Carrusel</strong> en Instagram (usa la proporción de la 1ª foto).</span>';
+          }
+
+          html +=
             "    </div>" +
             '    <form id="hq-sched-form" class="hq-sched-form">' +
             (sc.editingId
@@ -1808,7 +1892,8 @@
             '      <div>' +
             '        <span class="hq-kpi-label mono" style="display:block;margin-bottom:6px;">1. Tipo de publicación</span>' +
             '        <div class="hq-chip-row">' +
-            '          <button type="button" class="hq-chip ' + (sc.mediaType === "IMAGE" ? "active" : "") + '" data-sc-type="IMAGE">Post / Carrusel Feed (hasta 10 fotos)</button>' +
+            '          <button type="button" class="hq-chip ' + (sc.mediaType === "IMAGE" ? "active" : "") + '" data-sc-type="IMAGE">Post / Carrusel (hasta 10 fotos)</button>' +
+            '          <button type="button" class="hq-chip ' + (sc.mediaType === "REELS" ? "active" : "") + '" data-sc-type="REELS">Reel (video MP4)</button>' +
             '          <button type="button" class="hq-chip ' + (sc.mediaType === "STORIES" ? "active" : "") + '" data-sc-type="STORIES">Historia (9:16)</button>' +
             "        </div>" +
             "      </div>" +
@@ -1823,18 +1908,32 @@
             "          </div>" +
             "        </div>" +
             "      </div>" +
+            (isReelMode
+              ? '      <label class="hq-reel-toggle">' +
+                '        <input type="checkbox" id="sched-share-feed" ' + (sc.shareToFeed !== false ? "checked" : "") + " />" +
+                "        <span>Mostrar también en el Feed principal (recomendado para mayor alcance)</span>" +
+                "      </label>"
+              : "") +
             (sc.mediaType === "STORIES"
               ? '<p class="hq-kpi-sub" style="margin:0;">Las Historias se publican sin texto de descripción. <em>Nota: Meta requiere cuenta tipo Empresa para publicar Historias vía API.</em></p>'
               : '<div class="hq-ig-field">' +
                 '  <label>3. Descripción / Caption (<span id="sched-cap-count">' + esc(sc.caption.length) + '</span> / 2200)</label>' +
-                '  <textarea id="sched-caption" class="hq-textarea" rows="5" maxlength="2200" placeholder="Escribe el copy de tu post o carrusel, emojis y hashtags...">' + esc(sc.caption) + "</textarea>" +
+                '  <textarea id="sched-caption" class="hq-textarea" rows="5" maxlength="2200" placeholder="' + (isReelMode ? "Escribe el copy de tu Reel, gancho y hashtags..." : "Escribe el copy de tu post o carrusel, emojis y hashtags...") + '">' + esc(sc.caption) + "</textarea>" +
                 "</div>") +
             '      <div class="hq-action-row">' +
             '        <button type="submit" class="btn btn-primary btn-md" id="sched-submit-btn" ' + (sc.busy ? "disabled" : "") + '>' +
-            (sc.busy ? esc(sc.busyLabel || "Guardando...") : (sc.editingId ? "Guardar cambios" : isCarouselDraft ? "Programar carrusel (" + scItems.length + " fotos)" : "Programar publicación")) +
+            (sc.busy
+              ? esc(sc.busyLabel || "Guardando...")
+              : sc.editingId
+              ? "Guardar cambios"
+              : isReelMode
+              ? "Programar Reel"
+              : isCarouselDraft
+              ? "Programar carrusel (" + scItems.length + " fotos)"
+              : "Programar publicación") +
             "        </button>" +
             (!sc.editingId
-              ? '        <button type="button" class="btn btn-ghost btn-md" id="sched-publish-now-btn" ' + (sc.busy ? "disabled" : "") + '>' + (isCarouselDraft ? "Publicar carrusel ahora" : "Publicar ahora") + "</button>"
+              ? '        <button type="button" class="btn btn-ghost btn-md" id="sched-publish-now-btn" ' + (sc.busy ? "disabled" : "") + '>' + (isReelMode ? "Publicar Reel ahora" : isCarouselDraft ? "Publicar carrusel ahora" : "Publicar ahora") + "</button>"
               : "") +
             "      </div>" +
             "    </form>" +
@@ -1854,7 +1953,7 @@
               '<p class="hq-kpi-sub" style="margin:0;">' +
               (sc.tab === "history"
                 ? "Todavía no hay publicaciones enviadas desde el HQ."
-                : "No tienes publicaciones programadas. Elige una gráfica del Estudio o sube 1 o varias fotos arriba para programar tu semana.") +
+                : "No tienes publicaciones programadas. Elige una gráfica del Estudio, sube fotos (carrusel) o un video Reel arriba.") +
               "</p>";
           } else {
             html += '<div class="hq-list">';
@@ -1862,20 +1961,29 @@
               var item = activeList[sp];
               var itemSlides = Array.isArray(item.media_items) && item.media_items.length > 0
                 ? item.media_items
-                : [{ imageUrl: item.image_url, storagePath: item.storage_path || "" }];
-              var isItemCarousel = item.media_type !== "STORIES" && itemSlides.length > 1;
+                : [{ kind: "IMAGE", imageUrl: item.image_url, storagePath: item.storage_path || "" }];
+              var isItemReel = item.media_type === "REELS" || (itemSlides[0] && itemSlides[0].kind === "VIDEO");
+              var isItemCarousel = !isItemReel && item.media_type !== "STORIES" && itemSlides.length > 1;
+              var itemMediaHref = isItemReel ? (item.video_url || (itemSlides[0] && itemSlides[0].videoUrl) || item.image_url) : item.image_url;
+              var itemReelCover = isItemReel ? (item.cover_url || (itemSlides[0] && itemSlides[0].coverUrl) || "") : "";
               var stLabel = item.status === "published" ? "Publicado" : item.status === "failed" ? "Error" : item.status === "publishing" ? "Publicando..." : "Programado";
               var stClass = item.status === "published" ? "hq-status-ok" : item.status === "failed" ? "hq-status-err" : "hq-status-wait";
               html +=
                 '<div class="hq-sched-item">' +
-                '  <a class="hq-sched-thumb-wrap" href="' + esc(item.image_url) + '" target="_blank" rel="noopener">' +
-                '    <img class="hq-sched-thumb" src="' + esc(item.image_url) + '" alt="Post" />' +
-                (isItemCarousel ? '    <span class="hq-sched-thumb-badge mono">1/' + itemSlides.length + "</span>" : "") +
+                '  <a class="hq-sched-thumb-wrap" href="' + esc(itemMediaHref) + '" target="_blank" rel="noopener">' +
+                (isItemReel && !itemReelCover
+                  ? '    <video class="hq-sched-thumb" src="' + esc(itemMediaHref) + '" muted playsinline preload="metadata"></video>'
+                  : '    <img class="hq-sched-thumb" src="' + esc(itemReelCover || item.image_url) + '" alt="Post" />') +
+                (isItemReel
+                  ? '    <span class="hq-sched-thumb-badge mono">REEL</span>'
+                  : isItemCarousel
+                  ? '    <span class="hq-sched-thumb-badge mono">1/' + itemSlides.length + "</span>"
+                  : "") +
                 "  </a>" +
                 '  <div class="hq-sched-body">' +
                 '    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">' +
                 '      <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">' +
-                '        <span class="hq-pill mono">' + (item.media_type === "STORIES" ? "Historia 9:16" : isItemCarousel ? "Carrusel · " + itemSlides.length + " fotos" : "Post Feed") + "</span>" +
+                '        <span class="hq-pill mono">' + (item.media_type === "STORIES" ? "Historia 9:16" : isItemReel ? "Reel · Video" : isItemCarousel ? "Carrusel · " + itemSlides.length + " fotos" : "Post Feed") + "</span>" +
                 '        <span class="hq-pill mono ' + stClass + '">' + stLabel + "</span>" +
                 "      </div>" +
                 '      <span class="hq-kpi-sub mono">' + (item.status === "published" ? "Publicado " + esc(fmtDate(item.published_at || item.scheduled_at)) : "Para el " + esc(fmtDate(item.scheduled_at))) + "</span>" +
@@ -2096,10 +2204,72 @@
           }
           drawIgStudioCanvas();
 
-          // ─── Instagram Scheduler Bindings (Single, Carousel & Story) ───
+          // ─── Instagram Scheduler Bindings (Single, Carousel, Reel & Story) ───
           var fileInput = document.getElementById("sched-file-input");
+          var reelCoverInput = document.getElementById("sched-reel-cover-input");
+
+          function revokeReelObjectUrl() {
+            if (state.scheduler.reelVideo && state.scheduler.reelVideo.objectUrl) {
+              try { URL.revokeObjectURL(state.scheduler.reelVideo.objectUrl); } catch (e) {}
+            }
+          }
+
+          var handlePickedReelVideo = function (file) {
+            if (!file) return;
+            var lowerName = String(file.name || "").toLowerCase();
+            var isMp4 = file.type === "video/mp4" || lowerName.endsWith(".mp4");
+            var isMov = file.type === "video/quicktime" || lowerName.endsWith(".mov");
+            if (!isMp4 && !isMov) {
+              showToast("Sube un video MP4 o MOV para publicar como Reel");
+              return;
+            }
+            if (file.size > 50 * 1024 * 1024) {
+              showToast("El video pesa " + (file.size / 1048576).toFixed(1) + " MB (máximo 50 MB)");
+              return;
+            }
+            revokeReelObjectUrl();
+            var objUrl = URL.createObjectURL(file);
+            var mb = (file.size / (1024 * 1024)).toFixed(1);
+            var vidObj = {
+              file: file,
+              objectUrl: objUrl,
+              videoUrl: "",
+              storagePath: "",
+              sizeBytes: file.size,
+              label: file.name + " (" + mb + " MB)",
+            };
+            state.scheduler.reelVideo = vidObj;
+            renderDashboard();
+
+            // Read video metadata (duration & resolution) asynchronously to enrich label
+            var probe = document.createElement("video");
+            probe.preload = "metadata";
+            probe.onloadedmetadata = function () {
+              var dur = Math.round(probe.duration || 0);
+              var w = probe.videoWidth || 0;
+              var h = probe.videoHeight || 0;
+              if (state.scheduler.reelVideo === vidObj) {
+                var metaParts = [mb + " MB"];
+                if (dur > 0) metaParts.push(dur + "s");
+                if (w > 0 && h > 0) metaParts.push(w + "×" + h);
+                vidObj.label = file.name + " (" + metaParts.join(" · ") + ")";
+                if (dur > 90) {
+                  showToast("Aviso: Instagram Reels vía API admite hasta 90 segundos (" + dur + "s detectados)");
+                } else {
+                  showToast("Reel listo (" + metaParts.join(" · ") + ")");
+                }
+                renderDashboard();
+              }
+            };
+            probe.src = objUrl;
+          };
+
           var handlePickedFiles = function (fileList) {
             if (!fileList || !fileList.length) return;
+            if (state.scheduler.mediaType === "REELS") {
+              handlePickedReelVideo(fileList[0]);
+              return;
+            }
             var isStory = state.scheduler.mediaType === "STORIES";
             var existing = Array.isArray(state.scheduler.items) ? state.scheduler.items.slice() : [];
             var files = Array.prototype.slice.call(fileList).filter(function (f) {
@@ -2167,6 +2337,42 @@
               }
             });
           }
+          if (reelCoverInput) {
+            reelCoverInput.addEventListener("change", function () {
+              var f = reelCoverInput.files && reelCoverInput.files[0];
+              reelCoverInput.value = "";
+              if (!f) return;
+              normalizeFileToJpeg(f, "STORIES", function (err, out) {
+                if (err) {
+                  showToast(err);
+                  return;
+                }
+                state.scheduler.reelCover = {
+                  previewDataUrl: out.dataUrl,
+                  imageUrl: "",
+                  storagePath: "",
+                  label: f.name + " (" + out.width + "×" + out.height + ")",
+                };
+                renderDashboard();
+                showToast("Portada del Reel cargada");
+              });
+            });
+          }
+          var pickReelCoverBtn = document.getElementById("sched-pick-reel-cover");
+          var clearReelCoverBtn = document.getElementById("sched-clear-reel-cover");
+          if (pickReelCoverBtn && reelCoverInput) pickReelCoverBtn.addEventListener("click", function () { reelCoverInput.click(); });
+          if (clearReelCoverBtn) {
+            clearReelCoverBtn.addEventListener("click", function () {
+              state.scheduler.reelCover = null;
+              renderDashboard();
+            });
+          }
+          var shareFeedChk = document.getElementById("sched-share-feed");
+          if (shareFeedChk) {
+            shareFeedChk.addEventListener("change", function () {
+              state.scheduler.shareToFeed = shareFeedChk.checked;
+            });
+          }
           var pickBtn = document.getElementById("sched-pick-file");
           var addMoreChip = document.getElementById("sched-add-more-chip");
           var dropzone = document.getElementById("sched-dropzone");
@@ -2174,7 +2380,7 @@
           if (addMoreChip && fileInput) addMoreChip.addEventListener("click", function () { fileInput.click(); });
           if (dropzone && fileInput) {
             dropzone.addEventListener("click", function (e) {
-              if (e.target && e.target.closest && e.target.closest(".hq-carousel-nav")) return;
+              if (e.target && (e.target.tagName === "VIDEO" || (e.target.closest && e.target.closest(".hq-carousel-nav")))) return;
               fileInput.click();
             });
             dropzone.addEventListener("dragover", function (e) { e.preventDefault(); });
@@ -2247,17 +2453,27 @@
           var clearFileBtn = document.getElementById("sched-clear-file");
           if (clearFileBtn) {
             clearFileBtn.addEventListener("click", function () {
-              state.scheduler.items = [];
-              state.scheduler.activeSlide = 0;
+              if (state.scheduler.mediaType === "REELS") {
+                revokeReelObjectUrl();
+                state.scheduler.reelVideo = null;
+                state.scheduler.reelCover = null;
+              } else {
+                state.scheduler.items = [];
+                state.scheduler.activeSlide = 0;
+              }
               renderDashboard();
             });
           }
           var cancelEditBtn = document.getElementById("sched-cancel-edit");
           if (cancelEditBtn) {
             cancelEditBtn.addEventListener("click", function () {
+              revokeReelObjectUrl();
               state.scheduler.editingId = "";
               state.scheduler.items = [];
               state.scheduler.activeSlide = 0;
+              state.scheduler.reelVideo = null;
+              state.scheduler.reelCover = null;
+              state.scheduler.shareToFeed = true;
               state.scheduler.caption = "";
               state.scheduler.scheduledLocal = defaultScheduleLocal();
               renderDashboard();
@@ -2315,6 +2531,90 @@
             });
           }
 
+          function uploadVideoBinaryToSignedUrl(signedUrl, file, contentType, onPct) {
+            return new Promise(function (resolve, reject) {
+              var xhr = new XMLHttpRequest();
+              xhr.open("PUT", signedUrl, true);
+              xhr.setRequestHeader("Content-Type", contentType || "video/mp4");
+              xhr.upload.onprogress = function (ev) {
+                if (ev.lengthComputable && onPct) {
+                  onPct(Math.min(99, Math.round((ev.loaded / ev.total) * 100)));
+                }
+              };
+              xhr.onload = function () {
+                if (xhr.status >= 200 && xhr.status < 300) resolve();
+                else reject(new Error("Error subiendo video a Storage (HTTP " + xhr.status + ")"));
+              };
+              xhr.onerror = function () {
+                reject(new Error("Error de red subiendo el video"));
+              };
+              xhr.send(file);
+            });
+          }
+
+          function uploadReelPayload() {
+            var rv = state.scheduler.reelVideo;
+            var rc = state.scheduler.reelCover;
+
+            var ensureVideo = rv.videoUrl
+              ? Promise.resolve({ videoUrl: rv.videoUrl, storagePath: rv.storagePath || "" })
+              : callApi({
+                  action: "create_media_upload_url",
+                  contentType: (rv.file && rv.file.type) || "video/mp4",
+                  fileName: (rv.file && rv.file.name) || "reel.mp4",
+                  fileSize: (rv.file && rv.file.size) || 0,
+                }).then(function (r) {
+                  var info = r.data;
+                  if (!info || !info.ok || !info.signedUrl || !info.publicUrl) {
+                    throw new Error((info && info.error) || "No se pudo preparar la subida del video");
+                  }
+                  return uploadVideoBinaryToSignedUrl(info.signedUrl, rv.file, info.contentType, function (pct) {
+                    state.scheduler.busyLabel = "Subiendo video... " + pct + "%";
+                    var sb = document.getElementById("sched-submit-btn");
+                    if (sb) sb.textContent = state.scheduler.busyLabel;
+                  }).then(function () {
+                    rv.videoUrl = info.publicUrl;
+                    rv.storagePath = info.storagePath || "";
+                    return { videoUrl: info.publicUrl, storagePath: info.storagePath || "" };
+                  });
+                });
+
+            return ensureVideo.then(function (vidRes) {
+              if (!rc) {
+                return [{
+                  kind: "VIDEO",
+                  videoUrl: vidRes.videoUrl,
+                  imageUrl: vidRes.videoUrl,
+                  storagePath: vidRes.storagePath,
+                  coverUrl: "",
+                  coverStoragePath: "",
+                  shareToFeed: state.scheduler.shareToFeed !== false,
+                }];
+              }
+              var ensureCover = rc.imageUrl
+                ? Promise.resolve({ imageUrl: rc.imageUrl, storagePath: rc.storagePath || "" })
+                : callApi({ action: "upload_ig_media", imageBase64: rc.previewDataUrl }).then(function (r) {
+                    if (!r.data || !r.data.ok || !r.data.imageUrl) {
+                      throw new Error((r.data && r.data.error) || "Error subiendo portada del Reel");
+                    }
+                    rc.imageUrl = r.data.imageUrl;
+                    rc.storagePath = r.data.storagePath || "";
+                    return { imageUrl: r.data.imageUrl, storagePath: r.data.storagePath || "" };
+                  });
+              return ensureCover.then(function (covRes) {
+                return [{
+                  kind: "VIDEO",
+                  videoUrl: vidRes.videoUrl,
+                  imageUrl: covRes.imageUrl,
+                  storagePath: vidRes.storagePath,
+                  coverUrl: covRes.imageUrl,
+                  coverStoragePath: covRes.storagePath,
+                  shareToFeed: state.scheduler.shareToFeed !== false,
+                }];
+              });
+            });
+          }
+
           function uploadAllPendingSlides(items) {
             var uploaded = [];
             var i = 0;
@@ -2324,7 +2624,7 @@
               var slideNum = i + 1;
               i++;
               if (cur.imageUrl) {
-                uploaded.push({ imageUrl: cur.imageUrl, storagePath: cur.storagePath || "" });
+                uploaded.push({ kind: "IMAGE", imageUrl: cur.imageUrl, storagePath: cur.storagePath || "" });
                 return step();
               }
               state.scheduler.busyLabel = items.length > 1 ? "Subiendo foto " + slideNum + "/" + items.length + "..." : "Subiendo imagen...";
@@ -2338,7 +2638,7 @@
                   }
                   cur.imageUrl = up.imageUrl;
                   cur.storagePath = up.storagePath || "";
-                  uploaded.push({ imageUrl: up.imageUrl, storagePath: up.storagePath || "" });
+                  uploaded.push({ kind: "IMAGE", imageUrl: up.imageUrl, storagePath: up.storagePath || "" });
                   return step();
                 });
             }
@@ -2354,13 +2654,21 @@
               : ((document.getElementById("sched-caption") || {}).value || state.scheduler.caption || "");
             state.scheduler.caption = capVal;
 
+            var isReel = state.scheduler.mediaType === "REELS";
             var items = Array.isArray(state.scheduler.items) ? state.scheduler.items : [];
-            if (items.length === 0) {
+            if (isReel) {
+              if (!state.scheduler.reelVideo || (!state.scheduler.reelVideo.file && !state.scheduler.reelVideo.videoUrl)) {
+                showToast("Primero elige un video MP4 o MOV para tu Reel");
+                return;
+              }
+            } else if (items.length === 0) {
               showToast("Primero elige una o más fotos (o envía desde el Estudio)");
               return;
             }
             if (publishNow) {
-              var msgConfirm = items.length > 1
+              var msgConfirm = isReel
+                ? "¿Publicar este Reel ahora mismo en @kantorasing? (Meta tarda ~20–60 s procesando video)"
+                : items.length > 1
                 ? "¿Publicar este carrusel de " + items.length + " fotos ahora mismo en @kantorasing?"
                 : "¿Publicar esto ahora mismo en @kantorasing?";
               if (!window.confirm(msgConfirm)) return;
@@ -2373,13 +2681,14 @@
             }
 
             state.scheduler.busy = true;
-            state.scheduler.busyLabel = publishNow ? "Publicando..." : "Guardando...";
+            state.scheduler.busyLabel = publishNow ? "Subiendo..." : "Guardando...";
             renderDashboard();
 
-            uploadAllPendingSlides(items)
+            var uploadPromise = isReel ? uploadReelPayload() : uploadAllPendingSlides(items);
+            uploadPromise
               .then(function (mediaItems) {
                 state.scheduler.busyLabel = publishNow
-                  ? (mediaItems.length > 1 ? "Publicando carrusel..." : "Publicando en IG...")
+                  ? (isReel ? "Meta procesando Reel..." : mediaItems.length > 1 ? "Publicando carrusel..." : "Publicando en IG...")
                   : "Guardando programación...";
                 var sb = document.getElementById("sched-submit-btn");
                 if (sb) sb.textContent = state.scheduler.busyLabel;
@@ -2422,9 +2731,13 @@
                 }
                 if (res.data && res.data.ok) {
                   var countSaved = items.length;
+                  revokeReelObjectUrl();
                   state.scheduler.editingId = "";
                   state.scheduler.items = [];
                   state.scheduler.activeSlide = 0;
+                  state.scheduler.reelVideo = null;
+                  state.scheduler.reelCover = null;
+                  state.scheduler.shareToFeed = true;
                   state.scheduler.caption = "";
                   state.scheduler.scheduledLocal = defaultScheduleLocal();
                   if (!wasEditing) state.scheduler.tab = publishNow ? "history" : "queue";
@@ -2432,8 +2745,8 @@
                     wasEditing
                       ? "Publicación actualizada"
                       : publishNow
-                      ? (countSaved > 1 ? "¡Carrusel publicado en @kantorasing!" : "¡Publicado en @kantorasing!")
-                      : (countSaved > 1 ? "Carrusel de " + countSaved + " fotos programado" : "Publicación programada con éxito")
+                      ? (isReel ? "¡Reel publicado en @kantorasing!" : countSaved > 1 ? "¡Carrusel publicado en @kantorasing!" : "¡Publicado en @kantorasing!")
+                      : (isReel ? "Reel programado con éxito" : countSaved > 1 ? "Carrusel de " + countSaved + " fotos programado" : "Publicación programada con éxito")
                   );
                 } else {
                   showToast((res.data && res.data.error) || "No se pudo programar/publicar");
@@ -2522,21 +2835,48 @@
               var id = btn.getAttribute("data-sc-edit");
               var target = (d.scheduledPosts || []).find(function (p) { return p.id === id; });
               if (!target) return;
+              revokeReelObjectUrl();
               var loadedSlides = Array.isArray(target.media_items) && target.media_items.length > 0
                 ? target.media_items
-                : [{ imageUrl: target.image_url, storagePath: target.storage_path || "" }];
+                : [{ kind: "IMAGE", imageUrl: target.image_url, storagePath: target.storage_path || "" }];
+              var isTargetReel = target.media_type === "REELS" || (loadedSlides[0] && loadedSlides[0].kind === "VIDEO");
               state.scheduler.editingId = target.id;
-              state.scheduler.mediaType = target.media_type === "STORIES" ? "STORIES" : "IMAGE";
-              state.scheduler.items = loadedSlides.map(function (m, idx) {
-                return {
-                  id: "ed-" + idx + "-" + Date.now(),
-                  previewDataUrl: "",
-                  imageUrl: m.imageUrl || m.image_url || "",
-                  storagePath: m.storagePath || m.storage_path || "",
-                  label: "Foto #" + (idx + 1) + " guardada en la nube",
+              if (isTargetReel) {
+                var rvItem = loadedSlides[0];
+                state.scheduler.mediaType = "REELS";
+                state.scheduler.items = [];
+                state.scheduler.activeSlide = 0;
+                state.scheduler.reelVideo = {
+                  file: null,
+                  objectUrl: "",
+                  videoUrl: rvItem.videoUrl || target.video_url || target.image_url,
+                  storagePath: rvItem.storagePath || target.storage_path || "",
+                  label: "Video Reel guardado en la nube",
                 };
-              });
-              state.scheduler.activeSlide = 0;
+                state.scheduler.reelCover = (rvItem.coverUrl || target.cover_url)
+                  ? {
+                      previewDataUrl: "",
+                      imageUrl: rvItem.coverUrl || target.cover_url,
+                      storagePath: rvItem.coverStoragePath || "",
+                      label: "Portada guardada en la nube",
+                    }
+                  : null;
+                state.scheduler.shareToFeed = target.share_to_feed !== false;
+              } else {
+                state.scheduler.mediaType = target.media_type === "STORIES" ? "STORIES" : "IMAGE";
+                state.scheduler.reelVideo = null;
+                state.scheduler.reelCover = null;
+                state.scheduler.items = loadedSlides.map(function (m, idx) {
+                  return {
+                    id: "ed-" + idx + "-" + Date.now(),
+                    previewDataUrl: "",
+                    imageUrl: m.imageUrl || m.image_url || "",
+                    storagePath: m.storagePath || m.storage_path || "",
+                    label: "Foto #" + (idx + 1) + " guardada en la nube",
+                  };
+                });
+                state.scheduler.activeSlide = 0;
+              }
               state.scheduler.caption = target.caption || "";
               state.scheduler.scheduledLocal = toLocalInputValue(target.scheduled_at);
               renderDashboard();
