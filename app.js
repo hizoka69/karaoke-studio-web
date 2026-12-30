@@ -353,37 +353,37 @@ function initOsTabs() {
 }
 
 function initCopyCommand() {
-  const buttons = [
-    ...document.querySelectorAll('.copy-cmd-btn[data-copy-target]'),
-    document.getElementById('copy-xattr-btn'),
-  ].filter(Boolean)
+  document.addEventListener('click', async (event) => {
+    const btn = event.target.closest('.copy-cmd-btn')
+    if (!btn) return
 
-  const seen = new Set()
-  buttons.forEach((btn) => {
-    if (seen.has(btn)) return
-    seen.add(btn)
-    const targetId = btn.dataset.copyTarget || 'mac-xattr-cmd'
-    const cmdEl = document.getElementById(targetId)
-    if (!cmdEl) return
-    btn.addEventListener('click', async () => {
-      const text = cmdEl.textContent.trim()
-      try {
-        await navigator.clipboard.writeText(text)
-        const label = btn.querySelector('span')
-        if (label) {
-          label.textContent = 'Copiado'
-          setTimeout(() => {
-            label.textContent = 'Copiar'
-          }, 1600)
-        }
-      } catch {
+    let text = btn.dataset.copyText || ''
+    let cmdEl = null
+    if (!text) {
+      const targetId = btn.dataset.copyTarget || (btn.id === 'copy-xattr-btn' ? 'mac-xattr-cmd' : '')
+      cmdEl = targetId ? document.getElementById(targetId) : btn.closest('.mac-gk-cmd-row')?.querySelector('code')
+      text = cmdEl ? cmdEl.textContent.trim() : ''
+    }
+    if (!text) return
+
+    try {
+      await navigator.clipboard.writeText(text)
+      const label = btn.querySelector('span')
+      if (label) {
+        label.textContent = 'Copiado'
+        setTimeout(() => {
+          label.textContent = 'Copiar'
+        }, 1600)
+      }
+    } catch {
+      if (cmdEl) {
         const range = document.createRange()
         range.selectNodeContents(cmdEl)
         const sel = window.getSelection()
         sel.removeAllRanges()
         sel.addRange(range)
       }
-    })
+    }
   })
 }
 
@@ -448,10 +448,10 @@ async function hydrateLatestRelease() {
 
     // 1. Windows card (strictly v*)
     let winDownloadUrl = DOWNLOADS_FALLBACK
-    let winTag = 'v2.0.0'
+    let winTag = 'v2.0.4'
     let winSizeText = '~78 MB'
     if (winRelease) {
-      winTag = winRelease.tag_name || winRelease.name || 'v2.0.0'
+      winTag = winRelease.tag_name || winRelease.name || 'v2.0.4'
       const asset = pickWinAsset(winRelease)
       winDownloadUrl = asset?.browser_download_url || DOWNLOADS_FALLBACK
       winSizeText = asset ? formatBytes(asset.size) : '~75 MB'
@@ -678,6 +678,33 @@ async function hydrateAllReleases() {
         )
         .join('')
 
+      const cliSnippetHtml =
+        meta.key === 'linux'
+          ? `
+            <div class="release-cli-bar">
+              <span class="mac-gk-label">Instalar por consola en 1 comando (auto .deb / AppImage):</span>
+              <div class="mac-gk-cmd-row">
+                <code class="mono">curl -fsSL https://kantorasing.com/install.sh | bash</code>
+                <button type="button" class="copy-cmd-btn" data-copy-text="curl -fsSL https://kantorasing.com/install.sh | bash">
+                  <span>Copiar</span>
+                </button>
+              </div>
+            </div>
+          `
+          : meta.key === 'mac'
+          ? `
+            <div class="release-cli-bar">
+              <span class="mac-gk-label">Primera apertura en macOS (si Gatekeeper muestra aviso):</span>
+              <div class="mac-gk-cmd-row">
+                <code class="mono">xattr -cr &quot;/Applications/Kantora.app&quot;</code>
+                <button type="button" class="copy-cmd-btn" data-copy-text='xattr -cr "/Applications/Kantora.app"'>
+                  <span>Copiar</span>
+                </button>
+              </div>
+            </div>
+          `
+          : ''
+
       return `
         <article class="release-featured release-featured-${meta.key}">
           <div class="release-featured-top">
@@ -690,6 +717,7 @@ async function hydrateAllReleases() {
           <div class="release-assets">
             ${assetsHtml || '<span class="mono" style="color: var(--ink-dim); font-size: 0.8rem;">Instalador en preparación...</span>'}
           </div>
+          ${cliSnippetHtml}
           <details class="dl-notes" ${activeFilter !== 'all' ? 'open' : ''}>
             <summary>Notas de la versión</summary>
             <div class="dl-notes-body">${notesHtml}</div>
@@ -880,7 +908,21 @@ function initInteractiveShowcase() {
     const nextLine = lines[(lineIdx + 1) % lines.length]
 
     if (pastLineEl) pastLineEl.textContent = prevLine
-    if (nextLineEl) nextLineEl.textContent = nextLine
+    if (nextLineEl) {
+      nextLineEl.textContent = nextLine
+      const lineProgress = currentWords.length > 0 ? wordIdx / currentWords.length : 0
+      const warmth = Math.max(0, Math.min(1, (lineProgress - 0.5) / 0.5))
+      if (warmth > 0.05) {
+        const r = Math.round(161 + (255 - 161) * warmth)
+        const g = Math.round(161 + (224 - 161) * warmth)
+        const b = Math.round(170 + (102 - 170) * warmth)
+        nextLineEl.style.color = `rgb(${r}, ${g}, ${b})`
+        nextLineEl.style.opacity = `${(0.62 + warmth * 0.34).toFixed(2)}`
+      } else {
+        nextLineEl.style.color = ''
+        nextLineEl.style.opacity = ''
+      }
+    }
     if (activeLineEl) {
       activeLineEl.innerHTML = currentWords
         .map((w, i) => {

@@ -1393,6 +1393,72 @@ img {
   background: var(--bg);
 }
 
+.linux-cli-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 15px;
+  border-radius: var(--radius-sm);
+  border: 1px solid rgba(34, 211, 238, 0.28);
+  background: linear-gradient(180deg, rgba(34, 211, 238, 0.06), rgba(34, 211, 238, 0.015)), var(--bg);
+}
+
+.linux-cli-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.linux-cli-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.linux-cli-hint {
+  font-size: 0.68rem;
+  color: var(--signal);
+  padding: 2px 7px;
+  border-radius: 99px;
+  border: 1px solid rgba(34, 211, 238, 0.28);
+  background: rgba(34, 211, 238, 0.08);
+}
+
+.linux-cli-foot {
+  margin: 0;
+  font-size: 0.73rem;
+  line-height: 1.5;
+  color: var(--ink-dim);
+}
+
+.linux-cli-foot .mono {
+  color: var(--ink-mid);
+}
+
+.release-cli-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid rgba(34, 211, 238, 0.22);
+  background: var(--bg);
+  margin-top: 2px;
+}
+
+.release-cli-bar .mac-gk-label {
+  font-size: 0.72rem;
+}
+
+.release-cli-bar .mac-gk-cmd-row code {
+  font-size: 0.74rem;
+}
+
 .mac-gk-label {
   font-size: 0.76rem;
   color: var(--ink-dim);
@@ -2668,6 +2734,18 @@ img {
 
 [data-theme="light"] .req-box.recommended {
   border-color: rgba(14, 116, 144, 0.32);
+}
+
+[data-theme="light"] .linux-cli-box,
+[data-theme="light"] .release-cli-bar {
+  border-color: rgba(14, 116, 144, 0.3);
+  background: linear-gradient(180deg, rgba(14, 116, 144, 0.06), rgba(14, 116, 144, 0.015)), var(--bg);
+}
+
+[data-theme="light"] .linux-cli-hint {
+  color: #0e7490;
+  border-color: rgba(14, 116, 144, 0.3);
+  background: rgba(14, 116, 144, 0.08);
 }
 
 /* ─── Subtle Bottom-Left Theme Toggle ─────────── */
