@@ -552,6 +552,7 @@
       }
 
       .hq-dropzone {
+        position: relative;
         border: 1px dashed var(--line-strong);
         border-radius: var(--radius-md);
         background: var(--bg);
@@ -573,12 +574,137 @@
 
       .hq-dropzone img {
         width: 100%;
-        max-height: 340px;
+        max-height: 310px;
         object-fit: contain;
         border-radius: 10px;
         border: 1px solid var(--line);
         background: #07090e;
         display: block;
+      }
+
+      .hq-carousel-counter {
+        position: absolute;
+        top: 18px;
+        right: 18px;
+        padding: 3px 9px;
+        border-radius: 999px;
+        background: rgba(7, 9, 14, 0.82);
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        color: #fafafa;
+        font-size: 0.72rem;
+        pointer-events: none;
+      }
+
+      .hq-carousel-nav {
+        position: absolute;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 30px;
+        height: 30px;
+        border-radius: 999px;
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        background: rgba(7, 9, 14, 0.78);
+        color: #fafafa;
+        font-size: 1rem;
+        line-height: 1;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        z-index: 2;
+      }
+
+      .hq-carousel-nav.prev { left: 16px; }
+      .hq-carousel-nav.next { right: 16px; }
+
+      .hq-carousel-strip {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        overflow-x: auto;
+        padding: 2px 1px 4px;
+      }
+
+      .hq-slide-chip {
+        position: relative;
+        flex: 0 0 54px;
+        height: 66px;
+        border-radius: 8px;
+        border: 1.5px solid var(--line-strong);
+        background: #07090e;
+        padding: 0;
+        overflow: hidden;
+        cursor: pointer;
+      }
+
+      .hq-slide-chip.active {
+        border-color: var(--ink);
+        box-shadow: 0 0 0 1px var(--ink);
+      }
+
+      .hq-slide-chip img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+
+      .hq-slide-num {
+        position: absolute;
+        left: 3px;
+        top: 3px;
+        padding: 1px 5px;
+        border-radius: 4px;
+        background: rgba(7, 9, 14, 0.84);
+        color: #fafafa;
+        font-size: 0.64rem;
+        line-height: 1.2;
+      }
+
+      .hq-slide-add {
+        flex: 0 0 54px;
+        height: 66px;
+        border-radius: 8px;
+        border: 1px dashed var(--line-strong);
+        background: var(--bg);
+        color: var(--ink-mid);
+        font-size: 1.2rem;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+      }
+
+      .hq-slide-add:hover {
+        border-color: var(--ink);
+        color: var(--ink);
+      }
+
+      .hq-slide-controls {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+
+      .hq-sched-thumb-wrap {
+        position: relative;
+        flex-shrink: 0;
+        display: block;
+      }
+
+      .hq-sched-thumb-badge {
+        position: absolute;
+        right: 4px;
+        bottom: 4px;
+        padding: 1px 5px;
+        border-radius: 5px;
+        background: rgba(7, 9, 14, 0.86);
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        color: #fafafa;
+        font-size: 0.64rem;
+        line-height: 1.25;
       }
 
       .hq-sched-form {
@@ -868,14 +994,13 @@
           scheduler: {
             tab: "queue",         // queue | history
             editingId: "",
-            mediaType: "IMAGE",   // IMAGE | STORIES
-            previewDataUrl: "",
-            imageUrl: "",
-            storagePath: "",
-            sourceLabel: "",
+            mediaType: "IMAGE",   // IMAGE (1 photo or 2-10 carousel) | STORIES (1 photo)
+            items: [],            // [{ id, previewDataUrl, imageUrl, storagePath, label }]
+            activeSlide: 0,
             caption: "",
             scheduledLocal: "",
             busy: false,
+            busyLabel: "",
             runningCron: false,
           },
           venueFormOpen: false,
@@ -1592,7 +1717,12 @@
             .filter(function (p) { return p.status === "published"; })
             .sort(function (a, b) { return new Date(b.published_at || b.scheduled_at).getTime() - new Date(a.published_at || a.scheduled_at).getTime(); });
           var sc = state.scheduler;
-          var previewSrc = sc.previewDataUrl || sc.imageUrl || "";
+          var scItems = Array.isArray(sc.items) ? sc.items : [];
+          if (sc.activeSlide >= scItems.length) sc.activeSlide = Math.max(0, scItems.length - 1);
+          var curSlide = scItems[sc.activeSlide] || null;
+          var previewSrc = curSlide ? (curSlide.previewDataUrl || curSlide.imageUrl || "") : "";
+          var isCarouselDraft = sc.mediaType === "IMAGE" && scItems.length > 1;
+          var maxSlides = sc.mediaType === "STORIES" ? 1 : 10;
 
           html +=
             '<section class="hq-panel" id="hq-scheduler-panel">' +
@@ -1616,19 +1746,60 @@
           html +=
             '  <div class="hq-sched-grid">' +
             '    <div style="display:flex;flex-direction:column;gap:8px;">' +
-            '      <input type="file" id="sched-file-input" accept="image/*" style="display:none;" />' +
+            '      <input type="file" id="sched-file-input" accept="image/*" ' + (sc.mediaType === "IMAGE" ? "multiple" : "") + ' style="display:none;" />' +
             '      <div class="hq-dropzone" id="sched-dropzone">' +
             (previewSrc
-              ? '        <img src="' + esc(previewSrc) + '" alt="Vista previa" />' +
-                '        <span class="hq-kpi-sub mono">' + esc(sc.sourceLabel || "Imagen lista (JPEG)") + "</span>"
-              : '        <span class="hq-pill mono">JPEG · HD</span>' +
-                '        <strong style="font-size:0.88rem;color:var(--ink);">Sube una foto o imagen</strong>' +
-                '        <span class="hq-kpi-sub">También puedes usar el botón "Enviar al programador" del Estudio de arriba.</span>') +
-            "      </div>" +
+              ? (isCarouselDraft
+                  ? '        <span class="hq-carousel-counter mono">' + (sc.activeSlide + 1) + " / " + scItems.length + "</span>" +
+                    (sc.activeSlide > 0 ? '        <button type="button" class="hq-carousel-nav prev" id="sched-prev-slide" aria-label="Foto anterior">‹</button>' : "") +
+                    (sc.activeSlide < scItems.length - 1 ? '        <button type="button" class="hq-carousel-nav next" id="sched-next-slide" aria-label="Foto siguiente">›</button>' : "")
+                  : "") +
+                '        <img src="' + esc(previewSrc) + '" alt="Vista previa" />' +
+                '        <span class="hq-kpi-sub mono">' + esc((curSlide && curSlide.label) || "Imagen lista (JPEG)") + "</span>"
+              : '        <span class="hq-pill mono">' + (sc.mediaType === "IMAGE" ? "1 A 10 FOTOS · CARRUSEL" : "9:16 · HISTORIA") + "</span>" +
+                '        <strong style="font-size:0.88rem;color:var(--ink);">' + (sc.mediaType === "IMAGE" ? "Sube 1 o varias fotos (carrusel)" : "Sube una foto para Historia") + "</strong>" +
+                '        <span class="hq-kpi-sub">También puedes enviar gráficas desde el Estudio HD de arriba.</span>') +
+            "      </div>";
+
+          if (sc.mediaType === "IMAGE" && scItems.length > 0) {
+            html += '      <div class="hq-carousel-strip">';
+            for (var cs = 0; cs < scItems.length; cs++) {
+              var sThumb = scItems[cs].previewDataUrl || scItems[cs].imageUrl || "";
+              html +=
+                '<button type="button" class="hq-slide-chip ' + (cs === sc.activeSlide ? "active" : "") + '" data-sc-slide="' + cs + '" title="Foto ' + (cs + 1) + '">' +
+                '  <img src="' + esc(sThumb) + '" alt="Lámina ' + (cs + 1) + '" />' +
+                '  <span class="hq-slide-num mono">' + (cs + 1) + "</span>" +
+                "</button>";
+            }
+            if (scItems.length < maxSlides) {
+              html += '<button type="button" class="hq-slide-add" id="sched-add-more-chip" title="Agregar más fotos al carrusel">+</button>';
+            }
+            html += "      </div>";
+
+            if (isCarouselDraft) {
+              html +=
+                '      <div class="hq-slide-controls">' +
+                '        <div style="display:flex;gap:5px;">' +
+                '          <button type="button" class="hq-icon-btn" id="sched-move-left" ' + (sc.activeSlide === 0 ? "disabled" : "") + '>← Mover</button>' +
+                '          <button type="button" class="hq-icon-btn" id="sched-move-right" ' + (sc.activeSlide >= scItems.length - 1 ? "disabled" : "") + '>Mover →</button>' +
+                "        </div>" +
+                '        <button type="button" class="hq-icon-btn" id="sched-remove-slide">Quitar #' + (sc.activeSlide + 1) + "</button>" +
+                "      </div>";
+            }
+          }
+
+          html +=
             '      <div style="display:flex;gap:6px;">' +
-            '        <button type="button" class="hq-icon-btn" id="sched-pick-file" style="flex:1;">' + (previewSrc ? "Cambiar imagen" : "Elegir foto") + "</button>" +
-            (previewSrc ? '        <button type="button" class="hq-icon-btn" id="sched-clear-file">Quitar</button>' : "") +
+            '        <button type="button" class="hq-icon-btn" id="sched-pick-file" style="flex:1;" ' + (scItems.length >= maxSlides && sc.mediaType === "IMAGE" ? "disabled" : "") + '>' +
+            (sc.mediaType === "IMAGE"
+              ? (scItems.length === 0 ? "Elegir foto(s)" : scItems.length >= maxSlides ? "Máximo 10 fotos" : "+ Agregar foto (" + scItems.length + "/10)")
+              : (scItems.length > 0 ? "Cambiar foto" : "Elegir foto")) +
+            "        </button>" +
+            (scItems.length > 0 ? '        <button type="button" class="hq-icon-btn" id="sched-clear-file">' + (scItems.length > 1 ? "Vaciar" : "Quitar") + "</button>" : "") +
             "      </div>" +
+            (sc.mediaType === "IMAGE"
+              ? '<span class="hq-kpi-sub" style="font-size:0.74rem;line-height:1.4;">2 o más fotos se publican como <strong>Carrusel</strong> en Instagram (usa la proporción de la 1ª foto).</span>'
+              : "") +
             "    </div>" +
             '    <form id="hq-sched-form" class="hq-sched-form">' +
             (sc.editingId
@@ -1637,7 +1808,7 @@
             '      <div>' +
             '        <span class="hq-kpi-label mono" style="display:block;margin-bottom:6px;">1. Tipo de publicación</span>' +
             '        <div class="hq-chip-row">' +
-            '          <button type="button" class="hq-chip ' + (sc.mediaType === "IMAGE" ? "active" : "") + '" data-sc-type="IMAGE">Post en Feed (4:5 / 1:1)</button>' +
+            '          <button type="button" class="hq-chip ' + (sc.mediaType === "IMAGE" ? "active" : "") + '" data-sc-type="IMAGE">Post / Carrusel Feed (hasta 10 fotos)</button>' +
             '          <button type="button" class="hq-chip ' + (sc.mediaType === "STORIES" ? "active" : "") + '" data-sc-type="STORIES">Historia (9:16)</button>' +
             "        </div>" +
             "      </div>" +
@@ -1656,14 +1827,14 @@
               ? '<p class="hq-kpi-sub" style="margin:0;">Las Historias se publican sin texto de descripción. <em>Nota: Meta requiere cuenta tipo Empresa para publicar Historias vía API.</em></p>'
               : '<div class="hq-ig-field">' +
                 '  <label>3. Descripción / Caption (<span id="sched-cap-count">' + esc(sc.caption.length) + '</span> / 2200)</label>' +
-                '  <textarea id="sched-caption" class="hq-textarea" rows="5" maxlength="2200" placeholder="Escribe el copy de tu post, emojis y hashtags...">' + esc(sc.caption) + "</textarea>" +
+                '  <textarea id="sched-caption" class="hq-textarea" rows="5" maxlength="2200" placeholder="Escribe el copy de tu post o carrusel, emojis y hashtags...">' + esc(sc.caption) + "</textarea>" +
                 "</div>") +
             '      <div class="hq-action-row">' +
             '        <button type="submit" class="btn btn-primary btn-md" id="sched-submit-btn" ' + (sc.busy ? "disabled" : "") + '>' +
-            (sc.busy ? "Guardando..." : (sc.editingId ? "Guardar cambios" : "Programar publicación")) +
+            (sc.busy ? esc(sc.busyLabel || "Guardando...") : (sc.editingId ? "Guardar cambios" : isCarouselDraft ? "Programar carrusel (" + scItems.length + " fotos)" : "Programar publicación")) +
             "        </button>" +
             (!sc.editingId
-              ? '        <button type="button" class="btn btn-ghost btn-md" id="sched-publish-now-btn" ' + (sc.busy ? "disabled" : "") + '>Publicar ahora</button>'
+              ? '        <button type="button" class="btn btn-ghost btn-md" id="sched-publish-now-btn" ' + (sc.busy ? "disabled" : "") + '>' + (isCarouselDraft ? "Publicar carrusel ahora" : "Publicar ahora") + "</button>"
               : "") +
             "      </div>" +
             "    </form>" +
@@ -1683,21 +1854,28 @@
               '<p class="hq-kpi-sub" style="margin:0;">' +
               (sc.tab === "history"
                 ? "Todavía no hay publicaciones enviadas desde el HQ."
-                : "No tienes publicaciones programadas. Elige una gráfica del Estudio o sube una foto arriba para programar tu semana.") +
+                : "No tienes publicaciones programadas. Elige una gráfica del Estudio o sube 1 o varias fotos arriba para programar tu semana.") +
               "</p>";
           } else {
             html += '<div class="hq-list">';
             for (var sp = 0; sp < activeList.length; sp++) {
               var item = activeList[sp];
+              var itemSlides = Array.isArray(item.media_items) && item.media_items.length > 0
+                ? item.media_items
+                : [{ imageUrl: item.image_url, storagePath: item.storage_path || "" }];
+              var isItemCarousel = item.media_type !== "STORIES" && itemSlides.length > 1;
               var stLabel = item.status === "published" ? "Publicado" : item.status === "failed" ? "Error" : item.status === "publishing" ? "Publicando..." : "Programado";
               var stClass = item.status === "published" ? "hq-status-ok" : item.status === "failed" ? "hq-status-err" : "hq-status-wait";
               html +=
                 '<div class="hq-sched-item">' +
-                '  <a href="' + esc(item.image_url) + '" target="_blank" rel="noopener"><img class="hq-sched-thumb" src="' + esc(item.image_url) + '" alt="Post" /></a>' +
+                '  <a class="hq-sched-thumb-wrap" href="' + esc(item.image_url) + '" target="_blank" rel="noopener">' +
+                '    <img class="hq-sched-thumb" src="' + esc(item.image_url) + '" alt="Post" />' +
+                (isItemCarousel ? '    <span class="hq-sched-thumb-badge mono">1/' + itemSlides.length + "</span>" : "") +
+                "  </a>" +
                 '  <div class="hq-sched-body">' +
                 '    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">' +
                 '      <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">' +
-                '        <span class="hq-pill mono">' + (item.media_type === "STORIES" ? "Historia 9:16" : "Post Feed") + "</span>" +
+                '        <span class="hq-pill mono">' + (item.media_type === "STORIES" ? "Historia 9:16" : isItemCarousel ? "Carrusel · " + itemSlides.length + " fotos" : "Post Feed") + "</span>" +
                 '        <span class="hq-pill mono ' + stClass + '">' + stLabel + "</span>" +
                 "      </div>" +
                 '      <span class="hq-kpi-sub mono">' + (item.status === "published" ? "Publicado " + esc(fmtDate(item.published_at || item.scheduled_at)) : "Para el " + esc(fmtDate(item.scheduled_at))) + "</span>" +
@@ -1851,18 +2029,43 @@
               var cv = document.getElementById("hq-ig-canvas");
               if (!cv) return;
               var isStory = state.studio.format === "story";
-              state.scheduler.editingId = "";
-              state.scheduler.mediaType = isStory ? "STORIES" : "IMAGE";
-              state.scheduler.previewDataUrl = cv.toDataURL("image/jpeg", 0.94);
-              state.scheduler.imageUrl = "";
-              state.scheduler.storagePath = "";
-              state.scheduler.sourceLabel = "Estudio HD (" + cv.width + "×" + cv.height + " JPEG)";
-              state.scheduler.caption = isStory ? "" : buildIgCaption(d, state.studio.template);
+              var slide = {
+                id: "sl-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6),
+                previewDataUrl: cv.toDataURL("image/jpeg", 0.94),
+                imageUrl: "",
+                storagePath: "",
+                label: "Estudio HD (" + cv.width + "×" + cv.height + " JPEG)",
+              };
+              if (isStory) {
+                state.scheduler.editingId = "";
+                state.scheduler.mediaType = "STORIES";
+                state.scheduler.items = [slide];
+                state.scheduler.activeSlide = 0;
+                state.scheduler.caption = "";
+              } else {
+                if (state.scheduler.mediaType !== "IMAGE") {
+                  state.scheduler.mediaType = "IMAGE";
+                  state.scheduler.items = [];
+                }
+                if (state.scheduler.items.length >= 10) {
+                  showToast("Máximo 10 fotos por carrusel");
+                  return;
+                }
+                state.scheduler.items = state.scheduler.items.concat([slide]);
+                state.scheduler.activeSlide = state.scheduler.items.length - 1;
+                if (!state.scheduler.caption) {
+                  state.scheduler.caption = buildIgCaption(d, state.studio.template);
+                }
+              }
               if (!state.scheduler.scheduledLocal) state.scheduler.scheduledLocal = defaultScheduleLocal();
               renderDashboard();
               var panel = document.getElementById("hq-scheduler-panel");
               if (panel) panel.scrollIntoView({ behavior: "smooth", block: "start" });
-              showToast("Gráfica cargada en el programador");
+              showToast(
+                state.scheduler.items.length > 1
+                  ? "Agregada como foto #" + state.scheduler.items.length + " del carrusel"
+                  : "Gráfica cargada en el programador"
+              );
             });
           }
           var stDlBtn = document.getElementById("st-download-png");
@@ -1893,48 +2096,159 @@
           }
           drawIgStudioCanvas();
 
-          // ─── Instagram Scheduler Bindings ─────────────────────────
+          // ─── Instagram Scheduler Bindings (Single, Carousel & Story) ───
           var fileInput = document.getElementById("sched-file-input");
-          var handlePickedFile = function (file) {
-            if (!file) return;
-            normalizeFileToJpeg(file, state.scheduler.mediaType, function (err, out) {
-              if (err) {
-                showToast(err);
+          var handlePickedFiles = function (fileList) {
+            if (!fileList || !fileList.length) return;
+            var isStory = state.scheduler.mediaType === "STORIES";
+            var existing = Array.isArray(state.scheduler.items) ? state.scheduler.items.slice() : [];
+            var files = Array.prototype.slice.call(fileList).filter(function (f) {
+              return f && (!f.type || f.type.indexOf("image/") === 0);
+            });
+            if (!files.length) {
+              showToast("Selecciona archivos de imagen válidos");
+              return;
+            }
+            if (isStory) {
+              files = [files[0]];
+              existing = [];
+            } else {
+              var slotsLeft = 10 - existing.length;
+              if (slotsLeft <= 0) {
+                showToast("Máximo 10 fotos por carrusel");
                 return;
               }
-              state.scheduler.previewDataUrl = out.dataUrl;
-              state.scheduler.imageUrl = "";
-              state.scheduler.storagePath = "";
-              state.scheduler.sourceLabel = file.name + " (" + out.width + "×" + out.height + " JPEG)";
-              renderDashboard();
-              showToast("Imagen lista (" + out.width + "×" + out.height + ")");
-            });
+              if (files.length > slotsLeft) {
+                files = files.slice(0, slotsLeft);
+                showToast("Se agregaron las primeras " + slotsLeft + " fotos (límite 10 por carrusel)");
+              }
+            }
+
+            var added = [];
+            var idx = 0;
+            function nextFile() {
+              if (idx >= files.length) {
+                if (added.length === 0) return;
+                state.scheduler.items = existing.concat(added);
+                state.scheduler.activeSlide = state.scheduler.items.length - 1;
+                renderDashboard();
+                showToast(
+                  state.scheduler.items.length > 1
+                    ? "Carrusel listo: " + state.scheduler.items.length + " fotos"
+                    : "Imagen lista (" + added[0].width + "×" + added[0].height + ")"
+                );
+                return;
+              }
+              var f = files[idx++];
+              normalizeFileToJpeg(f, state.scheduler.mediaType, function (err, out) {
+                if (err) {
+                  showToast(f.name + ": " + err);
+                } else {
+                  added.push({
+                    id: "sl-" + Date.now() + "-" + idx + "-" + Math.random().toString(36).slice(2, 6),
+                    previewDataUrl: out.dataUrl,
+                    imageUrl: "",
+                    storagePath: "",
+                    width: out.width,
+                    height: out.height,
+                    label: f.name + " (" + out.width + "×" + out.height + " JPEG)",
+                  });
+                }
+                nextFile();
+              });
+            }
+            nextFile();
           };
           if (fileInput) {
             fileInput.addEventListener("change", function () {
-              if (fileInput.files && fileInput.files[0]) handlePickedFile(fileInput.files[0]);
+              if (fileInput.files && fileInput.files.length) {
+                handlePickedFiles(fileInput.files);
+                fileInput.value = "";
+              }
             });
           }
           var pickBtn = document.getElementById("sched-pick-file");
+          var addMoreChip = document.getElementById("sched-add-more-chip");
           var dropzone = document.getElementById("sched-dropzone");
           if (pickBtn && fileInput) pickBtn.addEventListener("click", function () { fileInput.click(); });
+          if (addMoreChip && fileInput) addMoreChip.addEventListener("click", function () { fileInput.click(); });
           if (dropzone && fileInput) {
-            dropzone.addEventListener("click", function () { fileInput.click(); });
+            dropzone.addEventListener("click", function (e) {
+              if (e.target && e.target.closest && e.target.closest(".hq-carousel-nav")) return;
+              fileInput.click();
+            });
             dropzone.addEventListener("dragover", function (e) { e.preventDefault(); });
             dropzone.addEventListener("drop", function (e) {
               e.preventDefault();
-              if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]) {
-                handlePickedFile(e.dataTransfer.files[0]);
+              if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) {
+                handlePickedFiles(e.dataTransfer.files);
               }
+            });
+          }
+          var prevSlideBtn = document.getElementById("sched-prev-slide");
+          if (prevSlideBtn) {
+            prevSlideBtn.addEventListener("click", function (e) {
+              e.stopPropagation();
+              state.scheduler.activeSlide = Math.max(0, state.scheduler.activeSlide - 1);
+              renderDashboard();
+            });
+          }
+          var nextSlideBtn = document.getElementById("sched-next-slide");
+          if (nextSlideBtn) {
+            nextSlideBtn.addEventListener("click", function (e) {
+              e.stopPropagation();
+              state.scheduler.activeSlide = Math.min(state.scheduler.items.length - 1, state.scheduler.activeSlide + 1);
+              renderDashboard();
+            });
+          }
+          rootEl.querySelectorAll("[data-sc-slide]").forEach(function (btn) {
+            btn.addEventListener("click", function () {
+              state.scheduler.activeSlide = Number(btn.getAttribute("data-sc-slide") || 0);
+              renderDashboard();
+            });
+          });
+          var moveLeftBtn = document.getElementById("sched-move-left");
+          if (moveLeftBtn) {
+            moveLeftBtn.addEventListener("click", function () {
+              var i = state.scheduler.activeSlide;
+              if (i <= 0) return;
+              var arr = state.scheduler.items.slice();
+              var tmp = arr[i - 1];
+              arr[i - 1] = arr[i];
+              arr[i] = tmp;
+              state.scheduler.items = arr;
+              state.scheduler.activeSlide = i - 1;
+              renderDashboard();
+            });
+          }
+          var moveRightBtn = document.getElementById("sched-move-right");
+          if (moveRightBtn) {
+            moveRightBtn.addEventListener("click", function () {
+              var i = state.scheduler.activeSlide;
+              if (i >= state.scheduler.items.length - 1) return;
+              var arr = state.scheduler.items.slice();
+              var tmp = arr[i + 1];
+              arr[i + 1] = arr[i];
+              arr[i] = tmp;
+              state.scheduler.items = arr;
+              state.scheduler.activeSlide = i + 1;
+              renderDashboard();
+            });
+          }
+          var removeSlideBtn = document.getElementById("sched-remove-slide");
+          if (removeSlideBtn) {
+            removeSlideBtn.addEventListener("click", function () {
+              var i = state.scheduler.activeSlide;
+              state.scheduler.items = state.scheduler.items.filter(function (_, idx) { return idx !== i; });
+              state.scheduler.activeSlide = Math.max(0, Math.min(i, state.scheduler.items.length - 1));
+              renderDashboard();
             });
           }
           var clearFileBtn = document.getElementById("sched-clear-file");
           if (clearFileBtn) {
             clearFileBtn.addEventListener("click", function () {
-              state.scheduler.previewDataUrl = "";
-              state.scheduler.imageUrl = "";
-              state.scheduler.storagePath = "";
-              state.scheduler.sourceLabel = "";
+              state.scheduler.items = [];
+              state.scheduler.activeSlide = 0;
               renderDashboard();
             });
           }
@@ -1942,10 +2256,8 @@
           if (cancelEditBtn) {
             cancelEditBtn.addEventListener("click", function () {
               state.scheduler.editingId = "";
-              state.scheduler.previewDataUrl = "";
-              state.scheduler.imageUrl = "";
-              state.scheduler.storagePath = "";
-              state.scheduler.sourceLabel = "";
+              state.scheduler.items = [];
+              state.scheduler.activeSlide = 0;
               state.scheduler.caption = "";
               state.scheduler.scheduledLocal = defaultScheduleLocal();
               renderDashboard();
@@ -1953,7 +2265,13 @@
           }
           rootEl.querySelectorAll("[data-sc-type]").forEach(function (btn) {
             btn.addEventListener("click", function () {
-              state.scheduler.mediaType = btn.getAttribute("data-sc-type");
+              var nextType = btn.getAttribute("data-sc-type");
+              state.scheduler.mediaType = nextType;
+              if (nextType === "STORIES" && state.scheduler.items.length > 1) {
+                state.scheduler.items = [state.scheduler.items[0]];
+                state.scheduler.activeSlide = 0;
+                showToast("Las Historias admiten 1 foto (se mantuvo la 1ª)");
+              }
               renderDashboard();
             });
           });
@@ -1997,6 +2315,36 @@
             });
           }
 
+          function uploadAllPendingSlides(items) {
+            var uploaded = [];
+            var i = 0;
+            function step() {
+              if (i >= items.length) return Promise.resolve(uploaded);
+              var cur = items[i];
+              var slideNum = i + 1;
+              i++;
+              if (cur.imageUrl) {
+                uploaded.push({ imageUrl: cur.imageUrl, storagePath: cur.storagePath || "" });
+                return step();
+              }
+              state.scheduler.busyLabel = items.length > 1 ? "Subiendo foto " + slideNum + "/" + items.length + "..." : "Subiendo imagen...";
+              var sb = document.getElementById("sched-submit-btn");
+              if (sb) sb.textContent = state.scheduler.busyLabel;
+              return callApi({ action: "upload_ig_media", imageBase64: cur.previewDataUrl })
+                .then(function (r) {
+                  var up = r.data;
+                  if (!up || !up.ok || !up.imageUrl) {
+                    throw new Error((up && up.error) || ("Error subiendo foto #" + slideNum));
+                  }
+                  cur.imageUrl = up.imageUrl;
+                  cur.storagePath = up.storagePath || "";
+                  uploaded.push({ imageUrl: up.imageUrl, storagePath: up.storagePath || "" });
+                  return step();
+                });
+            }
+            return step();
+          }
+
           function submitSchedule(publishNow) {
             if (state.scheduler.busy) return;
             var dtVal = (document.getElementById("sched-dt") || {}).value || state.scheduler.scheduledLocal;
@@ -2006,51 +2354,16 @@
               : ((document.getElementById("sched-caption") || {}).value || state.scheduler.caption || "");
             state.scheduler.caption = capVal;
 
-            if (state.scheduler.editingId) {
-              var editIso = new Date(dtVal).toISOString();
-              state.scheduler.busy = true;
-              renderDashboard();
-              callApi({
-                action: "update_scheduled_post",
-                id: state.scheduler.editingId,
-                mediaType: state.scheduler.mediaType,
-                caption: capVal,
-                scheduledAt: editIso,
-                resetToScheduled: true,
-              })
-                .then(function (res) {
-                  state.scheduler.busy = false;
-                  if (res.data && res.data.ok && res.data.post) {
-                    d.scheduledPosts = (d.scheduledPosts || []).map(function (p) {
-                      return p.id === res.data.post.id ? res.data.post : p;
-                    });
-                    state.scheduler.editingId = "";
-                    state.scheduler.previewDataUrl = "";
-                    state.scheduler.imageUrl = "";
-                    state.scheduler.storagePath = "";
-                    state.scheduler.sourceLabel = "";
-                    state.scheduler.caption = "";
-                    state.scheduler.scheduledLocal = defaultScheduleLocal();
-                    showToast("Publicación actualizada");
-                  } else {
-                    showToast((res.data && res.data.error) || "No se pudo actualizar");
-                  }
-                  renderDashboard();
-                })
-                .catch(function () {
-                  state.scheduler.busy = false;
-                  showToast("Error de red");
-                  renderDashboard();
-                });
-              return;
-            }
-
-            if (!state.scheduler.previewDataUrl && !state.scheduler.imageUrl) {
-              showToast("Primero elige una foto o envía una desde el Estudio");
+            var items = Array.isArray(state.scheduler.items) ? state.scheduler.items : [];
+            if (items.length === 0) {
+              showToast("Primero elige una o más fotos (o envía desde el Estudio)");
               return;
             }
             if (publishNow) {
-              if (!window.confirm("¿Publicar esto ahora mismo en @kantorasing?")) return;
+              var msgConfirm = items.length > 1
+                ? "¿Publicar este carrusel de " + items.length + " fotos ahora mismo en @kantorasing?"
+                : "¿Publicar esto ahora mismo en @kantorasing?";
+              if (!window.confirm(msgConfirm)) return;
             } else {
               var parsedDt = new Date(dtVal);
               if (isNaN(parsedDt.getTime())) {
@@ -2060,43 +2373,68 @@
             }
 
             state.scheduler.busy = true;
+            state.scheduler.busyLabel = publishNow ? "Publicando..." : "Guardando...";
             renderDashboard();
 
-            var ensureUploaded = state.scheduler.imageUrl
-              ? Promise.resolve({ ok: true, imageUrl: state.scheduler.imageUrl, storagePath: state.scheduler.storagePath })
-              : callApi({ action: "upload_ig_media", imageBase64: state.scheduler.previewDataUrl }).then(function (r) { return r.data; });
+            uploadAllPendingSlides(items)
+              .then(function (mediaItems) {
+                state.scheduler.busyLabel = publishNow
+                  ? (mediaItems.length > 1 ? "Publicando carrusel..." : "Publicando en IG...")
+                  : "Guardando programación...";
+                var sb = document.getElementById("sched-submit-btn");
+                if (sb) sb.textContent = state.scheduler.busyLabel;
 
-            ensureUploaded
-              .then(function (up) {
-                if (!up || !up.ok || !up.imageUrl) {
-                  throw new Error((up && up.error) || "Error subiendo la imagen");
+                if (state.scheduler.editingId) {
+                  return callApi({
+                    action: "update_scheduled_post",
+                    id: state.scheduler.editingId,
+                    mediaType: state.scheduler.mediaType,
+                    mediaItems: mediaItems,
+                    caption: capVal,
+                    scheduledAt: new Date(dtVal).toISOString(),
+                    resetToScheduled: true,
+                  });
                 }
-                state.scheduler.imageUrl = up.imageUrl;
-                state.scheduler.storagePath = up.storagePath || "";
+
                 return callApi({
                   action: "create_scheduled_post",
                   mediaType: state.scheduler.mediaType,
-                  imageUrl: up.imageUrl,
-                  storagePath: up.storagePath || "",
+                  imageUrl: mediaItems[0].imageUrl,
+                  storagePath: mediaItems[0].storagePath,
+                  mediaItems: mediaItems,
                   caption: capVal,
                   scheduledAt: publishNow ? new Date().toISOString() : new Date(dtVal).toISOString(),
                   publishNow: Boolean(publishNow),
                 });
               })
               .then(function (res) {
+                var wasEditing = Boolean(state.scheduler.editingId);
                 state.scheduler.busy = false;
+                state.scheduler.busyLabel = "";
                 if (res.data && res.data.post) {
-                  d.scheduledPosts = [res.data.post].concat(d.scheduledPosts || []);
+                  if (wasEditing) {
+                    d.scheduledPosts = (d.scheduledPosts || []).map(function (p) {
+                      return p.id === res.data.post.id ? res.data.post : p;
+                    });
+                  } else {
+                    d.scheduledPosts = [res.data.post].concat(d.scheduledPosts || []);
+                  }
                 }
                 if (res.data && res.data.ok) {
-                  state.scheduler.previewDataUrl = "";
-                  state.scheduler.imageUrl = "";
-                  state.scheduler.storagePath = "";
-                  state.scheduler.sourceLabel = "";
+                  var countSaved = items.length;
+                  state.scheduler.editingId = "";
+                  state.scheduler.items = [];
+                  state.scheduler.activeSlide = 0;
                   state.scheduler.caption = "";
                   state.scheduler.scheduledLocal = defaultScheduleLocal();
-                  state.scheduler.tab = publishNow ? "history" : "queue";
-                  showToast(publishNow ? "¡Publicado en @kantorasing!" : "Publicación programada con éxito");
+                  if (!wasEditing) state.scheduler.tab = publishNow ? "history" : "queue";
+                  showToast(
+                    wasEditing
+                      ? "Publicación actualizada"
+                      : publishNow
+                      ? (countSaved > 1 ? "¡Carrusel publicado en @kantorasing!" : "¡Publicado en @kantorasing!")
+                      : (countSaved > 1 ? "Carrusel de " + countSaved + " fotos programado" : "Publicación programada con éxito")
+                  );
                 } else {
                   showToast((res.data && res.data.error) || "No se pudo programar/publicar");
                 }
@@ -2104,6 +2442,7 @@
               })
               .catch(function (err) {
                 state.scheduler.busy = false;
+                state.scheduler.busyLabel = "";
                 showToast((err && err.message) || "Error de red");
                 renderDashboard();
               });
@@ -2183,12 +2522,21 @@
               var id = btn.getAttribute("data-sc-edit");
               var target = (d.scheduledPosts || []).find(function (p) { return p.id === id; });
               if (!target) return;
+              var loadedSlides = Array.isArray(target.media_items) && target.media_items.length > 0
+                ? target.media_items
+                : [{ imageUrl: target.image_url, storagePath: target.storage_path || "" }];
               state.scheduler.editingId = target.id;
               state.scheduler.mediaType = target.media_type === "STORIES" ? "STORIES" : "IMAGE";
-              state.scheduler.previewDataUrl = "";
-              state.scheduler.imageUrl = target.image_url;
-              state.scheduler.storagePath = target.storage_path || "";
-              state.scheduler.sourceLabel = "Imagen ya guardada en la nube";
+              state.scheduler.items = loadedSlides.map(function (m, idx) {
+                return {
+                  id: "ed-" + idx + "-" + Date.now(),
+                  previewDataUrl: "",
+                  imageUrl: m.imageUrl || m.image_url || "",
+                  storagePath: m.storagePath || m.storage_path || "",
+                  label: "Foto #" + (idx + 1) + " guardada en la nube",
+                };
+              });
+              state.scheduler.activeSlide = 0;
               state.scheduler.caption = target.caption || "";
               state.scheduler.scheduledLocal = toLocalInputValue(target.scheduled_at);
               renderDashboard();
